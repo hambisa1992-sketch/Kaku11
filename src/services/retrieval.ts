@@ -234,7 +234,7 @@ export async function retrieveCrossDomainEvidence(
           verificationStatus: p.verificationStatus,
           evidenceClassification: p.verificationStatus === 'DISPUTED' ? 'reported_information' : 'official_announcement',
           sourceName: p.supportingSources?.[0]?.name || p.responsibleOrg,
-          sourceUrl: p.supportingSources?.[0]?.url || 'https://www.ena.et/web/eng',
+          sourceUrl: p.supportingSources?.[0]?.url || null,
           publishedAt: p.lastVerifiedAt,
           region: p.region,
         },
