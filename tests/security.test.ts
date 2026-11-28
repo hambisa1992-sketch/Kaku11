@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../src/lib/security.ts';
+
+test('accepts ordinary public HTTP and HTTPS URLs', () => {
+  assert.equal(isSafeHttpUrl('https://www.worldbank.org/'), true);
+  assert.equal(isSafeHttpUrl('http://example.org/feed.xml'), true);
+});
+
+test('rejects non-HTTP schemes, credentials, malformed and oversized URLs', () => {
+  assert.equal(isSafeHttpUrl('file:///etc/passwd'), false);
+  assert.equal(isSafeHttpUrl('ftp://example.org/feed'), false);
+  assert.equal(isSafeHttpUrl('https://user:pass@example.org/'), false);
+  assert.equal(isSafeHttpUrl('not a URL'), false);
+  assert.equal(isSafeHttpUrl('https://example.org/' + 'a'.repeat(2050)), false);
+});
+
+test('rejects private, loopback, link-local, reserved and multicast IPv4 addresses', () => {
+  for (const address of ['0.0.0.0','10.0.0.1','100.64.0.1','127.0.0.1','169.254.169.254','172.16.0.1','172.31.255.254','192.168.1.1','198.18.0.1','224.0.0.1','240.0.0.1']) {
+    assert.equal(isSafeHttpUrl('http://' + address + '/'), false, address);
+  }
+});
+
+test('rejects private, loopback, link-local and mapped IPv6 addresses', () => {
+  for (const address of ['[::]','[::1]','[fc00::1]','[fe80::1]','[ff02::1]','[::ffff:127.0.0.1]']) {
+    assert.equal(isSafeHttpUrl('http://' + address + '/'), false, address);
+  }
+});
+
+test('rejects local-only hostnames and accepts ordinary public hostnames', () => {
+  for (const host of ['localhost','api.localhost','router.local','db.internal','printer.home.arpa','test.test']) {
+    assert.equal(isSafeHttpUrl('http://' + host + '/'), false, host);
+  }
+  assert.equal(isSafeHttpUrl('https://ethiopia.example.org/'), true);
+});
+
+test('sanitizes untrusted text and caps its length', () => {
+  assert.equal(sanitizeUntrustedText('Hello<script>alert(1)</script> world'), 'Helloalert(1) world');
+  assert.equal(sanitizeUntrustedText('abcdef', 3), 'abc');
+});
+
+test('hashing and slug generation are deterministic', () => {
+  assert.equal(sha256('kaku'), sha256('kaku'));
+  assert.equal(slugify('Ethiopia National Data!'), 'ethiopia-national-data');
+});
