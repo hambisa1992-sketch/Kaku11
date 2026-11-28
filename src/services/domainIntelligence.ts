@@ -29,7 +29,7 @@ export const DOMAIN_DEFINITIONS: DomainDefinition[] = [
     label: 'Discovery & Culture',
     subtitle: 'Ethiopian Peoples, Languages, History, Religions, Culture & Geography Encyclopedia',
     overview:
-      'Authoritative national discovery encyclopedia connecting Ethiopia’s diverse communities (80+ constitutionally recognized nations, nationalities, and peoples), Afroasiatic and Nilo-Saharan languages, ancient civilizations, religious traditions, living culture, physical geography, and all 14 regional states and chartered cities.',
+      'Authoritative national discovery encyclopedia connecting Ethiopia’s diverse communities (80+ constitutionally recognized nations, nationalities, and peoples), Afroasiatic and Nilo-Saharan languages, ancient civilizations, religious traditions, living culture, physical geography, and all 12 regional states and 2 chartered cities.',
     highlights: [
       '12 Regional States & 2 Chartered Cities structured with administrative hierarchy',
       'Preserves distinction between ethnic communities, linguistic families, and federal regions',
