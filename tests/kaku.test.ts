@@ -63,7 +63,7 @@ import { generateTravelItinerary, getTravelDestinationsWithBusinesses } from '..
 import { submitKnowledgeContribution, getKnowledgeContributions, reviewKnowledgeContribution } from '../src/services/openKnowledge.ts';
 import { getRegionalCoverageAnalytics, getEthiopianPaymentProvidersAnalysis } from '../src/services/coverageStrategy.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../src/lib/security.ts';
-import { AuthRequest, requireAuth, requireRole } from '../src/middleware/auth.ts';
+import { AuthRequest, isInitialAdminCandidate, requireAuth, requireRole } from '../src/middleware/auth.ts';
 import { extractRssItems, runSourceCollection, stripHtmlToText } from '../src/services/collector.ts';
 import { evaluateClaimCluster, getCorroborationReport } from '../src/services/corroboration.ts';
 import {
@@ -338,6 +338,25 @@ test('Scheduler persistence & search sync: jobs persist in PostgreSQL and failed
   // Verify live_collected records are immediately searchable without server restart
   const liveDocs = await retrieveEthiopianEvidence('Ethiopia-Djibouti Petrolium Pipeline EIH', null, 4);
   assert.equal(liveDocs.some((d) => d.title.includes('660m')), true);
+});
+
+test('Initial administrator bootstrap requires the verified configured owner email', () => {
+  assert.equal(
+    isInitialAdminCandidate({ email: 'hambisa1992@gmail.com', email_verified: true }),
+    true
+  );
+  assert.equal(
+    isInitialAdminCandidate({ email: 'attacker@example.com', email_verified: true }),
+    false
+  );
+  assert.equal(
+    isInitialAdminCandidate({ email: 'hambisa1992@gmail.com', email_verified: false }),
+    false
+  );
+  assert.equal(
+    isInitialAdminCandidate({ email: null, email_verified: true }),
+    false
+  );
 });
 
 test('RBAC middleware enforces 401 on missing/invalid auth and 403 for public/analyst/editor privilege escalation', async () => {
