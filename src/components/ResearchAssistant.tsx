@@ -176,7 +176,7 @@ export function ResearchAssistant({
     if (!SpeechRec) return;
 
     const recognition = new SpeechRec();
-    recognition.lang = language === 'am' ? 'am-ET' : 'en-US';
+    recognition.lang = language === 'am' ? 'am-ET' : language === 'om' ? 'om-ET' : 'en-US';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
