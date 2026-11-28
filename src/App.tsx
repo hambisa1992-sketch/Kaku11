@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+import addisSkyline from './assets/images/ethiopia_addis_skyline_1795777007563.jpg';
+import coffeeHighlands from './assets/images/ethiopia_highland_coffee_1795777008651.jpg';
+import lalibelaHeritage from './assets/images/ethiopia_heritage_lalibela_1795777008419.jpg';
+import simienLandscape from './assets/images/ethiopia_simien_landscape_1795777008881.jpg';
 import { LogOut, ShieldCheck, User } from 'lucide-react';
 import { AdminConsole } from './components/AdminConsole';
 import { BusinessMarketplaceView } from './components/BusinessMarketplaceView';
@@ -267,67 +271,67 @@ function KakuPlatform() {
       )}
 
       {loadError && (
-        <div className="max-w-7xl mx-auto w-full px-4 sm:px-8 pt-4">
-          <div className="bg-red-50 border border-red-200 text-red-800 text-sm rounded-lg px-4 py-3">
-            {loadError}
-          </div>
-        </div>
-      )}
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-14">
-        {view === 'intelligence' && (
-          <>
-            {/* Editorial Hero Section */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-              <div className="lg:col-span-7 flex flex-col justify-between space-y-6 py-2">
-                <div className="space-y-4">
-                  <p className="text-xs font-semibold tracking-widest uppercase text-[#BB9445]">
-                    The Intelligence Platform for Ethiopia · Discover. Understand. Connect. Grow.
-                  </p>
-                  <h1 className="text-3xl sm:text-5xl font-semibold text-slate-900 tracking-tight leading-[1.12] font-editorial">
-                    Discover Ethiopia. Understand Its Opportunities.
+        <div className="            {/* KAKU signature landing hero */}
+            <section className="kaku-hero relative isolate overflow-hidden rounded-[1.75rem] bg-[#062D43] text-white shadow-[0_28px_80px_-38px_rgba(8,72,104,0.65)]">
+              <div className="kaku-hero-grid pointer-events-none absolute inset-0 opacity-30" aria-hidden="true" />
+              <div className="relative grid min-h-[560px] grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
+                <div className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
+                  <div className="kaku-reveal inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#D8B66A] shadow-[0_0_12px_#D8B66A]" />
+                    Independent intelligence for Ethiopia
+                  </div>
+                  <h1 className="kaku-reveal kaku-delay-1 mt-7 max-w-[720px] font-editorial text-[2.8rem] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl xl:text-[4.5rem]">
+                    See Ethiopia<br />
+                    <span className="text-[#D9B96F]">with greater clarity.</span>
                   </h1>
-                  <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-                    Explore Ethiopia through intelligent research, trusted information, national
-                    developments and business intelligence.
+                  <p className="kaku-reveal kaku-delay-2 mt-6 max-w-xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">
+                    Explore the country’s economy, people, places, projects and opportunities through connected intelligence and evidence-led research.
                   </p>
+                  <div className="kaku-reveal kaku-delay-3 mt-8 flex flex-col gap-3 sm:flex-row">
+                    <button type="button" onClick={() => askAssistant("Give me a sourced overview of Ethiopia's most important current developments and opportunities.")} className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#D0AA5E] px-5 py-3 text-sm font-bold text-[#102F3D] shadow-lg shadow-black/20 transition duration-300 hover:-translate-y-0.5 hover:bg-[#E3C47F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                      Explore with KAKU <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+                    </button>
+                    <button type="button" onClick={() => openDomain('economy')} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/30 bg-white/[0.06] px-5 py-3 text-sm font-semibold text-white transition duration-300 hover:border-white/60 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                      Explore intelligence
+                    </button>
+                  </div>
+                  <div className="kaku-reveal kaku-delay-3 mt-9 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-5 text-[11px] font-medium tracking-wide text-slate-300">
+                    <span>ECONOMY & TRADE</span><span>PLACES & CULTURE</span><span>DEVELOPMENT</span><span>OPPORTUNITY</span>
+                  </div>
                 </div>
-
-                {/* Quick Domain Jump Strip */}
-                <div className="pt-2 space-y-2">
-                  <span className="text-xs font-medium text-slate-500 block">
-                    Explore Intelligence Modules
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { id: 'discovery', label: 'Discovery & Culture' },
-                      { id: 'tourism', label: 'Tourism' },
-                      { id: 'economy', label: 'Economy' },
-                      { id: 'business', label: 'Business & Trade' },
-                      { id: 'investment', label: 'Investment' },
-                      { id: 'education', label: 'Education & Careers' },
-                      { id: 'health', label: 'Health & Society' },
-                      { id: 'living', label: 'Living & Working' },
-                      { id: 'news', label: 'News & Developments' },
-                      { id: 'infrastructure', label: 'Infrastructure & Projects' },
-                      { id: 'government', label: 'Government & Policy' },
-                      { id: 'agriculture', label: 'Agriculture & Resources' },
-                    ].map((mod) => (
-                      <button
-                        key={mod.id}
-                        type="button"
-                        onClick={() => openDomain(mod.id)}
-                        className="px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 hover:border-[#084868] hover:text-[#084868] transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        {mod.label}
-                      </button>
-                    ))}
+                <div className="relative min-h-[300px] overflow-hidden lg:min-h-full">
+                  <img src={addisSkyline} alt="Addis Ababa skyline framed by Ethiopia's highland landscape" className="absolute inset-0 h-full w-full object-cover object-center" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#062D43] via-[#062D43]/20 to-transparent lg:bg-gradient-to-r lg:from-[#062D43] lg:via-[#062D43]/20 lg:to-transparent" />
+                  <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4 sm:inset-x-8 sm:bottom-8">
+                    <div className="max-w-[260px] rounded-2xl border border-white/20 bg-[#062D43]/65 p-4 shadow-2xl backdrop-blur-md">
+                      <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">A connected view</p>
+                      <p className="mt-1 font-editorial text-xl leading-tight text-white">One country. Many perspectives.</p>
+                      <p className="mt-2 text-xs leading-5 text-slate-200">Discover context, compare evidence and explore what is changing.</p>
+                    </div>
+                    <div className="kaku-orbit hidden h-20 w-20 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 backdrop-blur sm:flex" aria-hidden="true">
+                      <span className="font-editorial text-2xl font-semibold tracking-tight text-[#E2C47F]">K.</span>
+                    </div>
                   </div>
                 </div>
               </div>
+            </section>
 
-              <div className="lg:col-span-5 min-h-[280px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                <ImageWithFallback
+            {/* Explore the platform */}
+            <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: 'Research & evidence', detail: 'Ask better questions', action: () => askAssistant('Help me research Ethiopia using credible sources.') },
+                { label: 'National memory', detail: 'Understand what changed', action: () => setView('national') },
+                { label: 'Places & projects', detail: 'Explore across Ethiopia', action: () => setView('projects') },
+                { label: 'Business opportunities', detail: 'Find markets and signals', action: () => setView('marketplace') },
+              ].map((item, index) => (
+                <button key={item.label} type="button" onClick={item.action} className="kaku-tile group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-[0_8px_30px_-24px_rgba(8,72,104,0.5)] transition duration-300 hover:-translate-y-1 hover:border-[#2592B1]/50 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#084868]" style={{ animationDelay: `${index * 90}ms` }}>
+                  <span className="block text-sm font-bold text-[#084868] transition-colors group-hover:text-[#2592B1]">{item.label}</span>
+                  <span className="mt-1 block text-xs text-slate-500">{item.detail}</span>
+                </button>
+              ))}
+            </section>
+
+ithFallback
                   src="/src/assets/images/ethiopia_addis_skyline_1795777007563.jpg"
                   alt="Addis Ababa skyline and surrounding highland hills at golden hour"
                   caption="Addis Ababa — Diplomatic capital and commercial crossroads of the Horn of Africa"
@@ -369,7 +373,7 @@ function KakuPlatform() {
                 <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-slate-100">
                     <ImageWithFallback
-                      src="/src/assets/images/ethiopia_highland_coffee_1795777008651.jpg"
+                      src={coffeeHighlands}
                       alt="Ethiopian highland arabica coffee harvest in terraced mountains"
                     />
                   </div>
@@ -397,7 +401,7 @@ function KakuPlatform() {
                 <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-slate-100">
                     <ImageWithFallback
-                      src="/src/assets/images/ethiopia_heritage_lalibela_1795777008419.jpg"
+                      src={lalibelaHeritage}
                       alt="Monolithic carved volcanic stone heritage architecture in northern Ethiopia"
                     />
                   </div>
@@ -425,7 +429,7 @@ function KakuPlatform() {
                 <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-slate-100">
                     <ImageWithFallback
-                      src="/src/assets/images/ethiopia_simien_landscape_1795777008881.jpg"
+                      src={simienLandscape}
                       alt="Simien Mountains highland escarpment at dawn in northern Ethiopia"
                     />
                   </div>
