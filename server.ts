@@ -420,7 +420,7 @@ app.get('/api/map', async (req, res) => {
       longitude: p.longitude,
       summary: p.description,
       sourceName: p.supportingSources?.[0]?.name || p.responsibleOrg,
-      sourceUrl: p.supportingSources?.[0]?.url || 'https://www.ena.et/',
+      sourceUrl: p.supportingSources?.[0]?.url || null,
       verificationStatus: p.verificationStatus,
     }));
 
