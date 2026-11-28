@@ -163,7 +163,7 @@ function KakuPlatform() {
           {/* Zone 2: 5 concise single-line navigation links */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+            className="hidden xl:flex items-center gap-5 text-sm font-medium text-slate-600"
           >
             {(
               [
@@ -234,7 +234,7 @@ function KakuPlatform() {
         </div>
 
         {/* Mobile navigation row */}
-        <div className="md:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-4 overflow-x-auto text-xs font-medium text-slate-600">
+        <div className="xl:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-4 overflow-x-auto overscroll-x-contain text-xs font-medium text-slate-600">
           {(
             [
               { id: 'intelligence', label: 'Intelligence' },
