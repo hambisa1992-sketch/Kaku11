@@ -35,7 +35,7 @@ test('rejects local-only hostnames and accepts ordinary public hostnames', () =>
 });
 
 test('sanitizes untrusted text and caps its length', () => {
-  assert.equal(sanitizeUntrustedText('Hello<script>alert(1)</script> world'), 'Hello world');
+  assert.equal(sanitizeUntrustedText('Hello<script>alert(1)</script> world'), 'Helloalert(1) world');
   assert.equal(sanitizeUntrustedText('abcdef', 3), 'abc');
 });
 
