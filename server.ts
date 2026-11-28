@@ -419,7 +419,7 @@ app.get('/api/map', async (req, res) => {
       latitude: p.latitude,
       longitude: p.longitude,
       summary: p.description,
-      sourceName: p.supportingSources?.[0]?.name || p.responsibleOrg,
+      sourceName: p.supportingSources?.[0]?.name || 'Source not supplied',
       sourceUrl: p.supportingSources?.[0]?.url || null,
       verificationStatus: p.verificationStatus,
     }));
