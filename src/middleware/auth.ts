@@ -22,7 +22,16 @@ export interface AuthRequest extends Request {
   dbUser?: DbUser;
 }
 
-const INITIAL_ADMIN_EMAIL = (process.env.KAKU_ADMIN_EMAIL || 'hambisa1992@gmail.com').toLowerCase();
+const INITIAL_ADMIN_EMAIL = (process.env.KAKU_ADMIN_EMAIL || 'hambisa1992@gmail.com').trim().toLowerCase();
+
+/**
+ * Bootstrap administrator eligibility is based only on a verified, explicitly
+ * configured owner email. Database emptiness must never grant privileges.
+ */
+export function isInitialAdminCandidate(decoded: Pick<DecodedIdToken, 'email' | 'email_verified'>): boolean {
+  const email = (decoded.email || '').trim().toLowerCase();
+  return Boolean(INITIAL_ADMIN_EMAIL) && decoded.email_verified === true && email === INITIAL_ADMIN_EMAIL;
+}
 
 export async function getOrCreateDbUser(decoded: DecodedIdToken): Promise<DbUser> {
   const email = (decoded.email || '').toLowerCase();
@@ -34,9 +43,8 @@ export async function getOrCreateDbUser(decoded: DecodedIdToken): Promise<DbUser
       return existing[0];
     }
 
-    const totalUsers = await db.select({ id: users.id }).from(users).limit(1);
-    const isEmailVerified = decoded.email_verified === true;
-    const shouldBeAdmin = (isEmailVerified && email === INITIAL_ADMIN_EMAIL) || totalUsers.length === 0;
+    // Never grant admin privileges merely because this is the first account.
+    const shouldBeAdmin = isInitialAdminCandidate(decoded);
     const role = shouldBeAdmin ? 'admin' : 'public';
     const tier = shouldBeAdmin ? 'KAKU_ENTERPRISE' : 'KAKU_PUBLIC';
     const dailyQueryLimit = shouldBeAdmin ? 1000 : 25;
