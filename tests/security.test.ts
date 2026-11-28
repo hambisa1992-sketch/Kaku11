@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../src/lib/security.ts';
+import { getSafeRedirectUrl, isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../src/lib/security.ts';
 
 test('accepts ordinary public HTTP and HTTPS URLs', () => {
   assert.equal(isSafeHttpUrl('https://www.worldbank.org/'), true);
@@ -42,4 +42,24 @@ test('sanitizes untrusted text and caps its length', () => {
 test('hashing and slug generation are deterministic', () => {
   assert.equal(sha256('kaku'), sha256('kaku'));
   assert.equal(slugify('Ethiopia National Data!'), 'ethiopia-national-data');
+});
+
+test('resolves only safe public HTTP redirect destinations', () => {
+  assert.equal(
+    getSafeRedirectUrl('https://feeds.example.org/rss.xml', '/latest.xml'),
+    'https://feeds.example.org/latest.xml'
+  );
+  assert.equal(
+    getSafeRedirectUrl('https://feeds.example.org/rss.xml', 'https://other.example.org/feed'),
+    'https://other.example.org/feed'
+  );
+  assert.equal(
+    getSafeRedirectUrl('https://feeds.example.org/rss.xml', 'http://127.0.0.1/admin'),
+    null
+  );
+  assert.equal(
+    getSafeRedirectUrl('https://feeds.example.org/rss.xml', 'http://169.254.169.254/latest/meta-data/'),
+    null
+  );
+  assert.equal(getSafeRedirectUrl('https://feeds.example.org/rss.xml', null), null);
 });
