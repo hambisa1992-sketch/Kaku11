@@ -9,7 +9,7 @@ import {
   knowledgeRecordVersions,
   sources,
 } from '../db/schema.ts';
-import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../lib/security.ts';
+import { getSafeRedirectUrl, isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../lib/security.ts';
 import { aiProvider } from './aiProvider.ts';
 import { linkRecordToEntities } from './knowledgeGraph.ts';
 import { deriveEvidenceClassification, deriveImplementationStatus } from './nationalMemory.ts';
@@ -108,6 +108,33 @@ class HttpStatusError extends Error {
   }
 }
 
+async function fetchPublicResponse(
+  initialUrl: string,
+  headers: Record<string, string>,
+  maxRedirects = 5
+): Promise<Response> {
+  let currentUrl = initialUrl;
+  for (let redirectCount = 0; ; redirectCount++) {
+    if (!isSafeHttpUrl(currentUrl)) {
+      throw new HttpStatusError(400, 'Blocked unsafe source URL.', false);
+    }
+    const response = await fetch(currentUrl, {
+      signal: AbortSignal.timeout(11000),
+      headers,
+      redirect: 'manual',
+    });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+    if (redirectCount >= maxRedirects) {
+      throw new HttpStatusError(400, 'Source exceeded the safe redirect limit.', false);
+    }
+    const nextUrl = getSafeRedirectUrl(currentUrl, response.headers.get('location'));
+    if (!nextUrl) {
+      throw new HttpStatusError(400, 'Blocked unsafe source redirect destination.', false);
+    }
+    currentUrl = nextUrl;
+  }
+}
+
 async function fetchWithRetry(
   url: string,
   headers: Record<string, string>,
@@ -118,10 +145,7 @@ async function fetchWithRetry(
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const res = await fetch(url, {
-        signal: AbortSignal.timeout(11000),
-        headers,
-      });
+      const res = await fetchPublicResponse(url, headers);
 
       if (res.ok) {
         return { response: res, retryCount: retries };
@@ -134,7 +158,7 @@ async function fetchWithRetry(
 
       lastErr = new HttpStatusError(res.status, `HTTP ${res.status}`);
     } catch (err) {
-      if (err instanceof HttpStatusError && [401, 403, 404, 406, 410].includes(err.status)) {
+      if (err instanceof HttpStatusError && (!err.retryable || [401, 403, 404, 406, 410].includes(err.status))) {
         throw err;
       }
       lastErr = err instanceof Error ? err : new Error('Network error');
