@@ -102,7 +102,8 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
 class HttpStatusError extends Error {
   constructor(
     public readonly status: number,
-    message: string
+    message: string,
+    public readonly retryable = true
   ) {
     super(message);
   }
