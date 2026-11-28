@@ -271,13 +271,23 @@ function KakuPlatform() {
       )}
 
       {loadError && (
-        <div className="            {/* KAKU signature landing hero */}
+        <div className="max-w-7xl mx-auto w-full px-4 sm:px-8 pt-4">
+          <div role="alert" className="bg-red-50 border border-red-200 text-red-800 text-sm rounded-lg px-4 py-3">
+            {loadError}
+          </div>
+        </div>
+      )}
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-14">
+        {view === 'intelligence' && (
+          <>
+            {/* KAKU signature landing hero */}
             <section className="kaku-hero relative isolate overflow-hidden rounded-[1.75rem] bg-[#062D43] text-white shadow-[0_28px_80px_-38px_rgba(8,72,104,0.65)]">
               <div className="kaku-hero-grid pointer-events-none absolute inset-0 opacity-30" aria-hidden="true" />
               <div className="relative grid min-h-[560px] grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
                 <div className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
                   <div className="kaku-reveal inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#D8B66A] shadow-[0_0_12px_#D8B66A]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#D8B66A]" />
                     Independent intelligence for Ethiopia
                   </div>
                   <h1 className="kaku-reveal kaku-delay-1 mt-7 max-w-[720px] font-editorial text-[2.8rem] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl xl:text-[4.5rem]">
@@ -300,16 +310,13 @@ function KakuPlatform() {
                   </div>
                 </div>
                 <div className="relative min-h-[300px] overflow-hidden lg:min-h-full">
-                  <img src={addisSkyline} alt="Addis Ababa skyline framed by Ethiopia's highland landscape" className="absolute inset-0 h-full w-full object-cover object-center" />
+                  <img src={addisSkyline} alt="Addis Ababa skyline" className="absolute inset-0 h-full w-full object-cover object-center" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#062D43] via-[#062D43]/20 to-transparent lg:bg-gradient-to-r lg:from-[#062D43] lg:via-[#062D43]/20 lg:to-transparent" />
-                  <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4 sm:inset-x-8 sm:bottom-8">
-                    <div className="max-w-[260px] rounded-2xl border border-white/20 bg-[#062D43]/65 p-4 shadow-2xl backdrop-blur-md">
+                  <div className="absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-8">
+                    <div className="max-w-[260px] rounded-2xl border border-white/20 bg-[#062D43]/75 p-4 shadow-2xl backdrop-blur-md">
                       <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">A connected view</p>
                       <p className="mt-1 font-editorial text-xl leading-tight text-white">One country. Many perspectives.</p>
                       <p className="mt-2 text-xs leading-5 text-slate-200">Discover context, compare evidence and explore what is changing.</p>
-                    </div>
-                    <div className="kaku-orbit hidden h-20 w-20 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 backdrop-blur sm:flex" aria-hidden="true">
-                      <span className="font-editorial text-2xl font-semibold tracking-tight text-[#E2C47F]">K.</span>
                     </div>
                   </div>
                 </div>
@@ -317,26 +324,39 @@ function KakuPlatform() {
             </section>
 
             {/* Explore the platform */}
-            <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <section aria-label="Explore KAKU" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 { label: 'Research & evidence', detail: 'Ask better questions', action: () => askAssistant('Help me research Ethiopia using credible sources.') },
                 { label: 'National memory', detail: 'Understand what changed', action: () => setView('national') },
                 { label: 'Places & projects', detail: 'Explore across Ethiopia', action: () => setView('projects') },
                 { label: 'Business opportunities', detail: 'Find markets and signals', action: () => setView('marketplace') },
-              ].map((item, index) => (
-                <button key={item.label} type="button" onClick={item.action} className="kaku-tile group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-[0_8px_30px_-24px_rgba(8,72,104,0.5)] transition duration-300 hover:-translate-y-1 hover:border-[#2592B1]/50 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#084868]" style={{ animationDelay: `${index * 90}ms` }}>
+              ].map((item) => (
+                <button key={item.label} type="button" onClick={item.action} className="kaku-tile group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-[0_8px_30px_-24px_rgba(8,72,104,0.5)] transition duration-300 hover:-translate-y-1 hover:border-[#2592B1]/50 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#084868]">
                   <span className="block text-sm font-bold text-[#084868] transition-colors group-hover:text-[#2592B1]">{item.label}</span>
                   <span className="mt-1 block text-xs text-slate-500">{item.detail}</span>
                 </button>
               ))}
             </section>
 
-ithFallback
-                  src="/src/assets/images/ethiopia_addis_skyline_1795777007563.jpg"
-                  alt="Addis Ababa skyline and surrounding highland hills at golden hour"
-                  caption="Addis Ababa — Diplomatic capital and commercial crossroads of the Horn of Africa"
-                />
-              </div>
+            {/* Quick domain navigation */}
+            <section aria-label="Browse intelligence domains" className="flex flex-wrap gap-2">
+              {[
+                { id: 'discovery', label: 'Culture & History' },
+                { id: 'tourism', label: 'Tourism' },
+                { id: 'economy', label: 'Economy' },
+                { id: 'business', label: 'Business & Trade' },
+                { id: 'investment', label: 'Investment' },
+                { id: 'education', label: 'Education & Careers' },
+                { id: 'health', label: 'Health & Society' },
+                { id: 'news', label: 'News & Developments' },
+                { id: 'infrastructure', label: 'Infrastructure' },
+                { id: 'government', label: 'Government & Policy' },
+                { id: 'agriculture', label: 'Agriculture' },
+              ].map((domain) => (
+                <button key={domain.id} type="button" onClick={() => openDomain(domain.id)} className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-[#084868] hover:text-[#084868] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#084868]">
+                  {domain.label}
+                </button>
+              ))}
             </section>
 
             {/* Central KAKU AI Research Workspace */}
