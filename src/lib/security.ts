@@ -1,44 +1,52 @@
 import crypto from 'node:crypto';
 import net from 'node:net';
 
+const blockedAddresses = new net.BlockList();
+const blockedIPv4Subnets: Array<[string, number]> = [
+  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
+  ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24],
+  ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16],
+  ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24],
+  ['224.0.0.0', 4], ['240.0.0.0', 4],
+];
+const blockedIPv6Subnets: Array<[string, number]> = [
+  ['::', 128], ['::1', 128], ['::ffff:0:0', 96], ['64:ff9b:1::', 48],
+  ['100::', 64], ['2001:db8::', 32], ['2002::', 16], ['fc00::', 7],
+  ['fe80::', 10], ['ff00::', 8],
+];
+for (const [address, prefix] of blockedIPv4Subnets) blockedAddresses.addSubnet(address, prefix, 'ipv4');
+for (const [address, prefix] of blockedIPv6Subnets) blockedAddresses.addSubnet(address, prefix, 'ipv6');
+
+function isBlockedIpAddress(address: string): boolean {
+  const normalized = address.replace(/^\[|\]$/g, '').split('%')[0].toLowerCase();
+  const family = net.isIP(normalized);
+  if (family === 4) return blockedAddresses.check(normalized, 'ipv4');
+  if (family !== 6) return false;
+  const mapped = normalized.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i);
+  if (mapped) return isBlockedIpAddress(mapped[1]);
+  return blockedAddresses.check(normalized, 'ipv6');
+}
+
 export function sha256(input: string): string {
   return crypto.createHash('sha256').update(input).digest('hex');
 }
 
+/**
+ * Syntactic SSRF guard for user-configured source URLs.
+ * DNS resolution and redirect policy must also be enforced by the outbound
+ * HTTP client/network egress layer; hostname validation alone cannot prevent DNS rebinding.
+ */
 export function isSafeHttpUrl(rawUrl: string): boolean {
   try {
+    if (typeof rawUrl !== 'string' || rawUrl.length === 0 || rawUrl.length > 2048) return false;
     const parsed = new URL(rawUrl);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return false;
-    }
-    const hostname = parsed.hostname.toLowerCase();
-    if (
-      hostname === 'localhost' ||
-      hostname === '0.0.0.0' ||
-      hostname.endsWith('.local') ||
-      hostname.endsWith('.internal')
-    ) {
-      return false;
-    }
-    if (net.isIP(hostname)) {
-      if (
-        hostname.startsWith('127.') ||
-        hostname.startsWith('10.') ||
-        hostname.startsWith('192.168.') ||
-        hostname === '::1' ||
-        hostname.startsWith('fe80:') ||
-        hostname.startsWith('fc00:') ||
-        hostname.startsWith('fd00:')
-      ) {
-        return false;
-      }
-      const parts = hostname.split('.').map(Number);
-      if (parts.length === 4) {
-        if (parts[0] === 169 && parts[1] === 254) return false;
-        if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return false;
-      }
-    }
-    return true;
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password) return false;
+    const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+    if (!hostname || hostname === 'localhost' || hostname.endsWith('.localhost')) return false;
+    if (hostname.endsWith('.local') || hostname.endsWith('.internal') ||
+        hostname.endsWith('.home.arpa') || hostname.endsWith('.test')) return false;
+    return !isBlockedIpAddress(hostname);
   } catch {
     return false;
   }
@@ -54,9 +62,5 @@ export function sanitizeUntrustedText(text: string, maxLength = 2000): string {
 }
 
 export function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80);
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 }
