@@ -43,3 +43,32 @@ test('hashing and slug generation are deterministic', () => {
   assert.equal(sha256('kaku'), sha256('kaku'));
   assert.equal(slugify('Ethiopia National Data!'), 'ethiopia-national-data');
 });
+
+import { isInitialAdminCandidate } from '../src/lib/adminBootstrap.ts';
+
+test('administrator bootstrap requires an explicitly configured verified owner', () => {
+  assert.equal(
+    isInitialAdminCandidate({ email: 'owner@example.org', email_verified: true }, 'owner@example.org'),
+    true
+  );
+  assert.equal(
+    isInitialAdminCandidate({ email: 'attacker@example.org', email_verified: true }, 'owner@example.org'),
+    false
+  );
+  assert.equal(
+    isInitialAdminCandidate({ email: 'owner@example.org', email_verified: false }, 'owner@example.org'),
+    false
+  );
+  assert.equal(
+    isInitialAdminCandidate({ email: 'owner@example.org', email_verified: true }, undefined),
+    false
+  );
+  assert.equal(
+    isInitialAdminCandidate({ email: 'owner@example.org', email_verified: true }, '   '),
+    false
+  );
+  assert.equal(
+    isInitialAdminCandidate({ email: ' OWNER@example.org ', email_verified: true }, 'owner@example.org'),
+    true
+  );
+});
