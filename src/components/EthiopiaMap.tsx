@@ -407,15 +407,19 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                 <span className="text-slate-500">Source: {selectedMarker.sourceName}</span>
-                <a
-                  href={selectedMarker.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-[#084868] hover:text-[#2592B1]"
-                >
-                  <span>Verify Source</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+                {selectedMarker.sourceUrl ? (
+                  <a
+                    href={selectedMarker.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-[#084868] hover:text-[#2592B1]"
+                  >
+                    <span>Verify Source</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                ) : (
+                  <span className="text-slate-400">Source link unavailable</span>
+                )}
               </div>
             </div>
           ) : (
