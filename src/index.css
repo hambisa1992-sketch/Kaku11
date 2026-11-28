@@ -33,3 +33,27 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* KAKU landing experience: restrained motion, editorial depth, accessible fallbacks */
+.kaku-hero-grid {
+  background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: linear-gradient(90deg, black, transparent 92%);
+}
+.kaku-reveal { animation: kaku-rise-in .75s cubic-bezier(.2,.75,.25,1) both; }
+.kaku-delay-1 { animation-delay: .10s; }
+.kaku-delay-2 { animation-delay: .20s; }
+.kaku-delay-3 { animation-delay: .30s; }
+.kaku-orbit { animation: kaku-soft-float 6s ease-in-out infinite; }
+.kaku-tile { animation: kaku-rise-in .55s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes kaku-rise-in {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes kaku-soft-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-9px) rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kaku-reveal, .kaku-orbit, .kaku-tile { animation: none !important; }
+}
