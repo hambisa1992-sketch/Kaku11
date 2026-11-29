@@ -43,6 +43,81 @@ function renderSourceLinks(content: string) {
   });
 }
 
+const DOMAIN_COVER_IMAGES: Record<string, { image: string; alt: string; credit: string; source: string }> = {
+  discovery: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn_Churches%2C_Lalibela-107573.jpg?width=1600',
+    alt: 'Rock-hewn churches of Lalibela, Ethiopia',
+    credit: 'Francesco Bandarin / UNESCO · CC BY-SA 3.0 IGO',
+    source: 'https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches,_Lalibela-107573.jpg',
+  },
+  tourism: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Simien_Mountains_National_Park_in_Ethiopia.jpg?width=1600',
+    alt: 'Simien Mountains National Park, Ethiopia',
+    credit: 'Barrowbob · CC BY-SA 4.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Simien_Mountains_National_Park_in_Ethiopia.jpg',
+  },
+  economy: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Addis_Ababa_skyline.jpg?width=1600',
+    alt: 'Addis Ababa skyline',
+    credit: 'Simfan34 · CC BY-SA 3.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg',
+  },
+  business: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Coffee_beans_in_Ethiopia.jpg?width=1600',
+    alt: 'Coffee beans in Addis Ababa, Ethiopia',
+    credit: 'Ninaras · CC BY-SA 4.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Coffee_beans_in_Ethiopia.jpg',
+  },
+  investment: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Addis_Ababa_skyline.jpg?width=1600',
+    alt: 'Addis Ababa skyline and urban economy',
+    credit: 'Simfan34 · CC BY-SA 3.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg',
+  },
+  education: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/University_Campus_in_Addis_Ababa.jpg?width=1600',
+    alt: 'University campus in Addis Ababa, Ethiopia',
+    credit: 'Ninaras · CC BY 4.0',
+    source: 'https://commons.wikimedia.org/wiki/File:University_Campus_in_Addis_Ababa.jpg',
+  },
+  health: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/ET_Addis_asv2018-01_img04_Balcha_Hospital.jpg?width=1600',
+    alt: 'Balcha Hospital in Addis Ababa, Ethiopia',
+    credit: 'A. Savin · Free Art License',
+    source: 'https://commons.wikimedia.org/wiki/File:ET_Addis_asv2018-01_img04_Balcha_Hospital.jpg',
+  },
+  living: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Addis_Ababa_skyline.jpg?width=1600',
+    alt: 'Addis Ababa city skyline',
+    credit: 'Simfan34 · CC BY-SA 3.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg',
+  },
+  news: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Addis_Ababa_skyline.jpg?width=1600',
+    alt: 'Addis Ababa, Ethiopia — national news context image',
+    credit: 'Simfan34 · CC BY-SA 3.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg',
+  },
+  infrastructure: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/GERD_Dam.jpg?width=1600',
+    alt: 'Grand Ethiopian Renaissance Dam',
+    credit: 'Prime Minister Office Ethiopia · Public domain in Ethiopia',
+    source: 'https://commons.wikimedia.org/wiki/File:GERD_Dam.jpg',
+  },
+  government: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopian_Parliament.jpg?width=1600',
+    alt: 'Ethiopian House of Peoples’ Representatives',
+    credit: 'Source identified as public domain by VOA',
+    source: 'https://commons.wikimedia.org/wiki/File:Ethiopian_Parliament.jpg',
+  },
+  agriculture: {
+    image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Coffee_beans_in_Ethiopia.jpg?width=1600',
+    alt: 'Coffee beans produced in Ethiopia',
+    credit: 'Ninaras · CC BY-SA 4.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Coffee_beans_in_Ethiopia.jpg',
+  },
+};
+
 const FALLBACK_DOMAIN_TABS: Array<{ id: string; label: string }> = [
   { id: 'discovery', label: 'Discovery & Culture' },
   { id: 'tourism', label: 'Tourism' },
@@ -325,6 +400,8 @@ export function DomainExperienceView({
       });
   }, [activeDomain, bundle]);
 
+  const domainCover = DOMAIN_COVER_IMAGES[activeDomain];
+
   return (
     <section className="space-y-10">
       {/* 12-Domain Selector Bar */}
@@ -386,6 +463,23 @@ export function DomainExperienceView({
         </div>
       ) : (
         <div className="space-y-12">
+          {domainCover && (
+            <figure className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+              <img
+                src={domainCover.image}
+                alt={domainCover.alt}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="aspect-[21/7] min-h-40 w-full object-cover"
+              />
+              <figcaption className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 text-[10px] text-slate-500">
+                <span>{domainCover.alt} · {domainCover.credit}</span>
+                <a href={domainCover.source} target="_blank" rel="noopener noreferrer" className="shrink-0 font-medium text-[#084868] underline">
+                  Image source & licence
+                </a>
+              </figcaption>
+            </figure>
+          )}
           {/* Domain Hero Overview & AI Prompts */}
           <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
