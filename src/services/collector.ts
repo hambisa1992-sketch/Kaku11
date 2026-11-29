@@ -23,8 +23,32 @@ const xmlParser = new XMLParser({
 export interface ParsedFeedItem {
   title: string;
   link: string;
-  pubDate: string;
+  pubDate: string | null;
   excerpt: string;
+}
+
+export function normalizePublicationDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+}
+
+export function normalizeCrossrefDateParts(dateParts: number[][] | undefined): string | null {
+  const parts = dateParts?.[0];
+  if (!parts || parts.length < 1) return null;
+  const [year, month = 1, day = 1] = parts;
+  if (
+    !Number.isInteger(year) || year < 1000 ||
+    !Number.isInteger(month) || month < 1 || month > 12 ||
+    !Number.isInteger(day) || day < 1 || day > 31
+  ) return null;
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) return null;
+  return parsed.toISOString().slice(0, 10);
 }
 
 export function stripHtmlToText(html: string): string {
@@ -53,9 +77,8 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
       const titleDecoded = cheerio.load(`<span>${String(titleRaw || '')}</span>`).text();
       const title = sanitizeUntrustedText(titleDecoded, 280);
       const link = String(item.link || '').trim();
-      const pubDate = String(
-        item.pubDate || item['dc:date'] || item.updated || new Date().toISOString()
-      ).trim();
+      const rawPubDate = item.pubDate || item['dc:date'];
+      const pubDate = rawPubDate ? String(rawPubDate).trim() : null;
       const excerpt = stripHtmlToText(
         String(item.description || item['content:encoded'] || item.summary || '')
       );
@@ -88,7 +111,8 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
       } else if (item.link && typeof item.link === 'object') {
         link = (item.link as Record<string, string>)['@_href'] || '';
       }
-      const pubDate = String(item.published || item.updated || new Date().toISOString()).trim();
+      const rawPubDate = item.published;
+      const pubDate = rawPubDate ? String(rawPubDate).trim() : null;
       const excerpt = stripHtmlToText(String(item.summary || item.content || ''));
       if (title && link && isSafeHttpUrl(link)) {
         items.push({ title, link, pubDate, excerpt });
@@ -422,6 +446,10 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
         publisher?: string;
         'container-title'?: string[];
         created?: { 'date-parts'?: number[][] };
+        published?: { 'date-parts'?: number[][] };
+        'published-print'?: { 'date-parts'?: number[][] };
+        'published-online'?: { 'date-parts'?: number[][] };
+        issued?: { 'date-parts'?: number[][] };
       }>;
     };
   };
@@ -447,10 +475,13 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
       continue;
     }
 
-    const dp = work.created?.['date-parts']?.[0];
-    const pubDate = dp && dp.length >= 3
-      ? `${dp[0]}-${String(dp[1]).padStart(2, '0')}-${String(dp[2]).padStart(2, '0')}`
-      : new Date().toISOString().slice(0, 10);
+    // Crossref "created" is the metadata deposit date, not necessarily publication.
+    const pubDate = normalizeCrossrefDateParts(
+      work['published-online']?.['date-parts'] ||
+      work['published-print']?.['date-parts'] ||
+      work.published?.['date-parts'] ||
+      work.issued?.['date-parts']
+    );
 
     const journal = sanitizeUntrustedText(work['container-title']?.[0] || work.publisher || 'Crossref', 140);
     const looksEthiopiaPaper =
@@ -502,11 +533,11 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
         sourceName: journal,
         sourceUrl: link,
         contentHash: hash,
-        publishedAt: pubDate,
+        publishedAt: pubDate || 'Not provided',
         eventDate: pubDate,
         versionNumber: 1,
         entities: classified.entities,
-        metadata: { collectedByJobId: jobId, doi: work.DOI },
+        metadata: { collectedByJobId: jobId, doi: work.DOI, publicationDateStatus: pubDate ? 'publisher_provided' : 'missing' },
       })
       .onConflictDoNothing({ target: knowledgeRecords.slug })
       .returning({ id: knowledgeRecords.id, title: knowledgeRecords.title, summary: knowledgeRecords.summary, content: knowledgeRecords.content, domain: knowledgeRecords.domain, region: knowledgeRecords.region, sourceId: knowledgeRecords.sourceId, verificationStatus: knowledgeRecords.verificationStatus, evidenceClassification: knowledgeRecords.evidenceClassification, implementationStatus: knowledgeRecords.implementationStatus, publishedAt: knowledgeRecords.publishedAt, eventDate: knowledgeRecords.eventDate, sourceUrl: knowledgeRecords.sourceUrl });
@@ -594,7 +625,8 @@ async function syncPublicHtmlHeadlines(
     const classified = await aiProvider.classifyCollectedItem(item.title, item.title, source.publisher);
     const recType = source.category === 'official_ethiopian' ? 'official_announcement' : 'news';
     const verStatus = source.reliabilityTier === 'official' ? 'PUBLISHED' : 'PENDING';
-    const pubDate = new Date().toISOString().slice(0, 10);
+    // The HTML extractor captures headlines and links only; it does not establish publication date.
+    const pubDate = null;
     const classification = deriveEvidenceClassification({
       recordType: recType,
       sourceCategory: source.category,
@@ -631,11 +663,11 @@ async function syncPublicHtmlHeadlines(
         sourceName: source.publisher,
         sourceUrl: item.link,
         contentHash: hash,
-        publishedAt: pubDate,
+        publishedAt: pubDate || 'Not provided',
         eventDate: pubDate,
         versionNumber: 1,
         entities: classified.entities,
-        metadata: { collectedByJobId: jobId, collectionMethod: 'html_headlines', sourceCategory: source.category },
+        metadata: { collectedByJobId: jobId, collectionMethod: 'html_headlines', sourceCategory: source.category, publicationDateStatus: 'missing' },
       })
       .onConflictDoNothing({ target: knowledgeRecords.slug })
       .returning({ id: knowledgeRecords.id, title: knowledgeRecords.title, summary: knowledgeRecords.summary, content: knowledgeRecords.content, domain: knowledgeRecords.domain, region: knowledgeRecords.region, sourceId: knowledgeRecords.sourceId, verificationStatus: knowledgeRecords.verificationStatus, evidenceClassification: knowledgeRecords.evidenceClassification, implementationStatus: knowledgeRecords.implementationStatus, publishedAt: knowledgeRecords.publishedAt, eventDate: knowledgeRecords.eventDate, sourceUrl: knowledgeRecords.sourceUrl });
@@ -768,12 +800,7 @@ export async function runSourceCollection(
         );
         if (!classified.isEthiopiaRelevant && !isEthiopianPublisher) continue;
 
-        const parsedDate = (() => {
-          const d = new Date(item.pubDate);
-          return Number.isNaN(d.getTime())
-            ? new Date().toISOString().slice(0, 10)
-            : d.toISOString().slice(0, 10);
-        })();
+        const parsedDate = normalizePublicationDate(item.pubDate);
 
         const rssRecType =
           source.category === 'official_ethiopian'
@@ -815,13 +842,14 @@ export async function runSourceCollection(
             sourceName: source.publisher,
             sourceUrl: item.link,
             contentHash,
-            publishedAt: parsedDate,
+            publishedAt: parsedDate || 'Not provided',
             eventDate: parsedDate,
             versionNumber: 1,
             entities: classified.entities,
             metadata: {
               collectedByJobId: job.id,
               sourceCategory: source.category,
+              publicationDateStatus: parsedDate ? 'publisher_provided' : 'missing',
             },
           })
           .onConflictDoNothing({ target: knowledgeRecords.slug })
