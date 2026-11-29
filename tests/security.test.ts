@@ -5,6 +5,7 @@ import { getSafeRedirectUrl, isPublicIpAddress, isSafeHttpUrl, sanitizeUntrusted
 test('accepts ordinary public HTTP and HTTPS URLs', () => {
   assert.equal(isSafeHttpUrl('https://www.worldbank.org/'), true);
   assert.equal(isSafeHttpUrl('http://example.org/feed.xml'), true);
+  assert.equal(isSafeHttpUrl('https://8.8.8.8/'), true);
 });
 
 test('rejects non-HTTP schemes, credentials, malformed and oversized URLs', () => {
