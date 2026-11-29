@@ -18,7 +18,7 @@ for (const [address, prefix] of blockedIPv4Subnets) blockedAddresses.addSubnet(a
 for (const [address, prefix] of blockedIPv6Subnets) blockedAddresses.addSubnet(address, prefix, 'ipv6');
 
 function isBlockedIpAddress(address: string): boolean {
-  const normalized = address.replace(/^\[|\]$/g, '').split('%')[0].toLowerCase();
+  const normalized = (address.startsWith('[') && address.endsWith(']') ? address.slice(1, -1) : address).split('%')[0];
   const family = net.isIP(normalized);
   if (family === 4) return blockedAddresses.check(normalized, 'ipv4');
   if (family !== 6) return false;
