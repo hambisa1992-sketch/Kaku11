@@ -108,9 +108,9 @@ export function normalizeFeedExcerpt(value: string): string {
 
 /** Normalize a publisher headline without treating a card's teaser text as its title. */
 export function normalizeHeadlineTitle(value: string): string {
-  let title = sanitizeUntrustedText(value, 500).replace(/\\s+/g, ' ').trim();
-  title = title.replace(/^(publication|news|story|press release)\\s*[:|–—-]\\s*/i, '');
-  title = title.replace(/^publication\\s+(?=[A-Z])/i, '');
+  let title = sanitizeUntrustedText(value, 500).replace(/\s+/g, ' ').trim();
+  title = title.replace(/^(publication|news|story|press release)\s*[:|–—-]\s*/i, '');
+  title = title.replace(/^publication\s+(?=[A-Z])/i, '');
   // Some publisher cards repeat the same headline in nested accessibility text.
   for (let split = Math.min(Math.floor(title.length / 2), 220); split > 20; split--) {
     const left = title.slice(0, split).trim();
@@ -119,7 +119,7 @@ export function normalizeHeadlineTitle(value: string): string {
       left.length >= 24 &&
       right.length >= 12 &&
       right.toLowerCase().startsWith(left.toLowerCase()) &&
-      (right.length === left.length || /[\\s:|–—-]/.test(right.charAt(left.length)))
+      (right.length === left.length || /[\s:|–—-]/.test(right.charAt(left.length)))
     ) {
       title = left;
       break;
