@@ -2363,6 +2363,7 @@ export async function getDomainIntelligenceBundle(domainId: string) {
           publishedAt: knowledgeRecords.publishedAt,
           reportingPeriod: knowledgeRecords.reportingPeriod,
           entities: knowledgeRecords.entities,
+          metadata: knowledgeRecords.metadata,
         })
         .from(knowledgeRecords)
         .where(eq(knowledgeRecords.reviewStatus, 'published'))
@@ -2395,6 +2396,11 @@ export async function getDomainIntelligenceBundle(domainId: string) {
       );
     }
     return false;
+  }).map((record) => {
+    const imageUrl = typeof record.metadata?.imageUrl === 'string' ? record.metadata.imageUrl : null;
+    const imageAttribution = typeof record.metadata?.imageAttribution === 'string' ? record.metadata.imageAttribution : null;
+    const imageSourceUrl = typeof record.metadata?.imageSourceUrl === 'string' ? record.metadata.imageSourceUrl : null;
+    return { ...record, imageUrl, imageAttribution, imageSourceUrl };
   });
 
   const matchedEntities = allEntities.filter(
