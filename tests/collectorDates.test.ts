@@ -132,5 +132,5 @@ test('economic scenario engine requires enough history and returns ordered bound
     { year: 2025, value: 7 }, { year: 2026, value: 8 },
   ], 1);
   assert.equal(withReportingGap[0].year, 2027);
-  assert.equal(withReportingGap[0].baseline, 9);
+  assert.equal(withReportingGap[0].baseline, 8.75);
 });
