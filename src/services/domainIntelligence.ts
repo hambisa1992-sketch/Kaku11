@@ -1085,6 +1085,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     details: {
       photos: [
         { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Bishoftu%20Lake%2C%20Ethiopia%20(51644767671).jpg?width=1200", caption: "Bishoftu Crater Lake, Debre Zeit, Ethiopia", alt: "Bishoftu Crater Lake, Debre Zeit, Ethiopia", photographer: "Ninara (Flickr username: Ninara31)", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Bishoftu_Lake%2C_Ethiopia_(51644767671).jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: '2026-11-30' }
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Bishoftu%20Lake%2C%20Ethiopia%20(51645667400).jpg?width=1200", caption: "Bishoftu Lake, Ethiopia", alt: "Bishoftu Lake, Ethiopia", photographer: "Nina R from Africa (Flickr username: Ninara31)", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Bishoftu_Lake,_Ethiopia_(51645667400).jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: "2026-11-30" },
       ],
       culturalSignificance: 'Lake Hora Arsadi hosts major Irreechaa Birraa gatherings each September/October celebrating renewal and thanksgiving.',
       naturalAttractions: ['Lake Hora Arsadi', 'Lake Babogaya', 'Lake Bishoftu', 'Lake Kuriftu', 'Crater-rim birdlife'],
@@ -1197,7 +1199,9 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'Eleven medieval monolithic cave churches carved downward out of solid red volcanic tuff during the Zagwe Dynasty (12th–13th centuries), inscribed as one of UNESCO’s earliest World Heritage sites.',
     details: {
       photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn%20Churches%2C%20Lalibela%20Ethiopia%20(1).jpg?width=1200", caption: "Rock-Hewn Churches, Lalibela, Ethiopia", alt: "Rock-Hewn Churches, Lalibela, Ethiopia", photographer: "Radosław Botev", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches%2C_Lalibela_Ethiopia_(1).jpg", license: "CC BY 3.0 Poland", licenseUrl: "https://creativecommons.org/licenses/by/3.0/pl/", verifiedAt: '2026-11-30' }],
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn%20Churches%2C%20Lalibela%20Ethiopia%20(1).jpg?width=1200", caption: "Rock-Hewn Churches, Lalibela, Ethiopia", alt: "Rock-Hewn Churches, Lalibela, Ethiopia", photographer: "Radosław Botev", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches%2C_Lalibela_Ethiopia_(1).jpg", license: "CC BY 3.0 Poland", licenseUrl: "https://creativecommons.org/licenses/by/3.0/pl/", verifiedAt: '2026-11-30' },
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lalibela%20Rock-Hewn%20Churches.jpg?width=1200", caption: "Lalibela Rock-Hewn Churches", alt: "Lalibela Rock-Hewn Churches", photographer: "Philip Kromer", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Lalibela_Rock-Hewn_Churches.jpg", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", verifiedAt: "2026-11-30" },
+      ],
       historicalSignificance: 'Commissioned under King Gebre Mesqel Lalibela as a sacred New Jerusalem pilgrimage complex.',
       culturalSignificance: 'Living center of Ethiopian Orthodox liturgy, particularly during Genna (Ethiopian Christmas, Jan 7) and Timket.',
       thingsToDo: ['Explore Bete Giyorgis (cross-shaped monolith)', 'Northern & Eastern church trench complexes', 'Asheten Maryam & Yemrehanna Kristos day excursions'],
