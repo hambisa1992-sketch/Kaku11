@@ -290,6 +290,7 @@ async function getEssReleases(): Promise<EthiopiaPrimaryEconomicData['ess']> {
       sourceUrl,
       status: 'unavailable',
       releases: [],
+      monthlyObservations: [],
       note: 'The ESS release index could not be reached. No CPI value is being substituted.',
     };
   }
