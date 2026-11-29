@@ -16,3 +16,12 @@ export function isInitialAdminCandidate(
   const candidate = (identity.email || '').trim().toLowerCase();
   return configured.length > 0 && identity.email_verified === true && candidate === configured;
 }
+
+/** Existing accounts may be promoted only by the same explicit verified-owner rule. */
+export function shouldPromoteExistingUserToAdmin(
+  identity: AdminBootstrapIdentity,
+  existingRole: string,
+  configuredAdminEmail: string | undefined = process.env.KAKU_ADMIN_EMAIL
+): boolean {
+  return existingRole !== 'admin' && isInitialAdminCandidate(identity, configuredAdminEmail);
+}
