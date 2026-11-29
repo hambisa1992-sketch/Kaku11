@@ -655,6 +655,17 @@ export interface DomainProfileSeed {
     sectorScope?: string;
     regulatoryBasis?: string;
     dataAvailabilityNote?: string;
+    woreda?: string;
+    locality?: string;
+    kebele?: string;
+    village?: string;
+    settlementType?: 'urban' | 'rural' | 'mixed';
+    localServices?: {
+      transport?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+      accommodation?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+      guides?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+      visitorSupport?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+    };
   };
   sourceName: string;
   sourceUrl: string;
@@ -2507,7 +2518,41 @@ export async function ensurePhase3BDomainData(): Promise<void> {
     'agriculture-arabica-coffee-national-value-chain': 'eth:commodity:arabica-coffee',
   };
 
+  const tourismSettlementTypes: Record<string, 'urban' | 'rural' | 'mixed'> = {
+    'tourism-oromia-bale-mountains': 'rural',
+    'tourism-oromia-sof-omar-caves': 'rural',
+    'tourism-oromia-bishoftu-crater-lakes': 'mixed',
+    'tourism-oromia-lake-langano': 'rural',
+    'tourism-oromia-jimma-aba-jifar': 'urban',
+    'tourism-oromia-wenchi-crater-lake': 'rural',
+    'tourism-amhara-lalibela': 'urban',
+    'tourism-amhara-gondar-fasil-ghebbi': 'urban',
+    'tourism-amhara-simien-mountains': 'rural',
+    'tourism-amhara-lake-tana-tis-abay': 'mixed',
+    'tourism-tigray-axum-obelisk': 'urban',
+    'tourism-tigray-gheralta-al-nejashi': 'rural',
+    'tourism-sidama-lake-hawassa': 'urban',
+    'tourism-south-yirgacheffe-gedeo': 'rural',
+    'tourism-south-konso-cultural-landscape': 'rural',
+    'tourism-south-nechisar-and-lower-omo': 'mixed',
+    'tourism-addis-ababa-cultural-circuit': 'urban',
+    'tourism-harari-harar-jugol': 'urban',
+    'tourism-afar-danakil-erta-ale-awash': 'rural',
+    'tourism-dire-dawa-heritage-rail': 'urban',
+    'tourism-gambela-wetland-wildlife': 'rural',
+    'tourism-central-tiya-stelae': 'rural',
+    'tourism-oromia-melka-kunture-balchit': 'rural',
+    'tourism-oromia-debre-libanos-monastery': 'rural',
+    'tourism-oromia-dirre-sheikh-hussein': 'rural',
+    'tourism-southwest-kafa-biosphere-reserve': 'mixed',
+    'tourism-amhara-blue-nile-gorge': 'rural',
+  };
+
   for (const prof of DOMAIN_PROFILES_DATA) {
+    const settlementType = prof.domain === 'tourism' ? tourismSettlementTypes[prof.slug] : undefined;
+    const seededDetails = settlementType
+      ? { ...prof.details, settlementType }
+      : prof.details;
     const linkedCanonical = slugToCanonicalEntity[prof.slug];
     const linkedEntityId = linkedCanonical ? (entityMap.get(linkedCanonical) ?? null) : null;
     const profileValues = {
@@ -2522,7 +2567,7 @@ export async function ensurePhase3BDomainData(): Promise<void> {
       latitude: prof.latitude ?? null,
       longitude: prof.longitude ?? null,
       summary: prof.summary,
-      details: prof.details,
+      details: seededDetails,
       sourceName: prof.sourceName,
       sourceUrl: prof.sourceUrl,
       verificationStatus: prof.verificationStatus,
@@ -2532,13 +2577,17 @@ export async function ensurePhase3BDomainData(): Promise<void> {
     };
     const profileInsert = db.insert(domainProfiles).values(profileValues);
 
-    if (prof.domain === 'tourism' && prof.details.photos?.length) {
-      // Merge only the reviewed photo field into existing JSON. Preserve every
-      // other detail (including locality and local-service enrichments).
+    if (prof.domain === 'tourism') {
+      // Merge only seed-managed fields into existing JSON. Preserve all
+      // locality/service enrichments and any other curator-added detail.
+      const tourismPatch = {
+        ...(prof.details.photos?.length ? { photos: prof.details.photos } : {}),
+        ...(settlementType ? { settlementType } : {}),
+      };
       await profileInsert.onConflictDoUpdate({
         target: domainProfiles.slug,
         set: {
-          details: sql`COALESCE(${domainProfiles.details}, '{}'::jsonb) || ${JSON.stringify({ photos: prof.details.photos })}::jsonb`,
+          details: sql`COALESCE(${domainProfiles.details}, '{}'::jsonb) || ${JSON.stringify(tourismPatch)}::jsonb`,
         },
       });
     } else {
