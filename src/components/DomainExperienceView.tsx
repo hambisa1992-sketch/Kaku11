@@ -1305,7 +1305,7 @@ export function DomainExperienceView({
             ) : (
               <div className="space-y-4 text-sm text-slate-700">
                 <p className="font-medium text-slate-900">{recordDetail.summary}</p>
-                <p className="whitespace-pre-line leading-relaxed">{renderSourceLinks(recordDetail.content)}</p>
+                <p className="whitespace-pre-line leading-relaxed">{renderSourceLinks(recordDetail.content || '')}</p>
                 {recordEvidence.length > 0 && (
                   <div className="pt-4 border-t border-slate-100 space-y-2">
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
