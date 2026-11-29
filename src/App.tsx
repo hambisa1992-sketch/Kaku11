@@ -587,7 +587,7 @@ function KakuPlatform() {
 
         {view === 'intelligence-hub' && <div className="kaku-view kaku-view-hub"><MarketplaceIntelligenceHub /></div>}
 
-        {view === 'tourism' && <div className="kaku-view kaku-view-tourism"><TourismExplorer /></div>}
+        {view === 'tourism' && <div className="kaku-view kaku-view-tourism"><TourismExplorer onAskAssistant={askAssistant} /></div>}
 
         {view === 'projects' && (
           <div className="kaku-view kaku-view-projects space-y-14">
