@@ -48,16 +48,32 @@ export function VerificationLabel({ status }: { status: string }) {
       );
     case 'UNVERIFIED':
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-500 whitespace-nowrap">
+        <span
+          title="No independent verification is recorded for this item."
+          className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-500 whitespace-nowrap"
+        >
           <HelpCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
           <span>Unverified</span>
         </span>
       );
+    case 'PUBLISHED':
+      return (
+        <span
+          title="Published from the attributed source. This status does not mean KAKU independently verified every claim."
+          className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-700 whitespace-nowrap"
+        >
+          <FileCheck2 className="w-3.5 h-3.5 text-slate-600 shrink-0" aria-hidden="true" />
+          <span>Source-reported</span>
+        </span>
+      );
     default:
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-700 whitespace-nowrap">
-          <FileCheck2 className="w-3.5 h-3.5 text-slate-600 shrink-0" aria-hidden="true" />
-          <span>Published</span>
+        <span
+          title={`No recognized verification status is recorded (raw status: ${status || 'empty'}).`}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-500 whitespace-nowrap"
+        >
+          <HelpCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+          <span>Status not specified</span>
         </span>
       );
   }
