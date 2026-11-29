@@ -24,6 +24,25 @@ import { EthiopiaMap } from './EthiopiaMap';
 import { EconomicSnapshot, NationalProjectsTracker } from './ProjectsAndEconomy';
 import { VerificationLabel } from './VerificationLabel';
 
+function renderSourceLinks(content: string) {
+  return content.split(/(https?:\\/\\/[^\\s]+)/g).map((part, index) => {
+    if (/^https?:\\/\\//i.test(part)) {
+      return (
+        <a
+          key={index}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="break-all text-[#084868] underline underline-offset-2 hover:text-[#2592B1]"
+        >
+          {part}
+        </a>
+      );
+    }
+    return part;
+  });
+}
+
 const FALLBACK_DOMAIN_TABS: Array<{ id: string; label: string }> = [
   { id: 'discovery', label: 'Discovery & Culture' },
   { id: 'tourism', label: 'Tourism' },
@@ -1286,7 +1305,7 @@ export function DomainExperienceView({
             ) : (
               <div className="space-y-4 text-sm text-slate-700">
                 <p className="font-medium text-slate-900">{recordDetail.summary}</p>
-                <p className="whitespace-pre-line leading-relaxed">{recordDetail.content}</p>
+                <p className="whitespace-pre-line leading-relaxed">{renderSourceLinks(recordDetail.content)}</p>
                 {recordEvidence.length > 0 && (
                   <div className="pt-4 border-t border-slate-100 space-y-2">
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
