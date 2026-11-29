@@ -754,7 +754,7 @@ async function syncPublicHtmlHeadlines(
     const linkNode = $(el);
     const structuredTitle = linkNode.find('h1, h2, h3, h4, [class*="title"], [class*="heading"]').first().text();
     const accessibleTitle = linkNode.attr('aria-label') || linkNode.attr('title') || '';
-    const firstTextLine = linkNode.text().split(/[\\r\\n]+/).map((part) => part.trim()).find(Boolean) || '';
+    const firstTextLine = linkNode.text().split(/[\r\n]+/).map((part) => part.trim()).find(Boolean) || '';
     const rawText = normalizeHeadlineTitle(structuredTitle || accessibleTitle || firstTextLine || linkNode.text());
     if (!href || rawText.length < 24) return;
 
