@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getSafeRedirectUrl, isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../src/lib/security.ts';
+import { getSafeRedirectUrl, isPublicIpAddress, isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../src/lib/security.ts';
 
 test('accepts ordinary public HTTP and HTTPS URLs', () => {
   assert.equal(isSafeHttpUrl('https://www.worldbank.org/'), true);
   assert.equal(isSafeHttpUrl('http://example.org/feed.xml'), true);
+  assert.equal(isSafeHttpUrl('https://8.8.8.8/'), true);
 });
 
 test('rejects non-HTTP schemes, credentials, malformed and oversized URLs', () => {
@@ -91,4 +92,16 @@ test('resolves only safe public HTTP redirect destinations', () => {
     null
   );
   assert.equal(getSafeRedirectUrl('https://feeds.example.org/rss.xml', null), null);
+});
+
+test('public IP validation rejects private, loopback, link-local and invalid addresses', () => {
+  assert.equal(isPublicIpAddress('8.8.8.8'), true);
+  assert.equal(isPublicIpAddress('1.1.1.1'), true);
+  assert.equal(isPublicIpAddress('127.0.0.1'), false);
+  assert.equal(isPublicIpAddress('10.10.0.1'), false);
+  assert.equal(isPublicIpAddress('169.254.169.254'), false);
+  assert.equal(isPublicIpAddress('::1'), false);
+  assert.equal(isPublicIpAddress('fc00::1'), false);
+  assert.equal(isPublicIpAddress('::ffff:127.0.0.1'), false);
+  assert.equal(isPublicIpAddress('not-an-ip'), false);
 });
