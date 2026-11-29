@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api';
 import { ExternalLink } from 'lucide-react';
 import { EconomicIndicatorItem, NationalProjectItem } from '../types/kaku';
+import { getProjectEvidenceDateLabel } from '../services/projectFreshness';
 import { VerificationLabel } from './VerificationLabel';
 
 export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicatorItem[] }) {
@@ -158,7 +159,7 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <VerificationLabel status={project.verificationStatus} />
                 <span className="font-mono tabular-nums text-slate-500">
-                  {project.status} · Verified {project.lastVerifiedAt}
+                  {project.status} · {getProjectEvidenceDateLabel(project.lastVerifiedAt)}
                 </span>
               </div>
 
@@ -183,6 +184,9 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
                 </p>
               </div>
 
+              <p className="text-xs leading-relaxed text-slate-500">
+                Status reflects the latest evidence recorded by KAKU, not a guarantee of current project conditions. Check the linked sources and status history for subsequent developments.
+              </p>
               <p className="text-sm text-slate-700 leading-relaxed">{project.description}</p>
 
               <div className="grid grid-cols-2 gap-3 text-xs bg-[#F8FAFB] p-3.5 rounded-lg border border-slate-100">
