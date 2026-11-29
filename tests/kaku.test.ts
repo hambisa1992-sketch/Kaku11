@@ -23,7 +23,6 @@ import {
   businessAppeals,
   businessLeads,
   marketIntelligencePrices,
-  opportunityRadarLeads,
   travelItineraries,
   entities,
   knowledgeRecordVersions,
