@@ -233,9 +233,9 @@ export async function retrieveCrossDomainEvidence(
           domain: 'infrastructure',
           verificationStatus: p.verificationStatus,
           evidenceClassification: p.verificationStatus === 'DISPUTED' ? 'reported_information' : 'official_announcement',
-          sourceName: p.supportingSources?.[0]?.name || p.responsibleOrg,
-          sourceUrl: p.supportingSources?.[0]?.url || 'https://www.ena.et/web/eng',
-          publishedAt: p.lastVerifiedAt,
+          sourceName: p.supportingSources?.[0]?.name || 'Source not supplied',
+          sourceUrl: p.supportingSources?.[0]?.url || null,
+          publishedAt: p.supportingSources?.[0]?.publishedDate || 'Not provided',
           region: p.region,
         },
       });
