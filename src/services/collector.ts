@@ -708,8 +708,15 @@ async function syncPublicHtmlHeadlines(
       source.domain === 'www.undp.org' &&
       absUrl.includes('/ethiopia/') &&
       (absUrl.includes('/news') || absUrl.includes('/press-releases') || absUrl.includes('/publications') || absUrl.includes('/stories'));
+    const articlePath = new URL(absUrl).pathname;
+    const isPmoArticle =
+      source.domain === 'www.pmo.gov.et' &&
+      /\/(news|press-release|press-releases|statement|statements|speeches|speech|article)\//i.test(articlePath);
+    const isGcsArticle =
+      source.domain === 'www.gcs.gov.et' &&
+      /\/(en\/)?(news|press-release|press-releases|statements|articles)\//i.test(articlePath);
 
-    if (isEnaArticle || isUndpArticle) {
+    if (isEnaArticle || isUndpArticle || isPmoArticle || isGcsArticle) {
       seenLinks.add(absUrl);
       candidates.push({ title: rawText, link: absUrl });
     }
@@ -731,12 +738,18 @@ async function syncPublicHtmlHeadlines(
       continue;
     }
 
-    const classified = await aiProvider.classifyCollectedItem(item.title, item.title, source.publisher);
+    // Headline-only HTML capture is a discovery lead. Never invent article text or dates.
     const recType = source.category === 'official_ethiopian' ? 'official_announcement' : 'news';
-    // Headline-only HTML extraction is a discovery lead, not claim-level verification.
     const verStatus = 'PENDING';
-    // The HTML extractor captures headlines and links only; it does not establish publication date.
     const pubDate = null;
+    const classified = {
+      isEthiopiaRelevant: true,
+      domain: 'news',
+      recordType: recType,
+      evidenceSummary: item.title,
+      entities: { organizations: [source.publisher], locations: [], projects: [], topics: [] },
+      requiresHumanReview: true,
+    };
     const classification = deriveEvidenceClassification({
       recordType: recType,
       sourceCategory: source.category,
@@ -746,7 +759,7 @@ async function syncPublicHtmlHeadlines(
       recordType: recType,
       verificationStatus: verStatus,
       title: item.title,
-      summary: classified.evidenceSummary || item.title,
+      summary: item.title,
     });
 
     const [createdRec] = await db
