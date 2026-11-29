@@ -2,6 +2,22 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api';
 import { ArrowUpRight, Compass, MapPin, Route, Search } from 'lucide-react';
 
+type LocalService = {
+  name: string;
+  serviceType?: string;
+  address?: string;
+  phone?: string;
+  website?: string;
+  bookingUrl?: string;
+  priceNote?: string;
+  hoursNote?: string;
+  description?: string;
+  sourceName?: string;
+  sourceUrl?: string;
+  verificationStatus?: string;
+  lastVerifiedAt?: string;
+};
+
 type DestinationDetails = {
   historicalSignificance?: string;
   culturalSignificance?: string;
@@ -12,7 +28,49 @@ type DestinationDetails = {
   accommodationNote?: string;
   bestSeason?: string;
   travelAdvisory?: string;
+  localServices?: {
+    transport?: LocalService[];
+    accommodation?: LocalService[];
+    guides?: LocalService[];
+    visitorSupport?: LocalService[];
+  };
 };
+
+function LocalServiceGroup({ title, services, emptyText }: { title: string; services?: LocalService[]; emptyText: string }) {
+  return (
+    <section>
+      <h3 className="text-xs font-semibold text-slate-900">{title}</h3>
+      {services?.length ? (
+        <div className="mt-2 space-y-2">
+          {services.map((service, index) => (
+            <article key={`${service.name}-${index}`} className="rounded-xl border border-slate-200 p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-semibold text-slate-900">{service.name}</h4>
+                  {service.serviceType && <p className="mt-0.5 text-[11px] text-slate-500">{service.serviceType}</p>}
+                </div>
+                {service.verificationStatus && <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{service.verificationStatus}</span>}
+              </div>
+              {service.description && <p className="mt-2 text-xs leading-5 text-slate-600">{service.description}</p>}
+              {service.address && <p className="mt-2 text-xs text-slate-600">Location: {service.address}</p>}
+              {service.priceNote && <p className="mt-1 text-xs text-slate-600">Price: {service.priceNote}</p>}
+              {service.hoursNote && <p className="mt-1 text-xs text-slate-600">Hours: {service.hoursNote}</p>}
+              <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold text-[#084868]">
+                {service.phone && <a href={`tel:${service.phone}`}>Call {service.phone}</a>}
+                {service.website && <a href={service.website} target="_blank" rel="noopener noreferrer">Website ↗</a>}
+                {service.bookingUrl && <a href={service.bookingUrl} target="_blank" rel="noopener noreferrer">Book / enquire ↗</a>}
+                {service.sourceUrl && <a href={service.sourceUrl} target="_blank" rel="noopener noreferrer">Source: {service.sourceName || 'View evidence'} ↗</a>}
+              </div>
+              <p className="mt-2 text-[10px] text-slate-400">Last checked: {service.lastVerifiedAt || 'Not recorded'}</p>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-2 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">{emptyText}</p>
+      )}
+    </section>
+  );
+}
 
 type Destination = {
   id: number;
@@ -218,6 +276,16 @@ export function TourismExplorer() {
                 {selected.details?.thingsToDo?.length ? <div><h3 className="text-xs font-semibold text-slate-900">Things to experience</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">{selected.details.thingsToDo.map((item) => <li key={item}>{item}</li>)}</ul></div> : null}
                 {selected.details?.bestSeason && <div><h3 className="text-xs font-semibold text-slate-900">Seasonal guidance</h3><p className="mt-1 text-sm text-slate-600">{selected.details.bestSeason}</p></div>}
                 {selected.details?.accommodationNote && <div><h3 className="text-xs font-semibold text-slate-900">Accommodation</h3><p className="mt-1 text-sm text-slate-600">{selected.details.accommodationNote}</p></div>}
+                <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">Plan your stay in this city or area</h3>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">Local transport, places to stay and guide services are shown when a source-backed listing is available. Listings are not endorsements; confirm availability, prices and credentials directly before booking.</p>
+                  </div>
+                  <LocalServiceGroup title="Getting around · transport" services={selected.details?.localServices?.transport} emptyText="Local taxis, public transport, airport transfers and intercity connections have not yet been documented for this area." />
+                  <LocalServiceGroup title="Hotels & accommodation" services={selected.details?.localServices?.accommodation} emptyText="Source-backed hotels, guesthouses, lodges and camps have not yet been listed for this area." />
+                  <LocalServiceGroup title="Local guides & tour operators" services={selected.details?.localServices?.guides} emptyText="No source-backed local guide or tour-operator listings have been added for this area yet. KAKU will not invent guide names or claim credentials without evidence." />
+                  <LocalServiceGroup title="Tourist information & visitor support" services={selected.details?.localServices?.visitorSupport} emptyText="Tourist information desks and visitor-support contacts have not yet been documented for this area." />
+                </div>
                 {selected.details?.travelAdvisory && <div className="rounded-xl border border-amber-200 p-3"><h3 className="text-xs font-semibold text-amber-950">Travel advisory note</h3><p className="mt-1 text-xs leading-5 text-amber-900">{selected.details.travelAdvisory}</p></div>}
                 {selected.details?.nearbyDestinations?.length ? <div><h3 className="text-xs font-semibold text-slate-900">Nearby places to explore</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">{selected.details.nearbyDestinations.map((item) => <li key={item}>{item}</li>)}</ul></div> : null}
 
