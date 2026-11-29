@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api';
-import { ArrowUpRight, Compass, MapPin, Route, Search } from 'lucide-react';
+import { ArrowUpRight, Compass, MapPin, Route, Search, X, Sparkles } from 'lucide-react';
 
 type LocalService = {
   name: string;
@@ -181,7 +181,7 @@ export function TourismExplorer() {
           },
         }));
         setDestinations(normalizedProfiles);
-        setSelectedSlug(profiles[0]?.slug || '');
+        setSelectedSlug('');
       })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : 'Unable to load tourism destinations.');
@@ -219,23 +219,69 @@ export function TourismExplorer() {
     });
   }, [destinations, query, region, category, settlement]);
 
-  const selected = filtered.find((place) => place.slug === selectedSlug) || filtered[0] || null;
+  const selected = selectedSlug ? destinations.find((place) => place.slug === selectedSlug) || null : null;
+  const heroPhotos = useMemo(() => {
+    const priority = (title: string) => {
+      const name = title.toLowerCase();
+      if (name.includes('addis ababa')) return 0;
+      if (name.includes('harar')) return 1;
+      if (name.includes('dire dawa')) return 2;
+      if (name.includes('gondar') || name.includes('axum') || name.includes('lalibela')) return 3;
+      return 4;
+    };
+    return destinations
+      .flatMap((place) => (place.details?.photos || [])
+        .filter((photo) => Boolean(photo.url))
+        .map((photo) => ({ ...photo, destinationTitle: place.title })))
+      .sort((a, b) => priority(a.destinationTitle) - priority(b.destinationTitle))
+      .slice(0, 16);
+  }, [destinations]);
+  const [heroPhotoIndex, setHeroPhotoIndex] = useState(0);
+  const heroPhoto = heroPhotos.length ? heroPhotos[heroPhotoIndex % heroPhotos.length] : null;
+
+  useEffect(() => {
+    if (heroPhotos.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const interval = window.setInterval(() => {
+      setHeroPhotoIndex((current) => (current + 1) % heroPhotos.length);
+    }, 7000);
+    return () => window.clearInterval(interval);
+  }, [heroPhotos.length]);
 
   return (
     <div className="space-y-8">
-      <section className="overflow-hidden rounded-3xl bg-[#07364D] text-white">
-        <div className="grid gap-8 px-6 py-9 sm:px-10 sm:py-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#D9B96F]">KAKU · Places & journeys</p>
-            <h1 className="mt-4 max-w-3xl font-editorial text-4xl font-semibold leading-tight sm:text-5xl">Discover Ethiopia, from hidden places to world heritage.</h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-200 sm:text-base">
-              Explore destinations across Ethiopia’s regions, understand their history and landscape, and open map directions. Each profile keeps its source visible and separates documented facts from information still being collected.
-            </p>
+      <section className="relative isolate min-h-[540px] overflow-hidden rounded-[1.5rem] bg-[#07364D] text-white shadow-xl sm:min-h-[600px]">
+        <div className="absolute inset-0 -z-10">
+          {heroPhoto?.url && (
+            <img
+              key={heroPhoto.url}
+              src={heroPhoto.url}
+              alt={heroPhoto.alt || `Ethiopian destination: ${heroPhoto.destinationTitle}`}
+              className="kaku-tourism-hero-image h-full w-full object-cover"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#061F2B]/85 via-[#062F43]/45 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#061F2B]/85 via-transparent to-[#061F2B]/10" />
+        </div>
+        <div className="relative flex min-h-[540px] flex-col justify-between px-6 py-7 sm:min-h-[600px] sm:px-12 sm:py-10">
+          <div className="flex items-center justify-between gap-3">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#062F43]/45 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] text-white backdrop-blur-md"><Sparkles className="h-4 w-4 text-[#F0CD7A]" /> KAKU · Discover Ethiopia</p>
+            <span className="hidden rounded-full border border-white/25 bg-[#062F43]/40 px-4 py-2 text-xs text-white/90 backdrop-blur-md sm:inline-flex">Real places. Rich stories. Better journeys.</span>
           </div>
-          <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-5">
-            <div className="flex items-center gap-2 text-[#E6C982]"><Compass className="h-5 w-5" /><span className="text-sm font-semibold">National discovery catalogue</span></div>
-            <p className="mt-3 text-3xl font-semibold tabular-nums">{destinations.length}</p>
-            <p className="mt-1 text-xs leading-5 text-slate-300">Destination profiles currently stored in KAKU. This is a developing catalogue, not a claim of complete national coverage.</p>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-end">
+            <div className="max-w-3xl kaku-tourism-reveal">
+              <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.02] tracking-tight drop-shadow-lg sm:text-6xl lg:text-7xl">Ethiopia is more than a destination.</h1>
+              <p className="mt-5 max-w-2xl text-base leading-7 text-white drop-shadow sm:text-lg">From the energy of Addis Ababa to the ancient streets of Harar, from highland wilderness to hidden rural places—discover the country in vivid detail.</p>
+              <button type="button" onClick={() => document.getElementById("tourism-search")?.focus()} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#E9C779] px-6 py-3.5 text-sm font-bold text-[#07364D] shadow-lg transition hover:-translate-y-0.5 hover:bg-white"><Search className="h-4 w-4" /> Explore Ethiopia</button>
+            </div>
+            <div className="rounded-2xl border border-white/25 bg-[#062F43]/55 p-4 shadow-xl backdrop-blur-md kaku-tourism-reveal-delay">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F0CD7A]">Now discovering</p>
+              <p className="mt-2 text-lg font-bold leading-snug">{heroPhoto?.destinationTitle || 'Ethiopia'}</p>
+              <p className="mt-1 text-xs leading-5 text-white/80">{heroPhoto?.caption || 'Explore places across Ethiopia'}</p>
+              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/20 pt-3">
+                <div><p className="text-2xl font-extrabold">{destinations.length}</p><p className="text-[10px] text-white/75">Destinations</p></div>
+                <div><p className="text-2xl font-extrabold">14</p><p className="text-[10px] text-white/75">Regions & cities</p></div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -244,7 +290,7 @@ export function TourismExplorer() {
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_190px_190px_160px]">
           <label className="relative block">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search waterfalls, caves, lakes, towns, heritage, activities…" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#2592B1]" aria-label="Search tourism destinations" />
+            <input id="tourism-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Where would you like to go? Search places, nature, culture…" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#2592B1]" aria-label="Search tourism destinations" />
           </label>
           <select value={region} onChange={(event) => setRegion(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm" aria-label="Filter by region">
             <option value="all">All regions & cities</option>
@@ -278,34 +324,50 @@ export function TourismExplorer() {
       )}
 
       {!loading && destinations.length > 0 && (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)]">
-          <div className="space-y-3">
-            {filtered.map((place) => (
-              <button key={place.slug} type="button" onClick={() => setSelectedSlug(place.slug)} className={`w-full rounded-2xl border p-5 text-left transition-colors ${selected?.slug === place.slug ? 'border-[#2592B1] bg-[#F0F8FA]' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#267D98]">{place.category.replaceAll('_', ' ')} · {place.subcategory.replaceAll('_', ' ')}</span>
-                  <span className="text-[10px] text-slate-500">{place.verificationStatus}</span>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#267D98]">The journey starts here</p>
+              <h2 className="mt-1 font-editorial text-2xl font-semibold text-slate-900 sm:text-3xl">Find a journey that feels like yours</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">From iconic heritage to lesser-known rural places, explore Ethiopia at your own pace.</p>
+            </div>
+            <span className="text-xs text-slate-500">{filtered.length} destinations to explore</span>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((place, index) => (
+              <button
+                key={place.slug}
+                type="button"
+                onClick={() => setSelectedSlug(place.slug)}
+                className="kaku-tourism-card group overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition-all hover:border-[#9CCBD7] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2592B1] focus-visible:ring-offset-2"
+                style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }}
+              >
+                <div className="relative h-56 overflow-hidden bg-[#EAF2F3]">
+                  {place.details?.photos?.[0]?.url ? (
+                    <img src={place.details.photos[0].url} alt={place.details.photos[0].alt || place.title} loading="lazy" className="kaku-tourism-card-image h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center border-b border-dashed border-slate-300 px-5 text-center text-xs text-slate-500">A verified destination photograph is being sourced</div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#062F43]/75 via-transparent to-transparent" />
+                  <span className="absolute bottom-3 left-3 rounded-full border border-white/30 bg-[#062F43]/65 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">{place.category.replaceAll('_', ' ')}</span>
+                  <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-medium text-slate-700">{place.verificationStatus}</span>
                 </div>
-                {place.details?.photos?.[0]?.url ? (
-                  <img src={place.details.photos[0].url} alt={place.details.photos[0].alt || place.title} loading="lazy" className="mt-3 h-40 w-full rounded-xl object-cover" />
-                ) : (
-                  <div className="mt-3 flex h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 text-center text-xs text-slate-500">Destination photograph needed · awaiting a sourced image</div>
-                )}
-                <h2 className="mt-2 font-editorial text-lg font-semibold text-slate-900">{place.title}</h2>
-                <p className="mt-1 text-xs text-slate-500">{[place.village, place.kebele, place.locality, place.woreda, place.zoneOrCity, place.region].filter(Boolean).join(' · ')}</p>
-                {place.settlementType && <span className="mt-2 inline-flex rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{place.settlementType === 'rural' ? 'Rural destination' : place.settlementType === 'urban' ? 'City / town destination' : 'Area-wide destination'}</span>}
-                <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{place.summary}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Explore destination <ArrowUpRight className="h-3.5 w-3.5" /></span>
+                <div className="p-5">
+                  <h3 className="font-editorial text-xl font-semibold leading-snug text-slate-900">{place.title}</h3>
+                  <p className="mt-2 text-xs text-slate-500">{[place.village, place.kebele, place.locality, place.woreda, place.zoneOrCity, place.region].filter(Boolean).join(' · ')}</p>
+                  <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{place.summary}</p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Explore destination <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" /></span>
+                </div>
               </button>
             ))}
-            {filtered.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">No stored destination matches these filters. Try another search or region.</div>}
           </div>
+          {filtered.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">No stored destination matches these filters. Try another search or region.</div>}
 
-          <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 xl:sticky xl:top-28">
+          {selected && <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-5"><button type="button" aria-label="Close destination details" onClick={() => setSelectedSlug("")} className="absolute inset-0 bg-[#061F2B]/70 backdrop-blur-sm" /><aside role="dialog" aria-modal="true" aria-label="Destination details" className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:max-w-3xl sm:rounded-3xl sm:p-7">
             {selected ? (
               <div className="space-y-5">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#2592B1]">Destination dossier</p>
+                  <div className="sticky top-0 z-20 -mx-5 -mt-5 flex items-center justify-between border-b border-slate-100 bg-white/95 px-5 py-3 backdrop-blur sm:-mx-7 sm:-mt-7 sm:px-7"><span className="text-xs font-semibold uppercase tracking-wider text-[#267D98]">Destination details</span><button type="button" onClick={() => setSelectedSlug("")} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600" aria-label="Close details"><X className="h-4 w-4" /></button></div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#2592B1]">Destination dossier</p>
                   {selected.details?.photos?.length ? (
                     <div className="grid grid-cols-2 gap-2">
                       {selected.details.photos.slice(0, 2).map((photo, index) => (
@@ -379,7 +441,7 @@ export function TourismExplorer() {
             ) : (
               <div className="py-10 text-center text-sm text-slate-500">Choose a destination to inspect its profile.</div>
             )}
-          </aside>
+          </aside></div>}
         </div>
       )}
 
