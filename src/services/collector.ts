@@ -37,6 +37,22 @@ export function normalizePublicationDate(value: string | null | undefined): stri
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
 }
 
+
+
+export type PublicationDateStatus = 'publisher_provided' | 'missing' | 'invalid_date_review' | 'future_date_review';
+
+export function assessPublicationDate(value: string | null | undefined, now = new Date()): {
+  date: string | null;
+  status: PublicationDateStatus;
+} {
+  if (!value) return { date: null, status: 'missing' };
+  const date = normalizePublicationDate(value);
+  if (!date) return { date: null, status: 'invalid_date_review' };
+  const today = now.toISOString().slice(0, 10);
+  if (date > today) return { date, status: 'future_date_review' };
+  return { date, status: 'publisher_provided' };
+}
+
 export function normalizeCrossrefDateParts(dateParts: number[][] | undefined): string | null {
   const parts = dateParts?.[0];
   if (!parts || parts.length < 1) return null;
@@ -905,15 +921,18 @@ export async function runSourceCollection(
 
         const usableExcerpt = normalizeFeedExcerpt(item.excerpt);
         const hasUsableExcerpt = usableExcerpt.length > 0;
-        const recordVerificationStatus = hasUsableExcerpt ? 'PUBLISHED' : 'PENDING';
+        const publicationDate = assessPublicationDate(item.pubDate);
+        const parsedDate = publicationDate.date;
+        // Keep anomalous records discoverable, but do not present a future-dated
+        // publisher timestamp as source-reported evidence until it is reviewed.
+        const recordVerificationStatus =
+          hasUsableExcerpt && publicationDate.status === 'publisher_provided' ? 'PUBLISHED' : 'PENDING';
         const classified = await aiProvider.classifyCollectedItem(
           item.title,
           usableExcerpt,
           source.publisher
         );
         if (!classified.isEthiopiaRelevant && !isEthiopianPublisher) continue;
-
-        const parsedDate = normalizePublicationDate(item.pubDate);
 
         const rssRecType =
           source.category === 'official_ethiopian'
@@ -964,7 +983,10 @@ export async function runSourceCollection(
             metadata: {
               collectedByJobId: job.id,
               sourceCategory: source.category,
-              publicationDateStatus: parsedDate ? 'publisher_provided' : 'missing',
+              publicationDateStatus: publicationDate.status,
+              ...(publicationDate.status === 'future_date_review' || publicationDate.status === 'invalid_date_review'
+                ? { publicationDateReviewRequired: true }
+                : {}),
               excerptStatus: hasUsableExcerpt ? 'usable_publisher_excerpt' : 'headline_only_no_usable_excerpt',
               claimVerification: 'not_independently_verified',
             },
