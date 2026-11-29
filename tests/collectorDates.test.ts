@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildEconomicScenarios } from '../src/services/economicOutlook.ts';
 import { extractEssCpiReleaseLinks, parseNbeRates } from '../src/services/ethiopiaPrimaryData.ts';
+import { hasTraceableEvidence } from '../src/services/opportunityRadar.ts';
 import { extractEssCpiSummaryMetrics } from '../src/services/ethiopiaPrimaryData.ts';
 import {
   extractRssItems,
@@ -137,6 +138,27 @@ test('economic scenario engine requires enough history and returns ordered bound
   assert.equal(withReportingGap[0].baseline, 8.75);
 });
 
+
+test('economic scenario horizon is bounded to one through five years', () => {
+  const history = [
+    { year: 2018, value: 4 }, { year: 2019, value: 5 },
+    { year: 2020, value: 4.5 }, { year: 2021, value: 5.5 },
+    { year: 2022, value: 6 }, { year: 2023, value: 6.5 },
+    { year: 2024, value: 7 },
+  ];
+  assert.equal(buildEconomicScenarios(history, 0).length, 1);
+  assert.equal(buildEconomicScenarios(history, -3).length, 1);
+  assert.equal(buildEconomicScenarios(history, 3.9).length, 3);
+  assert.equal(buildEconomicScenarios(history, 9).length, 5);
+});
+
+test('opportunity radar requires at least one valid HTTPS evidence URL', () => {
+  assert.equal(hasTraceableEvidence([]), false);
+  assert.equal(hasTraceableEvidence(['Regional production increased by 10%.']), false);
+  assert.equal(hasTraceableEvidence(['http://example.org/report']), false);
+  assert.equal(hasTraceableEvidence(['Official report: https://example.org/report.pdf']), true);
+  assert.equal(hasTraceableEvidence(['Broken link: https://']), false);
+});
 
 test('NBE exchange-rate parser validates date, currency code and positive numeric rates', async () => {
   const parsed = parseNbeRates({ data: [

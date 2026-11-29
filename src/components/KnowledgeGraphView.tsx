@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ExternalLink,
   GitBranch,
+  Globe2,
   Layers,
   Scale,
   Search,
@@ -16,6 +17,45 @@ import {
   EntitySummaryItem,
 } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
+
+interface BenchmarkRow {
+  countryCode: string;
+  countryName: string;
+  numericValue: number | null;
+  displayValue: string;
+  referenceYear: number;
+  dataOrigin: string;
+  sourceName: string;
+  sourceUrl: string;
+  missingReason?: string | null;
+  lastSyncedAt: string;
+}
+interface BenchmarkComparison {
+  indicatorCode: string;
+  indicatorName: string;
+  topic: string;
+  unit: string;
+  compatibilityGroup: string;
+  methodologyNote: string;
+  sourceName: string;
+  rows: BenchmarkRow[];
+  warnings: string[];
+  lessonsForEthiopia: string;
+  institutionalContextDifferences: string;
+  adoptionPrerequisites: string[];
+}
+interface BenchmarkPayload {
+  topics: Array<{ topic: string; label: string; indicatorCode: string; unit: string; methodologyNote: string }>;
+  countries: Array<{ code: string; name: string; peerRationale: string }>;
+  comparisons: BenchmarkComparison[];
+}
+
+interface OpportunityLead {
+  id: number; sector: string; region: string; title: string; summary: string;
+  evidence: string[]; assumptions: string[]; risks: string[];
+  confidenceScore: null; evidenceStatus: string;
+  recommendedVerificationSteps: string[]; lastUpdated: string;
+}
 
 const ENTITY_TYPES = [
   { id: 'all', label: 'All Types' },
@@ -39,12 +79,17 @@ export function KnowledgeGraphView({
 }: {
   onAskAssistant: (prompt: string) => void;
 }) {
-  const [subTab, setSubTab] = useState<'graph' | 'corroboration' | 'opportunities'>('graph');
+  const [subTab, setSubTab] = useState<'graph' | 'corroboration' | 'opportunities' | 'benchmarks'>('graph');
   const [entities, setEntities] = useState<EntitySummaryItem[]>([]);
   const [graphStats, setGraphStats] = useState({ totalLinks: 0, totalAliases: 0, totalEvidenceLinks: 0 });
   const [clusters, setClusters] = useState<CorroborationClusterItem[]>([]);
   const [listings, setListings] = useState<CommercialListingItem[]>([]);
   const [commercialNotice, setCommercialNotice] = useState('');
+  const [opportunityLeads, setOpportunityLeads] = useState<OpportunityLead[]>([]);
+  const [opportunityError, setOpportunityError] = useState('');
+  const [benchmarks, setBenchmarks] = useState<BenchmarkPayload | null>(null);
+  const [benchmarkError, setBenchmarkError] = useState('');
+  const [benchmarkTopic, setBenchmarkTopic] = useState('all');
 
   const [entityType, setEntityType] = useState('all');
   const [search, setSearch] = useState('');
@@ -95,6 +140,30 @@ export function KnowledgeGraphView({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/opportunity-radar')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Opportunity assessments are temporarily unavailable.');
+        return response.json() as Promise<{ leads?: OpportunityLead[] }>;
+      })
+      .then((data) => { if (active) setOpportunityLeads(data.leads || []); })
+      .catch((error) => { if (active) setOpportunityError(error instanceof Error ? error.message : 'Opportunity assessments unavailable.'); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/benchmarks')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('International benchmark data is temporarily unavailable.');
+        return response.json() as Promise<BenchmarkPayload>;
+      })
+      .then((data) => { if (active) setBenchmarks(data); })
+      .catch((error) => { if (active) setBenchmarkError(error instanceof Error ? error.message : 'International benchmark data unavailable.'); });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -168,6 +237,7 @@ export function KnowledgeGraphView({
             { id: 'graph', label: 'Knowledge Graph & Entities', Icon: GitBranch },
             { id: 'corroboration', label: `Claim Corroboration (${clusters.length})`, Icon: Scale },
             { id: 'opportunities', label: `Business & Opportunities (${listings.length})`, Icon: Layers },
+            { id: 'benchmarks', label: 'Global Comparisons', Icon: Globe2 },
           ] as const
         ).map((t) => (
           <button
@@ -484,8 +554,137 @@ export function KnowledgeGraphView({
         </div>
       )}
 
+      {subTab === 'benchmarks' && (
+        <div className="space-y-6">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest text-[#BB9445]">Global access & intelligence</p>
+                <h2 className="mt-1 text-xl font-semibold text-slate-900 font-editorial">Ethiopia in International Context</h2>
+                <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">Compare harmonized World Bank indicators with selected peer economies. Peer selection is analytical context, not a claim that countries are identical. Values retain their reported year and source; no missing value is interpolated.</p>
+              </div>
+              <label className="space-y-1 text-xs font-medium text-slate-700">
+                Indicator group
+                <select value={benchmarkTopic} onChange={(event) => setBenchmarkTopic(event.target.value)} className="block min-w-52 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
+                  <option value="all">All indicator groups</option>
+                  {Array.from(new Set((benchmarks?.topics || []).map((topic) => topic.topic))).map((topic) => <option key={topic} value={topic}>{topic.replace(/_/g, ' ')}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {(benchmarks?.countries || []).map((country) => (
+                <div key={country.code} className="rounded-lg bg-slate-50 p-3">
+                  <p className="text-xs font-semibold text-slate-800">{country.name} <span className="font-mono text-slate-400">({country.code})</span></p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{country.peerRationale}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+          {benchmarkError && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{benchmarkError}</p>}
+          {!benchmarks && !benchmarkError && <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-500">Loading comparable international indicators…</p>}
+          {benchmarks?.comparisons.filter((item) => benchmarkTopic === 'all' || item.topic === benchmarkTopic).map((item) => (
+            <article key={item.indicatorCode} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900">{item.indicatorName}</h3>
+                <p className="mt-1 text-xs text-slate-500">{item.unit} · {item.sourceName}</p>
+              </div>
+              {item.warnings.length > 0 && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                  <strong>Comparability notes</strong>
+                  <ul className="mt-1 list-disc space-y-1 pl-4">{item.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+                </div>
+              )}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-xs">
+                  <thead><tr className="border-b border-slate-200 text-left text-slate-500"><th className="py-2 pr-3">Country</th><th className="py-2 px-3 text-right">Reported value</th><th className="py-2 px-3 text-right">Year</th><th className="py-2 px-3 text-right">Data status</th><th className="py-2 pl-3 text-right">KAKU sync date</th></tr></thead>
+                  <tbody>
+                    {item.rows.map((row) => (
+                      <tr key={row.countryCode} className="border-b border-slate-100 last:border-0">
+                        <td className="py-2.5 pr-3 font-medium text-slate-800">{row.countryName} <span className="font-mono text-slate-400">{row.countryCode}</span></td>
+                        <td className="px-3 py-2.5 text-right font-mono text-slate-800">{row.numericValue === null ? 'Not available' : row.displayValue}</td>
+                        <td className="px-3 py-2.5 text-right font-mono text-slate-600">{row.referenceYear}</td>
+                        <td className="px-3 py-2.5 text-right text-slate-500">{row.numericValue === null ? 'Missing' : row.dataOrigin === 'world_bank_live_api' ? 'Live API sync' : 'Reference baseline'}</td><td className="py-2.5 pl-3 text-right font-mono text-slate-500">{row.lastSyncedAt}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {item.rows.some((row) => row.missingReason) && <div className="space-y-1 text-[11px] text-slate-500">{item.rows.filter((row) => row.missingReason).map((row) => <p key={row.countryCode}>{row.countryName}: {row.missingReason}</p>)}</div>}
+              <details className="rounded-lg border border-slate-100 p-3">
+                <summary className="cursor-pointer text-xs font-semibold text-[#084868]">Methodology and context</summary>
+                <div className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600">
+                  <p>{item.methodologyNote}</p>
+                  <p><strong className="text-slate-800">Lessons to investigate:</strong> {item.lessonsForEthiopia}</p>
+                  <p><strong className="text-slate-800">Institutional differences:</strong> {item.institutionalContextDifferences}</p>
+                  <div><strong className="text-slate-800">Prerequisites:</strong><ul className="mt-1 list-disc pl-4">{item.adoptionPrerequisites.map((step) => <li key={step}>{step}</li>)}</ul></div>
+                </div>
+              </details>
+              <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-3 text-[11px]">
+                {item.rows.map((row) => <a key={row.countryCode} href={row.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-[#084868] underline underline-offset-2">{row.countryName} source</a>)}
+              </div>
+            </article>
+          ))}
+          <p className="text-[11px] leading-relaxed text-slate-500">Important: Some values may be reference baselines last synchronized on an earlier date. Always inspect each observation’s reporting year and source. Cross-country differences do not establish causation or policy transferability.</p>
+        </div>
+      )}
+
       {subTab === 'opportunities' && (
         <div className="space-y-6">
+          <section className="space-y-4">
+            <div className="border-b border-slate-200 pb-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#BB9445]">Evidence-led opportunity intelligence</p>
+              <h2 className="mt-1 text-xl font-semibold text-slate-900 font-editorial">Ethiopia Opportunity Radar</h2>
+              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">Research leads are hypotheses to investigate, not investment recommendations. KAKU requires traceable source links and separates evidence, assumptions, risks and verification steps. No profitability or confidence score is implied.</p>
+            </div>
+            {opportunityError && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{opportunityError}</p>}
+            {opportunityLeads.length === 0 && !opportunityError && (
+              <div className="rounded-xl border border-slate-200 bg-[#FBFCFD] p-5 space-y-3">
+                <h3 className="font-semibold text-slate-900">No source-linked opportunity assessments are currently published</h3>
+                <p className="text-sm leading-relaxed text-slate-600">KAKU is withholding illustrative leads that lack traceable evidence. Ask the research assistant to assess a sector and region; any resulting opportunity remains a hypothesis until its market evidence, assumptions and risks are checked.</p>
+                <button type="button" onClick={() => onAskAssistant('Prepare an evidence-led Ethiopia business and investment opportunity assessment. Identify a specific sector and region only where supporting sources exist. Separate documented facts, evidence-based inferences, assumptions, risks, missing information and practical verification steps. Do not invent market size, prices, returns or confidence scores.')} className="inline-flex items-center gap-2 rounded-lg bg-[#084868] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#06364F]">
+                  Research an opportunity with KAKU AI <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+            {opportunityLeads.length > 0 && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {opportunityLeads.map((lead) => (
+                  <article key={lead.id} className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-semibold uppercase tracking-wide text-[#084868]">{lead.sector}</span>
+                      <span className="text-slate-500">Not independently verified · {lead.lastUpdated}</span>
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900 font-editorial">{lead.title}</h3>
+                      <p className="mt-1 text-xs text-slate-500">{lead.region}</p>
+                    </div>
+                    <p className="text-sm leading-relaxed text-slate-700">{lead.summary}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div className="rounded-lg bg-slate-50 p-3">
+                        <h4 className="font-semibold text-slate-800">Assumptions</h4>
+                        <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-600">{lead.assumptions.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 p-3">
+                        <h4 className="font-semibold text-slate-800">Risks</h4>
+                        <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-600">{lead.risks.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                      </div>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <h4 className="font-semibold text-slate-800">Evidence references</h4>
+                      {lead.evidence.map((item, index) => {
+                        const match = item.match(/https:\/\/[^\s)]+/);
+                        return <p key={index} className="break-words text-slate-600">{match ? <><span>{item.replace(match[0], '').trim()} </span><a href={match[0]} target="_blank" rel="noopener noreferrer" className="font-medium text-[#084868] underline">Open source</a></> : item}</p>;
+                      })}
+                    </div>
+                    <div className="border-t border-slate-100 pt-3 text-xs">
+                      <h4 className="font-semibold text-slate-800">Verification steps</h4>
+                      <ol className="mt-1 list-decimal space-y-1 pl-4 text-slate-600">{lead.recommendedVerificationSteps.map((item, index) => <li key={index}>{item}</li>)}</ol>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
           <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-xs sm:text-sm text-amber-950">
             <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0 text-amber-800" />
             <div>

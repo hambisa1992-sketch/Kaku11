@@ -23,7 +23,6 @@ import {
   businessAppeals,
   businessLeads,
   marketIntelligencePrices,
-  opportunityRadarLeads,
   travelItineraries,
   entities,
   knowledgeRecordVersions,
@@ -40,7 +39,7 @@ import { getNationalAssets } from '../src/services/nationalAssets.ts';
 import { compareEthiopiaBenchmarks } from '../src/services/internationalBenchmark.ts';
 import { getCompetitiveCapabilityMatrix } from '../src/services/competitiveMatrix.ts';
 import { getMarketIntelligencePrices } from '../src/services/marketIntelligence.ts';
-import { getOpportunityRadarLeads } from '../src/services/opportunityRadar.ts';
+import { getOpportunityRadarLeads, hasTraceableEvidence } from '../src/services/opportunityRadar.ts';
 import { createRfq, getRfqs, addQuotationToRfq } from '../src/services/requestNetwork.ts';
 import { 
   getBusinessVerification, 
@@ -976,18 +975,18 @@ test('Phase 3C Travel Companion builds multi-day regional itinerary with real co
   await db.delete(travelItineraries).where(eq(travelItineraries.id, result.itinerary.id));
 });
 
-test('Phase 3C Opportunity Radar computes cross-domain investment intelligence with risks and evidence', async () => {
+test('Phase 3C Opportunity Radar publishes only traceable evidence and does not imply an assessed confidence score', async () => {
+  assert.equal(hasTraceableEvidence(['Regional production increased by 10%']), false);
+  assert.equal(hasTraceableEvidence(['Official statistics: https://example.org/report.pdf']), true);
   const leads = await getOpportunityRadarLeads();
-  assert.ok(leads.length >= 2);
 
   for (const lead of leads) {
     assert.ok(lead.sector);
     assert.ok(lead.region);
     assert.ok(lead.title);
-    assert.ok(lead.confidenceScore >= 70);
-    assert.ok(lead.evidence.length > 0);
-    assert.ok(lead.risks.length > 0);
-    assert.ok(lead.recommendedVerificationSteps.length > 0);
+    assert.equal(lead.confidenceScore, null);
+    assert.equal(lead.evidenceStatus, 'source_linked_unindependently_verified');
+    assert.ok(hasTraceableEvidence(lead.evidence));
   }
 });
 
