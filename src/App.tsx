@@ -42,7 +42,7 @@ const VIEW_PATHS: Record<ActiveView, string> = {
 };
 
 function resolveAppRoute(pathname: string): { view: ActiveView; domain: string } {
-  const path = pathname.replace(/\\/+$/, '') || '/';
+  const path = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
   if (path.startsWith('/domains/')) {
     const rawDomain = path.slice('/domains/'.length);
     try {
@@ -124,6 +124,7 @@ function KakuPlatform() {
       const method = replace ? 'replaceState' : 'pushState';
       window.history[method]({}, '', path);
     }
+    window.scrollTo(0, 0);
   };
 
   useEffect(() => {
