@@ -2388,6 +2388,8 @@ export async function getDomainIntelligenceBundle(domainId: string) {
   };
 
   const matchedRecords = allRecords.filter((r) => {
+    // The News experience is a live feed, never a hardcoded seed-news archive.
+    if (domain === 'news') return r.dataOrigin === 'live_collected';
     if (r.domain === domain) return true;
     if (domainKeywordRegex[domain]) {
       return (
