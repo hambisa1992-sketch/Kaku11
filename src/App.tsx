@@ -211,7 +211,7 @@ function KakuPlatform() {
             KAKU Ethiopia
           </button>
 
-          {/* Zone 2: preserve all core destinations in the desktop navigation */}}
+          {/* Zone 2: preserve all core destinations in the desktop navigation */}
           <nav
             aria-label="Primary Navigation"
             className="hidden xl:flex items-center gap-3 text-xs font-medium text-slate-600"
