@@ -28,6 +28,11 @@ type DestinationDetails = {
   accommodationNote?: string;
   bestSeason?: string;
   travelAdvisory?: string;
+  woreda?: string;
+  locality?: string;
+  kebele?: string;
+  village?: string;
+  settlementType?: 'urban' | 'rural' | 'mixed';
   localServices?: {
     transport?: LocalService[];
     accommodation?: LocalService[];
@@ -147,7 +152,19 @@ export function TourismExplorer() {
       .then((bundle) => {
         if (!active) return;
         const profiles = Array.isArray(bundle.profiles) ? bundle.profiles : [];
-        setDestinations(profiles);
+        const normalizedProfiles = profiles.map((profile) => ({
+          ...profile,
+          woreda: profile.woreda || profile.details?.woreda || null,
+          locality: profile.locality || profile.details?.locality || null,
+          kebele: profile.kebele || profile.details?.kebele || null,
+          village: profile.village || profile.details?.village || null,
+          settlementType: profile.settlementType || profile.details?.settlementType || null,
+          details: {
+            ...profile.details,
+            localServices: profile.details?.localServices || {},
+          },
+        }));
+        setDestinations(normalizedProfiles);
         setSelectedSlug(profiles[0]?.slug || '');
       })
       .catch((err) => {
