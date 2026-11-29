@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/api';
 import React, { useState } from 'react';
 import {
   AlertCircle,
@@ -130,7 +131,7 @@ export function ResearchAssistant({
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      const res = await fetch('/api/ai/research', {
+      const res = await apiFetch('/api/ai/research', {
         method: 'POST',
         headers,
         body: JSON.stringify({
