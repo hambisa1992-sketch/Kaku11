@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { apiFetch } from '../lib/api';
 import { ExternalLink } from 'lucide-react';
 import { EconomicIndicatorItem, NationalProjectItem } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
@@ -281,6 +282,130 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
           </article>
         ))}
       </div>
+    </section>
+  );
+}
+
+
+type OutlookIndicator = {
+  key: string;
+  label: string;
+  unit: string;
+  interpretation: string;
+  observations: Array<{ year: number; value: number }>;
+  scenarios: null | {
+    forecastYear: number;
+    latest: { year: number; value: number };
+    baseline: number;
+    downside: number;
+    upside: number;
+    trendPerYear: number;
+    historicalVolatility: number;
+    observationsUsed: number;
+    method: string;
+  };
+  status: string;
+  sourceName: string;
+  sourceUrl: string;
+};
+type OutlookPayload = {
+  generatedAt: string;
+  forecastHorizon: string;
+  classification: string;
+  methodology: string;
+  limitations: string[];
+  indicators: OutlookIndicator[];
+};
+
+export function EconomicOutlook() {
+  const [data, setData] = useState<OutlookPayload | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/economy/outlook')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('The World Bank historical data service is temporarily unavailable.');
+        return response.json() as Promise<OutlookPayload>;
+      })
+      .then((payload) => { if (active) setData(payload); })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : 'Economic outlook unavailable.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  return (
+    <section className="space-y-6">
+      <div className="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold tracking-widest uppercase text-[#BB9445] mb-1">Evidence-led analysis · Scenario modelling</p>
+          <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900">KAKU Economic Outlook</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
+            What might happen next? KAKU extends historical trends into a baseline, downside and upside scenario. These are analytical scenarios, not official forecasts.
+          </p>
+        </div>
+        {data && <span className="text-xs text-slate-500">Retrieved {new Date(data.generatedAt).toLocaleString()}</span>}
+      </div>
+
+      {loading && <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading historical economic observations…</div>}
+      {!loading && error && <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">{error} KAKU will not invent a forecast when source data is unavailable.</div>}
+      {data && (
+        <>
+          <div className="rounded-xl border border-[#BB9445]/40 bg-[#FBF8F0] p-4 text-sm text-slate-700">
+            <strong className="text-slate-900">{data.classification}</strong>
+            <p className="mt-1 leading-relaxed">{data.methodology}</p>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {data.indicators.map((item) => (
+              <article key={item.key} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-semibold text-slate-900">{item.label}</h3>
+                    <p className="mt-1 text-xs text-slate-500">{item.interpretation}</p>
+                  </div>
+                  <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#084868] underline underline-offset-2">World Bank source</a>
+                </div>
+                {item.scenarios ? (
+                  <>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-lg bg-slate-50 p-3">
+                        <p className="text-[11px] uppercase tracking-wide text-slate-500">Latest ({item.scenarios.latest.year})</p>
+                        <p className="mt-1 text-xl font-semibold font-mono text-slate-900">{item.scenarios.latest.value.toLocaleString(undefined,{maximumFractionDigits:2})} <span className="text-xs font-normal">{item.unit}</span></p>
+                      </div>
+                      <div className="rounded-lg bg-[#F0F6F8] p-3">
+                        <p className="text-[11px] uppercase tracking-wide text-slate-500">Baseline · {item.scenarios.forecastYear}</p>
+                        <p className="mt-1 text-xl font-semibold font-mono text-[#084868]">{item.scenarios.baseline.toLocaleString(undefined,{maximumFractionDigits:2})} <span className="text-xs font-normal">{item.unit}</span></p>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-xs"><span className="text-slate-500">Downside scenario</span><strong className="font-mono">{item.scenarios.downside.toLocaleString(undefined,{maximumFractionDigits:2})} {item.unit}</strong></div>
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-[#BB9445]" style={{width: `${Math.max(3,Math.min(100,Math.abs(item.scenarios.downside)/(Math.max(Math.abs(item.scenarios.downside),Math.abs(item.scenarios.baseline),Math.abs(item.scenarios.upside),1))*100))}%`}} /></div>
+                      <div className="flex justify-between text-xs"><span className="text-slate-500">Upside scenario</span><strong className="font-mono">{item.scenarios.upside.toLocaleString(undefined,{maximumFractionDigits:2})} {item.unit}</strong></div>
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-[#2592B1]" style={{width: `${Math.max(3,Math.min(100,Math.abs(item.scenarios.upside)/(Math.max(Math.abs(item.scenarios.downside),Math.abs(item.scenarios.baseline),Math.abs(item.scenarios.upside),1))*100))}%`}} /></div>
+                    </div>
+                    <p className="text-xs text-slate-500">Trend: {item.scenarios.trendPerYear} per year · Historical volatility: {item.scenarios.historicalVolatility} · {item.scenarios.observationsUsed} annual observations</p>
+                  </>
+                ) : (
+                  <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Not enough comparable annual observations to generate a responsible scenario.</p>
+                )}
+                <div className="border-t border-slate-100 pt-3 space-y-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {item.observations.map((point) => <span key={point.year} className="rounded bg-slate-50 px-2 py-1 text-[10px] font-mono text-slate-600">{point.year}: {point.value.toLocaleString(undefined,{maximumFractionDigits:1})}</span>)}
+                  </div>
+                  <p className="text-[11px] text-slate-400">Source: {item.sourceName} · Historical series may be revised.</p>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="rounded-xl border border-slate-200 p-5">
+            <h3 className="font-semibold text-slate-900">How to interpret these scenarios</h3>
+            <ul className="mt-2 list-disc pl-5 space-y-1 text-sm leading-relaxed text-slate-600">
+              {data.limitations.map((note) => <li key={note}>{note}</li>)}
+            </ul>
+          </div>
+        </>
+      )}
     </section>
   );
 }
