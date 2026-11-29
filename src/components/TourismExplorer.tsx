@@ -139,6 +139,9 @@ const ETHIOPIAN_REGIONS = [
 
 const textValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
+const normalizeRegionLabel = (value: string) =>
+  value.toLocaleLowerCase().replace(/\\s+region$/i, '').replace(/[’']/g, "'").trim();
+
 function hasCoordinates(place: Destination) {
   return typeof place.latitude === 'number' && Number.isFinite(place.latitude) &&
     typeof place.longitude === 'number' && Number.isFinite(place.longitude);
@@ -197,7 +200,7 @@ export function TourismExplorer() {
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
     return destinations.filter((place) => {
-      const regionMatch = region === 'all' || place.region === region;
+      const regionMatch = region === 'all' || normalizeRegionLabel(place.region) === normalizeRegionLabel(region);
       const categoryMatch = category === 'all' || place.category === category;
       const settlementMatch = settlement === 'all' || place.settlementType === settlement;
       const haystack = [
