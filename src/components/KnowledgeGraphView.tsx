@@ -596,14 +596,14 @@ export function KnowledgeGraphView({
               )}
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] text-xs">
-                  <thead><tr className="border-b border-slate-200 text-left text-slate-500"><th className="py-2 pr-3">Country</th><th className="py-2 px-3 text-right">Reported value</th><th className="py-2 px-3 text-right">Year</th><th className="py-2 pl-3 text-right">Data status</th></tr></thead>
+                  <thead><tr className="border-b border-slate-200 text-left text-slate-500"><th className="py-2 pr-3">Country</th><th className="py-2 px-3 text-right">Reported value</th><th className="py-2 px-3 text-right">Year</th><th className="py-2 px-3 text-right">Data status</th><th className="py-2 pl-3 text-right">KAKU sync date</th></tr></thead>
                   <tbody>
                     {item.rows.map((row) => (
                       <tr key={row.countryCode} className="border-b border-slate-100 last:border-0">
                         <td className="py-2.5 pr-3 font-medium text-slate-800">{row.countryName} <span className="font-mono text-slate-400">{row.countryCode}</span></td>
                         <td className="px-3 py-2.5 text-right font-mono text-slate-800">{row.numericValue === null ? 'Not available' : row.displayValue}</td>
                         <td className="px-3 py-2.5 text-right font-mono text-slate-600">{row.referenceYear}</td>
-                        <td className="py-2.5 pl-3 text-right text-slate-500">{row.numericValue === null ? 'Missing' : row.dataOrigin === 'world_bank_live_api' ? 'Live API sync' : 'Reference baseline'}</td>
+                        <td className="px-3 py-2.5 text-right text-slate-500">{row.numericValue === null ? 'Missing' : row.dataOrigin === 'world_bank_live_api' ? 'Live API sync' : 'Reference baseline'}</td><td className="py-2.5 pl-3 text-right font-mono text-slate-500">{row.lastSyncedAt}</td>
                       </tr>
                     ))}
                   </tbody>
