@@ -478,9 +478,10 @@ function KakuPlatform() {
                 <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-slate-100">
                     <ImageWithFallback
-                      src={coffeeHighlands}
-                      alt="Ethiopian highland arabica coffee harvest in terraced mountains"
+                      src="https://commons.wikimedia.org/wiki/Special:FilePath/Coffee_beans_in_Ethiopia.jpg?width=1200"
+                      alt="Coffee beans in Addis Ababa, Ethiopia"
                     />
+                    <p className="px-2 py-1 text-[10px] text-slate-500">Photo: Ninaras · <a href="https://commons.wikimedia.org/wiki/File:Coffee_beans_in_Ethiopia.jpg" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA 4.0</a></p>
                   </div>
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                     <div>
@@ -506,9 +507,10 @@ function KakuPlatform() {
                 <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-slate-100">
                     <ImageWithFallback
-                      src={lalibelaHeritage}
+                      src="https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn_Churches%2C_Lalibela-107573.jpg?width=1200"
                       alt="Monolithic carved volcanic stone heritage architecture in northern Ethiopia"
                     />
+                    <p className="px-2 py-1 text-[10px] text-slate-500">Photo: Francesco Bandarin / UNESCO · <a href="https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches,_Lalibela-107573.jpg" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA 3.0 IGO</a></p>
                   </div>
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                     <div>
@@ -534,9 +536,10 @@ function KakuPlatform() {
                 <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-slate-100">
                     <ImageWithFallback
-                      src={simienLandscape}
+                      src="https://commons.wikimedia.org/wiki/Special:FilePath/Simien_Mountains_National_Park_in_Ethiopia.jpg?width=1200"
                       alt="Simien Mountains highland escarpment at dawn in northern Ethiopia"
                     />
+                    <p className="px-2 py-1 text-[10px] text-slate-500">Photo: Barrowbob · <a href="https://commons.wikimedia.org/wiki/File:Simien_Mountains_National_Park_in_Ethiopia.jpg" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA 4.0</a></p>
                   </div>
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                     <div>
