@@ -1087,6 +1087,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
         { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Bishoftu%20Lake%2C%20Ethiopia%20(51644767671).jpg?width=1200", caption: "Bishoftu Crater Lake, Debre Zeit, Ethiopia", alt: "Bishoftu Crater Lake, Debre Zeit, Ethiopia", photographer: "Ninara (Flickr username: Ninara31)", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Bishoftu_Lake%2C_Ethiopia_(51644767671).jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: '2026-11-30' }
       ,
         { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Bishoftu%20Lake%2C%20Ethiopia%20(51645667400).jpg?width=1200", caption: "Bishoftu Lake, Ethiopia", alt: "Bishoftu Lake, Ethiopia", photographer: "Nina R from Africa (Flickr username: Ninara31)", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Bishoftu_Lake,_Ethiopia_(51645667400).jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: "2026-11-30" },
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Harenna%20Forest%20and%20Bale%20Mountains.jpg?width=1200", caption: "Harenna Forest with the Bale Mountains rising behind", alt: "Harenna Forest with the Bale Mountains rising behind", photographer: "Sabine's Sunbird", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Harenna_Forest_and_Bale_Mountains.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: "2026-11-30" },
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Sof%20Omar%20Cave%2C%20Ethiopia%20(10116690765).jpg?width=1200", caption: "Sof Omar Cave, Ethiopia", alt: "Sof Omar Cave, Ethiopia", photographer: "Rod Waddington", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Sof_Omar_Cave,_Ethiopia_(10116690765).jpg", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", verifiedAt: "2026-11-30" },
       ],
       culturalSignificance: 'Lake Hora Arsadi hosts major Irreechaa Birraa gatherings each September/October celebrating renewal and thanksgiving.',
       naturalAttractions: ['Lake Hora Arsadi', 'Lake Babogaya', 'Lake Bishoftu', 'Lake Kuriftu', 'Crater-rim birdlife'],
@@ -1143,6 +1147,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     details: {
       photos: [
         { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Aba%20Jifar%20Palace%2C%20Jimma%2C%20Ethiopia%20(17362840816).jpg?width=1200", caption: "Aba Jifar Palace, Jimma, Ethiopia", alt: "Aba Jifar Palace, Jimma, Ethiopia", photographer: "Rod Waddington", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Aba_Jifar_Palace%2C_Jimma%2C_Ethiopia_(17362840816).jpg", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", verifiedAt: '2026-11-30' }
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20Langano%20in%20Ethiopia.jpg?width=1200", caption: "Lake Langano in Oromia, Ethiopia", alt: "Lake Langano in Oromia, Ethiopia", photographer: "Ninaras", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Lake_Langano_in_Ethiopia.jpg", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/", verifiedAt: "2026-11-30" },
       ],
       historicalSignificance: 'Center of the historic Kingdom of Jimma, a major 19th-century coffee, ivory, and regional caravan state in southwestern Ethiopia.',
       culturalSignificance: 'Preserves Jimma royal architecture, traditional coffee roasting heritage, and nearby Kaffa/Jimma coffee landscapes.',
@@ -1285,7 +1291,9 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'Ethiopia’s largest lake and UNESCO Biosphere Reserve harboring 14th–17th century painted round island churches (Ura Kidane Mihret, Kebran Gabriel) and the source outlet of the Blue Nile at Tis Abay.',
     details: {
       photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20Tana%2C%20Ethiopia.jpg?width=1200", caption: "Lake Tana, Ethiopia", alt: "Lake Tana, Ethiopia", photographer: "Giustino", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Lake_Tana%2C_Ethiopia.jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: '2026-11-30' }],
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20Tana%2C%20Ethiopia.jpg?width=1200", caption: "Lake Tana, Ethiopia", alt: "Lake Tana, Ethiopia", photographer: "Giustino", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Lake_Tana%2C_Ethiopia.jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: '2026-11-30' },
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/ET%20Gondar%20asv2018-02%20img02%20Fasil%20Ghebbi.jpg?width=1200", caption: "Fasil Ghebbi fortress in Gondar, Ethiopia", alt: "Fasil Ghebbi fortress in Gondar, Ethiopia", photographer: "A.Savin, Wikipedia", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:ET_Gondar_asv2018-02_img02_Fasil_Ghebbi.jpg", license: "Free Art License", licenseUrl: "https://artlibre.org/licence/lal/en/", verifiedAt: "2026-11-30" },
+      ],
       naturalAttractions: ['Lake Tana wetlands & papyrus boats (tankwa)', 'Blue Nile (Abay) River outlet', 'Tis Abay waterfall gorge'],
       thingsToDo: ['Boat excursion to Zege Peninsula & Ura Kidane Mihret', 'Blue Nile Falls hike', 'Bezawit Hill viewpoint'],
       nearbyDestinations: ['Gondar', 'Lalibela'],
@@ -1470,6 +1478,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     details: {
       photos: [
         { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Addis%20Ababa%20skyline.jpg?width=1200", caption: "Skyline of Addis Ababa, Ethiopia", alt: "Skyline of Addis Ababa, Ethiopia", photographer: "Simfan34", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/", verifiedAt: '2026-11-30' }
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Konso%20village%20in%20the%20Cultural%20Landscape%20of%20Konso.jpg?width=1200", caption: "Traditional houses in a Konso village", alt: "Traditional houses in a Konso village", photographer: "JosepMGracia", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Konso_village_in_the_Cultural_Landscape_of_Konso.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: "2026-11-30" },
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Nechisar%20National%20Park%2C%20Ethiopia.jpg?width=1200", caption: "Amaro Mountains in Nechisar National Park between Lake Abaya and Lake Chamo", alt: "Amaro Mountains in Nechisar National Park between Lake Abaya and Lake Chamo", photographer: "Yin Myo Aung", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Nechisar_National_Park,_Ethiopia.jpg", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/", verifiedAt: "2026-11-30" },
       ],
       thingsToDo: ['National Museum of Ethiopia', 'Unity Park (Menelik Palace)', 'Ethnological Museum at AAU', 'Entoto Park eucalyptus trails', 'Shiromeda weaving & Tomoca coffee'],
       nearbyDestinations: ['Bishoftu Crater Lakes', 'Wenchi Crater Lake', 'Tiya Stelae'],
@@ -1574,6 +1586,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Ethiopia’s largest lowland wetland-savannah park, famous for seasonal migrations of white-eared kob alongside shoebill stork habitats and Baro River floodplain ecology.',
     details: {
+      photos: [
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Baro%20river%20Gambela.jpg?width=1200", caption: "Baro River in Gambela, Ethiopia", alt: "Baro River in Gambela, Ethiopia", photographer: "T U R K A I R O", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Baro_river_Gambela.jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: "2026-11-30" },
+      ],
+
       
       naturalAttractions: ['Baro & Akobo river floodplains', 'White-eared kob wildlife corridor', 'Wetland birdlife'],
       thingsToDo: ['Dry-season wildlife expedition with park rangers', 'Baro river sunset views in Gambela town'],
