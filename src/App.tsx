@@ -575,33 +575,33 @@ function KakuPlatform() {
           </>
         )}
 
-        {view === 'national' && <NationalIntelligenceView onAskAssistant={askAssistant} />}
+        {view === 'national' && <div className="kaku-view kaku-view-national"><NationalIntelligenceView onAskAssistant={askAssistant} /></div>}
 
-        {view === 'graph' && <KnowledgeGraphView onAskAssistant={askAssistant} />}
+        {view === 'graph' && <div className="kaku-view kaku-view-graph"><KnowledgeGraphView onAskAssistant={askAssistant} /></div>}
 
         {view === 'domains' && (
-          <DomainExperienceView initialDomain={selectedDomain} onAskAssistant={askAssistant} />
+          <div className="kaku-view kaku-view-domains"><DomainExperienceView initialDomain={selectedDomain} onAskAssistant={askAssistant} /></div>
         )}
 
-        {view === 'marketplace' && <BusinessMarketplaceView />}
+        {view === 'marketplace' && <div className="kaku-view kaku-view-marketplace"><BusinessMarketplaceView /></div>}
 
-        {view === 'intelligence-hub' && <MarketplaceIntelligenceHub />}
+        {view === 'intelligence-hub' && <div className="kaku-view kaku-view-hub"><MarketplaceIntelligenceHub /></div>}
 
-        {view === 'tourism' && <TourismExplorer />}
+        {view === 'tourism' && <div className="kaku-view kaku-view-tourism"><TourismExplorer /></div>}
 
         {view === 'projects' && (
-          <div className="space-y-14">
+          <div className="kaku-view kaku-view-projects space-y-14">
             <EthiopiaMap markers={markers} projects={projects} />
             <NationalProjectsTracker projects={projects} />
           </div>
         )}
 
-        {view === 'sources' && <SourceRegistryView sources={sources} healthSummary={healthSummary} />}
+        {view === 'sources' && <div className="kaku-view kaku-view-sources"><SourceRegistryView sources={sources} healthSummary={healthSummary} /></div>}
 
-        {view === 'about' && <AboutAndCommercialView tiers={tiers} />}
+        {view === 'about' && <div className="kaku-view kaku-view-about"><AboutAndCommercialView tiers={tiers} /></div>}
 
         {view === 'admin' && isEditorialUser && (
-          <AdminConsole onDataChanged={loadPlatformData} />
+          <div className="kaku-view kaku-view-admin"><AdminConsole onDataChanged={loadPlatformData} /></div>
         )}
       </main>
 
