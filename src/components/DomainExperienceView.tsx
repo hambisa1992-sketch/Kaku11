@@ -24,6 +24,83 @@ import { EthiopiaMap } from './EthiopiaMap';
 import { EconomicSnapshot, NationalProjectsTracker } from './ProjectsAndEconomy';
 import { VerificationLabel } from './VerificationLabel';
 
+function RegionalComparison({ regions }: { regions: EthiopiaRegionItem[] }) {
+  const [leftSlug, setLeftSlug] = useState(regions[0]?.slug ?? '');
+  const [rightSlug, setRightSlug] = useState(regions[1]?.slug ?? regions[0]?.slug ?? '');
+  const left = regions.find((region) => region.slug === leftSlug);
+  const right = regions.find((region) => region.slug === rightSlug);
+  if (regions.length < 2) return null;
+
+  const dimensions: Array<{ label: string; key: keyof EthiopiaRegionItem }> = [
+    { label: 'Administrative status', key: 'status' },
+    { label: 'Capital', key: 'capital' },
+    { label: 'Economic profile', key: 'economyHighlights' },
+    { label: 'Agriculture & resources', key: 'agricultureHighlights' },
+    { label: 'Education & skills', key: 'educationHighlights' },
+    { label: 'Tourism & heritage', key: 'tourismHighlights' },
+    { label: 'Geography', key: 'geographySummary' },
+    { label: 'Major zones / sub-cities', key: 'majorZones' },
+    { label: 'Major towns', key: 'majorTowns' },
+    { label: 'Languages', key: 'languagesSpoken' },
+    { label: 'Evidence coverage', key: 'coverageStatus' },
+    { label: 'Known data gaps', key: 'dataGapsNote' },
+  ];
+
+  const display = (value: EthiopiaRegionItem[keyof EthiopiaRegionItem]) =>
+    Array.isArray(value) ? value.join(', ') : String(value ?? 'Not documented');
+
+  return (
+    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-[#BB9445]">Regional intelligence</p>
+        <h3 className="mt-1 text-xl font-semibold text-slate-900 font-editorial">Compare Ethiopian regions</h3>
+        <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">Compare documented regional context across economy, agriculture, education, tourism and geography. These are descriptive profiles, not a ranking or a substitute for comparable regional statistics.</p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="space-y-1 text-xs font-medium text-slate-700">
+          First region
+          <select value={leftSlug} onChange={(event) => setLeftSlug(event.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
+            {regions.map((region) => <option key={region.slug} value={region.slug}>{region.name}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1 text-xs font-medium text-slate-700">
+          Compare with
+          <select value={rightSlug} onChange={(event) => setRightSlug(event.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
+            {regions.map((region) => <option key={region.slug} value={region.slug}>{region.name}</option>)}
+          </select>
+        </label>
+      </div>
+      {left && right && (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[620px] border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-left">
+                <th className="w-[22%] py-3 pr-3 text-slate-500">Dimension</th>
+                <th className="w-[39%] px-3 py-3 text-[#084868]">{left.name}</th>
+                <th className="w-[39%] px-3 py-3 text-[#084868]">{right.name}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dimensions.map((dimension) => (
+                <tr key={dimension.key} className="border-b border-slate-100 align-top last:border-0">
+                  <th scope="row" className="py-3 pr-3 text-left font-semibold text-slate-700">{dimension.label}</th>
+                  <td className="px-3 py-3 leading-relaxed text-slate-600">{display(left[dimension.key])}</td>
+                  <td className="px-3 py-3 leading-relaxed text-slate-600">{display(right[dimension.key])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+        <span>Regional profiles last checked according to each record’s own metadata.</span>
+        {left && <a href={left.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-[#084868] underline underline-offset-2">Source for {left.name}</a>}
+        {right && right.slug !== left?.slug && <a href={right.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-[#084868] underline underline-offset-2">Source for {right.name}</a>}
+      </div>
+    </section>
+  );
+}
+
 function renderSourceLinks(content: string) {
   return content.split(/(https?:\/\/[^\s]+)/g).map((part, index) => {
     if (/^https?:\/\//i.test(part)) {
@@ -795,6 +872,10 @@ export function DomainExperienceView({
                 ))}
               </div>
             </section>
+          )}
+
+          {activeDomain === 'discovery' && bundle.regions.length > 1 && (
+            <RegionalComparison regions={bundle.regions} />
           )}
 
           {/* Economy Domain: Sectoral Comparison Bars & Official vs Forecast vs Pending Snapshot */}
