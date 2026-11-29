@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   claimEvidence,
@@ -447,10 +447,71 @@ async function upsertSourceRegistry(): Promise<Map<string, number>> {
   return map;
 }
 
+/**
+ * Apply narrowly scoped, idempotent corrections to legacy seed rows.
+ * Live API values are deliberately excluded: only seed_reference rows are changed.
+ */
+async function ensureEvidenceQualityBaseline(): Promise<void> {
+  const reviewedOn = '2026-11-29';
+  const withheldIndicatorCodes = [
+    'WB_GDP_GROWTH',
+    'WB_GDP_CURRENT_USD',
+    'WB_POPULATION',
+  ];
+
+  await db
+    .update(economicIndicators)
+    .set({
+      value: 'Not available — awaiting live World Bank API sync',
+      reportingPeriod: 'No validated reference year — pending live sync',
+      updatedDate: reviewedOn,
+      verificationStatus: 'PENDING',
+      notes: 'Legacy seed value withheld because its reference year is not validated. Populate only from the corresponding World Bank API indicator. Last checked is KAKU’s review date, not a statistical release date.',
+    })
+    .where(
+      and(
+        inArray(economicIndicators.code, withheldIndicatorCodes),
+        eq(economicIndicators.dataOrigin, 'seed_reference')
+      )
+    );
+
+  const pendingSeedSlugs = [
+    'ethiopia-major-exports-commodities-profile',
+    'ethiopia-foreign-investment-establishment-guide',
+    'ethiopia-unesco-heritage-tourism-destinations',
+    'ethiopia-history-geography-languages-overview',
+    'ethiopia-higher-education-tvet-universities-overview',
+    'ethiopia-public-health-infrastructure-overview',
+    'living-working-in-addis-ababa-practical-guide',
+    'telecom-liberalization-digital-finance-ethiopia',
+  ];
+
+  await db
+    .update(knowledgeRecords)
+    .set({ verificationStatus: 'PENDING' })
+    .where(
+      and(
+        inArray(knowledgeRecords.slug, pendingSeedSlugs),
+        eq(knowledgeRecords.dataOrigin, 'seed_reference')
+      )
+    );
+
+  await db
+    .update(economicIndicators)
+    .set({ verificationStatus: 'PENDING', updatedDate: reviewedOn })
+    .where(
+      and(
+        inArray(economicIndicators.code, ['NBE_FX_REGIME', 'IMF_PROGRAM_ECF']),
+        eq(economicIndicators.dataOrigin, 'seed_reference')
+      )
+    );
+}
+
 export async function ensureInitialSeed(): Promise<void> {
   if (seededOnce) return;
 
   const sourceByDomain = await upsertSourceRegistry();
+  await ensureEvidenceQualityBaseline();
 
   // Ensure existing initial seed rows are explicitly flagged as seed_reference (honest provenance)
   const [{ value: existingRecords }] = await db.select({ value: count() }).from(knowledgeRecords);
