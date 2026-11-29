@@ -369,7 +369,7 @@ function KakuPlatform() {
                       <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">A connected view</p>
                       <p className="mt-1 font-editorial text-xl leading-tight text-white">One country. Many perspectives.</p>
                       <p className="mt-2 text-xs leading-5 text-slate-200">Discover context, compare evidence and explore what is changing.</p>
-                      <p className="mt-2 text-[9px] uppercase tracking-wider text-slate-300">Photographs: Wikimedia Commons · Addis skyline (Simfan34, CC BY-SA 3.0) · GERD (PMO Ethiopia, public domain) · Lalibela (Francesco Bandarin / UNESCO, CC BY-SA 3.0 IGO) · Simien (Barrowbob, CC BY-SA 4.0)</p>
+                      <p className="mt-2 text-[9px] uppercase tracking-wider text-slate-300">Photos: <a href="https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg" target="_blank" rel="noopener noreferrer" className="underline">Addis skyline — Simfan34, CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:GERD_Dam.jpg" target="_blank" rel="noopener noreferrer" className="underline">GERD — PMO Ethiopia, public domain in Ethiopia</a> · <a href="https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches,_Lalibela-107573.jpg" target="_blank" rel="noopener noreferrer" className="underline">Lalibela — Francesco Bandarin / UNESCO, CC BY-SA 3.0 IGO</a> · <a href="https://commons.wikimedia.org/wiki/File:Simien_Mountains_National_Park_in_Ethiopia.jpg" target="_blank" rel="noopener noreferrer" className="underline">Simien — Barrowbob, CC BY-SA 4.0</a></p>
                     </div>
                   </div>
                 </div>
