@@ -33,6 +33,47 @@ const HEALTH_META: Record<
   },
 };
 
+function formatCollectionCadence(minutes: number): string {
+  if (minutes < 60) return `Every ${minutes} minutes`;
+  if (minutes % 1440 === 0) return `Every ${minutes / 1440} day${minutes === 1440 ? '' : 's'}`;
+  if (minutes % 60 === 0) return `Every ${minutes / 60} hour${minutes === 60 ? '' : 's'}`;
+  return `Every ${minutes} minutes`;
+}
+
+function getSourceScheduleState(source: SourceRegistryItem): {
+  label: string;
+  detail: string;
+  className: string;
+} {
+  if (!source.isActive || source.healthStatus === 'disabled') {
+    return { label: 'Paused', detail: 'Collection disabled', className: 'text-slate-500' };
+  }
+  if (source.healthStatus === 'awaiting_credentials') {
+    return { label: 'Access required', detail: 'Automated access is not available', className: 'text-red-700' };
+  }
+  if (source.healthStatus === 'registered_unintegrated') {
+    return { label: 'Not integrated', detail: 'No successful collection recorded', className: 'text-slate-500' };
+  }
+
+  const now = Date.now();
+  const nextRun = source.nextRunAt ? Date.parse(source.nextRunAt) : Number.NaN;
+  const lastSuccess = source.lastSuccessfulCollection
+    ? Date.parse(source.lastSuccessfulCollection)
+    : Number.NaN;
+  const staleAfterMs = Math.max(source.collectionFrequencyMinutes * 2, source.collectionFrequencyMinutes + 15) * 60_000;
+
+  if (!Number.isNaN(lastSuccess) && now - lastSuccess > staleAfterMs) {
+    return { label: 'Stale', detail: 'Last success is older than two collection intervals', className: 'text-amber-800' };
+  }
+  if (!Number.isNaN(nextRun) && nextRun <= now) {
+    return { label: 'Due', detail: 'Waiting for the next scheduler cycle', className: 'text-amber-800' };
+  }
+  if (Number.isNaN(lastSuccess)) {
+    return { label: 'No successful run', detail: 'No completed collection recorded yet', className: 'text-slate-500' };
+  }
+  return { label: 'Within schedule', detail: 'Last successful run is within the expected interval', className: 'text-emerald-700' };
+}
+
 export function SourceRegistryView({
   sources,
   healthSummary,
@@ -174,6 +215,7 @@ export function SourceRegistryView({
               <th className="py-3.5 px-4 font-semibold">Category & Method</th>
               <th className="py-3.5 px-4 font-semibold text-right">Records</th>
               <th className="py-3.5 px-4 font-semibold text-right">Reliability</th>
+              <th className="py-3.5 px-4 font-semibold">Collection Schedule</th>
               <th className="py-3.5 px-4 font-semibold">Last Success / Failure</th>
             </tr>
           </thead>
@@ -230,6 +272,23 @@ export function SourceRegistryView({
                   </td>
                   <td className="py-3.5 px-4 text-right font-mono tabular-nums font-semibold text-[#084868]">
                     {src.reliabilityScore}/100
+                  </td>
+                  <td className="py-3.5 px-4 text-xs whitespace-nowrap">
+                    {(() => {
+                      const schedule = getSourceScheduleState(src);
+                      return (
+                        <>
+                          <div className="font-semibold text-slate-700">{formatCollectionCadence(src.collectionFrequencyMinutes)}</div>
+                          <div className={`font-semibold mt-0.5 ${schedule.className}`}>{schedule.label}</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">
+                            {src.nextRunAt
+                              ? `Next due: ${new Date(src.nextRunAt).toLocaleString()}`
+                              : 'Next due: scheduler check'}
+                          </div>
+                          <div className="text-[11px] text-slate-400 mt-0.5">{schedule.detail}</div>
+                        </>
+                      );
+                    })()}
                   </td>
                   <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
                     <div>
