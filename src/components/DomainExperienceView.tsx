@@ -807,6 +807,27 @@ export function DomainExperienceView({
                     key={rec.id}
                     className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between space-y-3"
                   >
+                    {rec.imageUrl && (
+                      <figure className="-mx-5 -mt-5 overflow-hidden border-b border-slate-100">
+                        <img
+                          src={rec.imageUrl}
+                          alt={`Source image for ${rec.title}`}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="aspect-[16/9] w-full object-cover bg-slate-100"
+                        />
+                        {rec.imageAttribution && (
+                          <figcaption className="px-3 py-1.5 text-[10px] text-slate-500">
+                            Image: {rec.imageAttribution} ·{' '}
+                            {rec.imageSourceUrl ? (
+                              <a href={rec.imageSourceUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-[#084868]">
+                                Original story
+                              </a>
+                            ) : 'Source attribution'}
+                          </figcaption>
+                        )}
+                      </figure>
+                    )}
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between text-xs text-slate-500">
                         <VerificationLabel status={rec.verificationStatus} />
