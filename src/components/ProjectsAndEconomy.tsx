@@ -481,6 +481,16 @@ export function EthiopiaPrimaryEconomicDataPanel() {
                   <div key={release.url} className="border-b border-slate-100 pb-3 last:border-0">
                     <a href={release.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-[#084868] hover:underline">{release.title}</a>
                     <p className="mt-1 text-xs text-slate-500">Reporting period: {release.reportingPeriod ?? 'Not identified'} · Publication date: {release.publicationDate ?? 'Not identified'}</p>
+                    {release.metrics && <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                      {[
+                        ['Headline inflation (YoY)', release.metrics.headlineInflationYoy],
+                        ['Monthly inflation', release.metrics.inflationMom],
+                        ['Food inflation (YoY)', release.metrics.foodInflationYoy],
+                        ['Non-food inflation (YoY)', release.metrics.nonFoodInflationYoy],
+                        ['12-month average', release.metrics.twelveMonthAverageInflation],
+                      ].filter(([, value]) => value !== null).map(([label, value]) => <div key={String(label)} className="rounded bg-slate-50 p-2"><span className="block text-slate-500">{label}</span><strong className="font-mono text-slate-800">{Number(value).toFixed(2)}%</strong></div>)}
+                    </div>}
+                    <p className="mt-2 text-[11px] text-slate-400">{release.extractionNote}</p>
                   </div>
                 ))}
               </div>
