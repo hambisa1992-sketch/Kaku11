@@ -1144,6 +1144,80 @@ export async function runDueSources(
   return jobs;
 }
 
+let pendingNewsResearchRunning = false;
+let lastPendingNewsResearchAt = 0;
+
+/**
+ * Drain a small queue of newly collected stories that were not researched
+ * inline. This keeps collection jobs bounded while ensuring the backlog
+ * progresses automatically without an editor manually starting each item.
+ */
+export async function researchPendingNewsRecords(): Promise<{ researched: number; remaining: number }> {
+  if (pendingNewsResearchRunning || !process.env.GEMINI_API_KEY) {
+    return { researched: 0, remaining: 0 };
+  }
+  if (Date.now() - lastPendingNewsResearchAt < 15 * 60 * 1000) {
+    return { researched: 0, remaining: 0 };
+  }
+  pendingNewsResearchRunning = true;
+  try {
+    const pending = await db
+      .select({
+        id: knowledgeRecords.id,
+        title: knowledgeRecords.title,
+        summary: knowledgeRecords.summary,
+        sourceName: knowledgeRecords.sourceName,
+        sourceUrl: knowledgeRecords.sourceUrl,
+        metadata: knowledgeRecords.metadata,
+      })
+      .from(knowledgeRecords)
+      .where(
+        and(
+          eq(knowledgeRecords.dataOrigin, 'live_collected'),
+          sql`metadata ->> 'researchStatus' = 'research_not_completed'`
+        )
+      )
+      .orderBy(knowledgeRecords.collectedAt)
+      .limit(2);
+
+    let researched = 0;
+    for (const record of pending) {
+      if (!record.sourceUrl || !isSafeHttpUrl(record.sourceUrl)) continue;
+      const result = await aiProvider.researchCollectedNews({
+        title: record.title,
+        excerpt: record.summary,
+        originalPublisher: record.sourceName,
+        originalUrl: record.sourceUrl,
+      });
+      if (!result) continue;
+      const citationsText = result.citations.length
+        ? result.citations.map((citation, index) => `[${index + 1}] ${citation.title} — ${citation.publisher}: ${citation.url}`).join('\\n')
+        : 'No additional web-grounding citations were returned.';
+      await db
+        .update(knowledgeRecords)
+        .set({
+          summary: result.summary,
+          content: `KAKU research summary (AI-assisted; editorial review pending):\\n${result.summary}\\n\\nOriginal source: ${record.sourceName} — ${record.sourceUrl}\\n\\nAdditional sources discovered during research:\\n${citationsText}\\n\\nResearch timestamp: ${result.researchedAt}. This is not a publisher publication date.`,
+          metadata: {
+            ...(record.metadata || {}),
+            researchStatus: 'ai_researched_pending_editorial_review',
+            researchModel: result.model,
+            researchTimestamp: result.researchedAt,
+            researchCitations: result.citations,
+            claimVerification: 'not_independently_verified',
+          },
+          updatedAt: new Date(),
+        })
+        .where(eq(knowledgeRecords.id, record.id));
+      researched += 1;
+    }
+    if (researched > 0) lastPendingNewsResearchAt = Date.now();
+    return { researched, remaining: Math.max(0, pending.length - researched) };
+  } finally {
+    pendingNewsResearchRunning = false;
+  }
+}
+
 let schedulerTimer: NodeJS.Timeout | null = null;
 let schedulerRunning = false;
 
@@ -1169,6 +1243,7 @@ export function startAutonomousScheduler(): void {
           )
         );
       await runDueSources('scheduled_sync');
+      await researchPendingNewsRecords();
     } catch (error) {
       console.error('Autonomous scheduler cycle error:', error);
     } finally {
