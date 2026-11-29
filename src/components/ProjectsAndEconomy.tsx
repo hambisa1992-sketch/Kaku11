@@ -159,7 +159,7 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <VerificationLabel status={isProjectVerificationStale(project.lastVerifiedAt) ? 'PUBLISHED' : project.verificationStatus} />
                 <span className={`font-mono tabular-nums ${isProjectVerificationStale(project.lastVerifiedAt) ? 'text-amber-800' : 'text-slate-500'}`}>
-                  {project.status} · {isProjectVerificationStale(project) ? 'Historical status · review required' : `Last checked ${project.lastVerifiedAt}`}
+                  {project.status} · {isProjectVerificationStale(project.lastVerifiedAt) ? 'Historical status · review required' : `Last checked ${project.lastVerifiedAt}`}
                 </span>
               </div>
 
