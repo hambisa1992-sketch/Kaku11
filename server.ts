@@ -91,7 +91,8 @@ import {
 import { getNationalCoverageIntelligence } from './src/services/nationalCoverage.ts';
 import { getCitiesDirectory, getCityDossierBySlug } from './src/services/cityIntelligence.ts';
 import { getNationalAssets } from './src/services/nationalAssets.ts';
-import { compareEthiopiaBenchmarks, syncBenchmarksFromWorldBank, getEthiopiaEconomicOutlook } from './src/services/internationalBenchmark.ts';
+import { compareEthiopiaBenchmarks, syncBenchmarksFromWorldBank } from './src/services/internationalBenchmark.ts';
+import { getEthiopiaEconomicOutlook } from './src/services/economicOutlook.ts';
 import {
   getDevelopmentObservatory,
   getProjectObservatoryHistory,
