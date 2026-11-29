@@ -769,6 +769,25 @@ async function syncPublicHtmlHeadlines(
       entities: { organizations: [source.publisher], locations: [], projects: [], topics: [] },
       requiresHumanReview: true,
     };
+    let articleImageUrl: string | null = null;
+    try {
+      const { response: articleResponse } = await fetchWithRetry(item.link, {
+        'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0 (+source attribution)',
+        Accept: 'text/html,application/xhtml+xml',
+      });
+      const articleHtml = await articleResponse.text();
+      const articlePage = cheerio.load(articleHtml);
+      const imageCandidate =
+        articlePage('meta[property="og:image"]').attr('content') ||
+        articlePage('meta[name="twitter:image"]').attr('content') ||
+        '';
+      const absoluteImage = imageCandidate ? new URL(imageCandidate, item.link).toString() : '';
+      if (absoluteImage.startsWith('https://') && isSafeHttpUrl(absoluteImage)) {
+        articleImageUrl = absoluteImage;
+      }
+    } catch {
+      // Article image extraction is best-effort; never block headline discovery.
+    }
     const classification = deriveEvidenceClassification({
       recordType: recType,
       sourceCategory: source.category,
@@ -816,6 +835,9 @@ async function syncPublicHtmlHeadlines(
           publicationDateStatus: 'missing',
           researchStatus: 'research_not_completed',
           claimVerification: 'not_independently_verified',
+          imageUrl: articleImageUrl,
+          imageSourceUrl: articleImageUrl ? item.link : null,
+          imageAttribution: articleImageUrl ? source.publisher : null,
         },
       })
       .onConflictDoNothing({ target: knowledgeRecords.slug })
