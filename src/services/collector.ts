@@ -1,4 +1,8 @@
 import * as cheerio from 'cheerio';
+import { lookup as dnsLookup } from 'node:dns/promises';
+import http from 'node:http';
+import https from 'node:https';
+import net from 'node:net';
 import { XMLParser } from 'fast-xml-parser';
 import { and, eq, lte, or, isNull, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
@@ -9,7 +13,7 @@ import {
   knowledgeRecordVersions,
   sources,
 } from '../db/schema.ts';
-import { getSafeRedirectUrl, isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../lib/security.ts';
+import { getSafeRedirectUrl, isPublicIpAddress, isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../lib/security.ts';
 import { aiProvider } from './aiProvider.ts';
 import { linkRecordToEntities } from './knowledgeGraph.ts';
 import { deriveEvidenceClassification, deriveImplementationStatus } from './nationalMemory.ts';
@@ -133,6 +137,89 @@ class HttpStatusError extends Error {
   }
 }
 
+async function fetchPinnedPublicResponse(
+  rawUrl: string,
+  headers: Record<string, string>
+): Promise<Response> {
+  const url = new URL(rawUrl);
+  const hostname = url.hostname.replace(/^\\[|\\]$/g, '');
+  const literalFamily = net.isIP(hostname);
+  const resolved = literalFamily
+    ? [{ address: hostname, family: literalFamily }]
+    : await dnsLookup(hostname, { all: true, verbatim: true });
+
+  if (resolved.length === 0 || resolved.some((entry) => !isPublicIpAddress(entry.address))) {
+    throw new HttpStatusError(400, 'Blocked source hostname resolving to a non-public IP address.', false);
+  }
+
+  // Pin the socket lookup to the exact public address set checked above.
+  // This prevents a second DNS resolution from being redirected by DNS rebinding.
+  const pinnedAddress = resolved[0];
+  const pinnedLookup = (
+    _lookupHostname: string,
+    options: { all?: boolean } | number,
+    callback: (error: NodeJS.ErrnoException | null, address: string | Array<{ address: string; family: number }>, family?: number) => void
+  ) => {
+    if (typeof options === 'object' && options.all) {
+      callback(null, [pinnedAddress]);
+    } else {
+      callback(null, pinnedAddress.address, pinnedAddress.family);
+    }
+  };
+
+  return new Promise<Response>((resolve, reject) => {
+    const client = url.protocol === 'https:' ? https : http;
+    const request = client.request(url, {
+      method: 'GET',
+      headers: { ...headers, 'Accept-Encoding': 'identity' },
+      lookup: pinnedLookup as never,
+    }, (response) => {
+      const chunks: Buffer[] = [];
+      let totalBytes = 0;
+      const maxResponseBytes = 5 * 1024 * 1024;
+
+      response.on('data', (chunk: Buffer | string) => {
+        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        totalBytes += buffer.length;
+        if (totalBytes > maxResponseBytes) {
+          request.destroy(new Error('Source response exceeded the 5 MB collection limit.'));
+          return;
+        }
+        chunks.push(buffer);
+      });
+
+      response.on('end', () => {
+        const status = response.statusCode || 502;
+        if (status < 200 || status > 599) {
+          reject(new Error(`Unexpected source response status: ${status}`));
+          return;
+        }
+        const responseHeaders = new Headers();
+        for (const [name, value] of Object.entries(response.headers)) {
+          if (typeof value === 'string') responseHeaders.set(name, value);
+          else if (Array.isArray(value)) {
+            for (const part of value) responseHeaders.append(name, part);
+          }
+        }
+        const body = status === 204 || status === 304 ? null : Buffer.concat(chunks);
+        resolve(new Response(body, {
+          status,
+          statusText: response.statusMessage,
+          headers: responseHeaders,
+        }));
+      });
+
+      response.on('error', reject);
+    });
+
+    request.setTimeout(11000, () => {
+      request.destroy(new Error('Source request timed out.'));
+    });
+    request.on('error', reject);
+    request.end();
+  });
+}
+
 async function fetchPublicResponse(
   initialUrl: string,
   headers: Record<string, string>,
@@ -143,11 +230,7 @@ async function fetchPublicResponse(
     if (!isSafeHttpUrl(currentUrl)) {
       throw new HttpStatusError(400, 'Blocked unsafe source URL.', false);
     }
-    const response = await fetch(currentUrl, {
-      signal: AbortSignal.timeout(11000),
-      headers,
-      redirect: 'manual',
-    });
+    const response = await fetchPinnedPublicResponse(currentUrl, headers);
     if (![301, 302, 303, 307, 308].includes(response.status)) return response;
     if (redirectCount >= maxRedirects) {
       throw new HttpStatusError(400, 'Source exceeded the safe redirect limit.', false);
