@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api';
 import { ExternalLink } from 'lucide-react';
 import { EconomicIndicatorItem, NationalProjectItem } from '../types/kaku';
-import { isProjectVerificationStale } from '../services/projectFreshness';
+import { getProjectEvidenceDateLabel } from '../services/projectFreshness';
 import { VerificationLabel } from './VerificationLabel';
 
 export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicatorItem[] }) {
@@ -157,9 +157,9 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
           >
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <VerificationLabel status={isProjectVerificationStale(project.lastVerifiedAt) ? 'PUBLISHED' : project.verificationStatus} />
-                <span className={`font-mono tabular-nums ${isProjectVerificationStale(project.lastVerifiedAt) ? 'text-amber-800' : 'text-slate-500'}`}>
-                  {project.status} · {isProjectVerificationStale(project.lastVerifiedAt) ? 'Historical status · review required' : `Last checked ${project.lastVerifiedAt}`}
+                <VerificationLabel status={project.verificationStatus} />
+                <span className="font-mono tabular-nums text-slate-500">
+                  {project.status} · {getProjectEvidenceDateLabel(project.lastVerifiedAt)}
                 </span>
               </div>
 
@@ -184,11 +184,9 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
                 </p>
               </div>
 
-              {isProjectVerificationStale(project) && (
-                <p className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-950">
-                  <strong>Historical reference only:</strong> this project status has not been rechecked within the last 12 months. Do not treat it as a current delivery update. The listed sources may be institutional landing pages rather than direct, dated project-status evidence.
-                </p>
-              )}
+              <p className="text-xs leading-relaxed text-slate-500">
+                Status reflects the latest evidence recorded by KAKU, not a guarantee of current project conditions. Check the linked sources and status history for subsequent developments.
+              </p>
               <p className="text-sm text-slate-700 leading-relaxed">{project.description}</p>
 
               <div className="grid grid-cols-2 gap-3 text-xs bg-[#F8FAFB] p-3.5 rounded-lg border border-slate-100">
