@@ -25,8 +25,8 @@ import { EconomicSnapshot, NationalProjectsTracker } from './ProjectsAndEconomy'
 import { VerificationLabel } from './VerificationLabel';
 
 function renderSourceLinks(content: string) {
-  return content.split(/(https?:\\/\\/[^\\s]+)/g).map((part, index) => {
-    if (/^https?:\\/\\//i.test(part)) {
+  return content.split(/(https?:\/\/[^\s]+)/g).map((part, index) => {
+    if (/^https?:\/\//i.test(part)) {
       return (
         <a
           key={index}
