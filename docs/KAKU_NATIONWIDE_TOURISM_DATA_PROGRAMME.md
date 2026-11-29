@@ -24,6 +24,7 @@ Collect both major and small places: UNESCO and nationally protected heritage, h
 
 Each destination record should support:
 - canonical name, local-language names and aliases;
+- settlement classification (`urban`, `rural` or `mixed`) based on the actual place represented, not merely its nearest city;
 - destination type and description;
 - region, zone, woreda, town/kebele/village and nearby settlement;
 - latitude/longitude, coordinate precision and coordinate source;
