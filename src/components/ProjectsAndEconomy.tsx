@@ -312,6 +312,59 @@ type OutlookPayload = {
   limitations: string[];
 };
 
+function HistoricalSeriesChart({ points, label, unit }: { points: OutlookPoint[]; label: string; unit: string }) {
+  const values = points.map((point) => point.value);
+  const minValue = Math.min(...values);
+  const maxValue = Math.max(...values);
+  const span = maxValue - minValue || Math.max(Math.abs(maxValue) * 0.1, 1);
+  const width = 640;
+  const height = 210;
+  const left = 54;
+  const right = 18;
+  const top = 18;
+  const bottom = 34;
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const xFor = (index: number) => left + (points.length < 2 ? plotWidth / 2 : (index / (points.length - 1)) * plotWidth);
+  const yFor = (value: number) => top + ((maxValue + span * 0.08 - value) / (span * 1.16)) * plotHeight;
+  const line = points.map((point, index) => `${xFor(index)},${yFor(point.value)}`).join(' ');
+  const ticks = [0, 1, 2, 3].map((tick) => maxValue + span * 0.08 - (span * 1.16 * tick) / 3);
+  const first = points[0];
+  const last = points[points.length - 1];
+
+  return (
+    <div className="rounded-lg border border-slate-100 bg-[#FBFCFD] p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-slate-700">Historical series · observed values only</p>
+        <p className="text-[10px] text-slate-500">{first.year}–{last.year} · {points.length} observations</p>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label} historical observations from ${first.year} to ${last.year}, measured in ${unit}`} className="block h-auto w-full">
+        <title>{label}: historical World Bank observations, {first.year} to {last.year}</title>
+        {ticks.map((tick, index) => {
+          const y = top + (index / 3) * plotHeight;
+          return (
+            <g key={index}>
+              <line x1={left} y1={y} x2={width - right} y2={y} stroke="#E2E8F0" strokeDasharray="3 4" />
+              <text x={left - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#64748B">{tick.toFixed(1)}</text>
+            </g>
+          );
+        })}
+        <line x1={left} y1={top} x2={left} y2={height - bottom} stroke="#CBD5E1" />
+        <line x1={left} y1={height - bottom} x2={width - right} y2={height - bottom} stroke="#CBD5E1" />
+        {points.length > 1 && <polyline points={line} fill="none" stroke="#087A91" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" />}
+        {points.map((point, index) => (
+          <circle key={point.year} cx={xFor(index)} cy={yFor(point.value)} r={points.length > 15 ? 2.5 : 4} fill="#084868">
+            <title>{point.year}: {point.value.toFixed(2)} {unit}</title>
+          </circle>
+        ))}
+        <text x={left} y={height - 9} fontSize="10" fill="#64748B">{first.year}</text>
+        <text x={width - right} y={height - 9} textAnchor="end" fontSize="10" fill="#64748B">{last.year}</text>
+      </svg>
+      <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Source observations are plotted at their reported years. Missing years are left as gaps in the source record; no interpolation is performed.</p>
+    </div>
+  );
+}
+
 export function EconomicOutlook() {
   const [data, setData] = useState<OutlookPayload | null>(null);
   const [error, setError] = useState('');
@@ -373,7 +426,7 @@ export function EconomicOutlook() {
                         </table>
                       </div>
                     ) : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Insufficient annual observations for a scenario range. No projection is shown.</p>}
-                    <div className="flex flex-wrap gap-1.5">{item.history.map((point) => <span key={point.year} className="rounded bg-slate-50 px-2 py-1 text-[10px] font-mono text-slate-600">{point.year}: {point.value.toLocaleString(undefined,{maximumFractionDigits:1})}</span>)}</div>
+                    {item.history.length > 0 && <HistoricalSeriesChart points={item.history} label={item.label} unit={item.unit} />}
                     <p className="text-[11px] text-slate-500">{item.method}</p>
                   </>
                 ) : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{item.caveats.join(' ')}</p>}
