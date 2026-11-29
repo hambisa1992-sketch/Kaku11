@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildTrendScenarios, cleanAnnualObservations } from '../src/services/internationalBenchmark.ts';
+import { buildEconomicScenarios } from '../src/services/economicOutlook.ts';
 import {
   extractRssItems,
   extractPublisherPublicationDate,
@@ -106,34 +106,23 @@ test('invalid or future RSS publication dates remain unknown', () => {
 });
 
 
-test('economic history accepts only finite, dated annual observations and sorts them', () => {
-  const rows = cleanAnnualObservations([
-    { date: '2021', value: 6.0 },
-    { date: '2020', value: 4.0 },
-    { date: '2022', value: null },
-    { date: 'not-a-year', value: 3.0 },
-    { date: '2023', value: Number.NaN },
-    { date: '2099', value: 8.0 },
-  ]);
-  assert.deepEqual(rows, [{ year: 2020, value: 4 }, { year: 2021, value: 6 }]);
-});
 
-test('economic outlook requires five observations and produces transparent scenarios', () => {
-  assert.equal(buildTrendScenarios([
-    { year: 2020, value: 2 }, { year: 2021, value: 3 },
-    { year: 2022, value: 4 }, { year: 2023, value: 5 },
-  ]), null);
-
-  const scenarios = buildTrendScenarios([
-    { year: 2019, value: 3 }, { year: 2020, value: 4 },
-    { year: 2021, value: 5 }, { year: 2022, value: 6 },
-    { year: 2023, value: 7 },
-  ]);
-  assert.ok(scenarios);
-  assert.equal(scenarios.forecastYear, 2024);
-  assert.equal(scenarios.latest.value, 7);
-  assert.equal(scenarios.baseline, 8);
-  assert.ok(scenarios.downside < scenarios.baseline);
-  assert.ok(scenarios.upside > scenarios.baseline);
-  assert.equal(scenarios.observationsUsed, 5);
+test('economic scenario engine requires enough history and returns ordered bounded paths', async () => {
+  assert.deepEqual(buildEconomicScenarios([
+    { year: 2020, value: 3 }, { year: 2021, value: 4 },
+    { year: 2022, value: 5 }, { year: 2023, value: 6 },
+    { year: 2024, value: 7 },
+  ]), []);
+  const scenarios = buildEconomicScenarios([
+    { year: 2018, value: 4 }, { year: 2019, value: 5 },
+    { year: 2020, value: 4.5 }, { year: 2021, value: 5.5 },
+    { year: 2022, value: 6 }, { year: 2023, value: 6.5 },
+    { year: 2024, value: 7 },
+  ], 3);
+  assert.equal(scenarios.length, 3);
+  assert.deepEqual(scenarios.map((row) => row.year), [2025, 2026, 2027]);
+  for (const row of scenarios) {
+    assert.ok(row.downside < row.baseline);
+    assert.ok(row.baseline < row.upside);
+  }
 });
