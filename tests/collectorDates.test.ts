@@ -78,6 +78,10 @@ test('publisher headlines remove duplicated card text and publication prefixes',
     normalizeHeadlineTitle('Ethiopia-South Africa Deepen Academic TiesEthiopia-South Africa Deepen Academic Ties'),
     'Ethiopia-South Africa Deepen Academic Ties'
   );
+  assert.equal(
+    normalizeHeadlineTitle('Ethiopia-South Africa Deepen Academic TiesEthiopia-South Africa Deepen Academic Ties as UNISA marks anniversary'),
+    'Ethiopia-South Africa Deepen Academic Ties'
+  );
 });
 
 test('future publication dates are rejected rather than presented as published facts', () => {
