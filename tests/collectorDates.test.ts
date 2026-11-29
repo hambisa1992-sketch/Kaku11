@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   extractRssItems,
+  extractPublisherPublicationDate,
   normalizeFeedExcerpt,
   normalizeHeadlineTitle,
   normalizeCrossrefDateParts,
@@ -81,4 +82,20 @@ test('publisher headlines remove duplicated card text and publication prefixes',
 
 test('future publication dates are rejected rather than presented as published facts', () => {
   assert.equal(normalizeCrossrefDateParts([[2099, 1, 1]]), null);
+});
+
+test('publisher publication metadata is extracted without substituting page update dates', () => {
+  assert.equal(
+    extractPublisherPublicationDate('<meta property="article:published_time" content="2026-11-20T08:00:00Z"><meta property="article:modified_time" content="2026-11-29T08:00:00Z">'),
+    '2026-11-20'
+  );
+  assert.equal(
+    extractPublisherPublicationDate('<meta property="article:modified_time" content="2026-11-29T08:00:00Z"><time datetime="2099-01-01">Future</time>'),
+    null
+  );
+});
+
+test('invalid or future RSS publication dates remain unknown', () => {
+  assert.equal(normalizePublicationDate('2099-01-01'), null);
+  assert.equal(normalizePublicationDate('not a date'), null);
 });
