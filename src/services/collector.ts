@@ -142,7 +142,7 @@ async function fetchPinnedPublicResponse(
   headers: Record<string, string>
 ): Promise<Response> {
   const url = new URL(rawUrl);
-  const hostname = url.hostname.replace(/^\\[|\\]$/g, '');
+  const hostname = url.hostname.startsWith('[') && url.hostname.endsWith(']') ? url.hostname.slice(1, -1) : url.hostname;
   const literalFamily = net.isIP(hostname);
   const resolved = literalFamily
     ? [{ address: hostname, family: literalFamily }]
