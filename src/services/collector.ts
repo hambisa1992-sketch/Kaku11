@@ -112,10 +112,15 @@ export function normalizeHeadlineTitle(value: string): string {
   title = title.replace(/^(publication|news|story|press release)\\s*[:|–—-]\\s*/i, '');
   title = title.replace(/^publication\\s+(?=[A-Z])/i, '');
   // Some publisher cards repeat the same headline in nested accessibility text.
-  for (let split = Math.floor(title.length / 2); split > 20; split--) {
+  for (let split = Math.min(Math.floor(title.length / 2), 220); split > 20; split--) {
     const left = title.slice(0, split).trim();
     const right = title.slice(split).trim();
-    if (left && right && left.toLowerCase() === right.toLowerCase()) {
+    if (
+      left.length >= 24 &&
+      right.length >= 12 &&
+      right.toLowerCase().startsWith(left.toLowerCase()) &&
+      (right.length === left.length || /[\\s:|–—-]/.test(right.charAt(left.length)))
+    ) {
       title = left;
       break;
     }
