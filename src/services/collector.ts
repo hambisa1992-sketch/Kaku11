@@ -29,6 +29,7 @@ export interface ParsedFeedItem {
   link: string;
   pubDate: string | null;
   excerpt: string;
+  imageUrl: string | null;
 }
 
 export function normalizePublicationDate(value: string | null | undefined): string | null {
@@ -111,8 +112,19 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
       const excerpt = normalizeFeedExcerpt(stripHtmlToText(
         String(item.description || item['content:encoded'] || item.summary || '')
       ));
+      const enclosure = item.enclosure && typeof item.enclosure === 'object'
+        ? (item.enclosure as Record<string, unknown>)['@_url']
+        : null;
+      const mediaContent = item['media:content'] && typeof item['media:content'] === 'object'
+        ? (item['media:content'] as Record<string, unknown>)['@_url']
+        : null;
+      const mediaThumbnail = item['media:thumbnail'] && typeof item['media:thumbnail'] === 'object'
+        ? (item['media:thumbnail'] as Record<string, unknown>)['@_url']
+        : null;
+      const candidateImage = String(enclosure || mediaContent || mediaThumbnail || '');
+      const imageUrl = candidateImage && isSafeHttpUrl(candidateImage) ? candidateImage : null;
       if (title && link && isSafeHttpUrl(link)) {
-        items.push({ title, link, pubDate, excerpt });
+        items.push({ title, link, pubDate, excerpt, imageUrl });
       }
     }
   }
@@ -1002,6 +1014,9 @@ export async function runSourceCollection(
               researchModel: research?.model || null,
               researchTimestamp: research?.researchedAt || null,
               researchCitations: researchSourceList,
+              imageUrl: item.imageUrl,
+              imageSourceUrl: item.imageUrl ? item.link : null,
+              imageAttribution: item.imageUrl ? source.publisher : null,
             },
           })
           .onConflictDoNothing({ target: knowledgeRecords.slug })
