@@ -174,11 +174,11 @@ function extractPercent(text: string, pattern: RegExp): number | null {
 export function extractEssCpiSummaryMetrics(html: string): EssCpiMetrics {
   const text = stripHtml(html);
   return {
-    headlineInflationYoy: extractPercent(text, /year[- ]on[- ]year\\s+(?:general\\s+)?inflation rate\\s+(?:(?:rose|fell|increased|decreased|reached|stood|was|is)\\s+)?(?:to\\s+)?(\\d+(?:\\.\\d+)?)\\s*%/i),
-    inflationMom: extractPercent(text, /month[- ]on[- ]month\\s+inflation(?: rate)?\\s+(?:(?:rose|fell|increased|decreased|reached|stood|was|is)\\s+)?(?:to\\s+)?(\\d+(?:\\.\\d+)?)\\s*%/i),
-    foodInflationYoy: extractPercent(text, /food(?: and non[- ]alcoholic beverages)?\\s+inflation\\s+(?:(?:stood|reached|was|is|rose|fell)\\s+)?(?:at\\s+|to\\s+)?(\\d+(?:\\.\\d+)?)\\s*%/i),
-    nonFoodInflationYoy: extractPercent(text, /non[- ]food\\s+inflation\\s+(?:(?:stood|reached|was|is|rose|fell)\\s+)?(?:at\\s+|to\\s+)?(\\d+(?:\\.\\d+)?)\\s*%/i),
-    twelveMonthAverageInflation: extractPercent(text, /12[- ]month moving average (?:general )?inflation rate\\s+(?:(?:stood|reached|was|is)\\s+)?(?:at\\s+|to\\s+)?(\\d+(?:\\.\\d+)?)\\s*%/i),
+    headlineInflationYoy: extractPercent(text, /year[- ]on[- ]year\s+(?:general\s+)?inflation rate\s+(?:(?:rose|fell|increased|decreased|reached|stood|was|is)\s+)?(?:to\s+)?(\d+(?:\.\d+)?)\s*%/i),
+    inflationMom: extractPercent(text, /month[- ]on[- ]month\s+inflation(?: rate)?\s+(?:(?:rose|fell|increased|decreased|reached|stood|was|is)\s+)?(?:to\s+)?(\d+(?:\.\d+)?)\s*%/i),
+    foodInflationYoy: extractPercent(text, /food(?: and non[- ]alcoholic beverages)?\s+inflation\s+(?:(?:stood|reached|was|is|rose|fell)\s+)?(?:at\s+|to\s+)?(\d+(?:\.\d+)?)\s*%/i),
+    nonFoodInflationYoy: extractPercent(text, /non[- ]food\s+inflation\s+(?:(?:stood|reached|was|is|rose|fell)\s+)?(?:at\s+|to\s+)?(\d+(?:\.\d+)?)\s*%/i),
+    twelveMonthAverageInflation: extractPercent(text, /12[- ]month moving average (?:general )?inflation rate\s+(?:(?:stood|reached|was|is)\s+)?(?:at\s+|to\s+)?(\d+(?:\.\d+)?)\s*%/i),
   };
 }
 
