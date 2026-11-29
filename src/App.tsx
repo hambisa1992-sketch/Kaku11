@@ -361,13 +361,19 @@ function KakuPlatform() {
                   </div>
                 </div>
                 <div className="relative min-h-[300px] overflow-hidden lg:min-h-full">
-                  <img src={addisSkyline} alt="Addis Ababa skyline" className="absolute inset-0 h-full w-full object-cover object-center" />
+                  <div className="kaku-hero-scenes absolute inset-0" aria-label="Ethiopian places and landscapes">
+                    <img src={addisSkyline} alt="Addis Ababa skyline" className="kaku-hero-scene kaku-scene-1 absolute inset-0 h-full w-full object-cover object-center" fetchPriority="high" />
+                    <img src={lalibelaHeritage} alt="Lalibela rock-hewn heritage landscape" className="kaku-hero-scene kaku-scene-2 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
+                    <img src={coffeeHighlands} alt="Ethiopian highland coffee landscape" className="kaku-hero-scene kaku-scene-3 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
+                    <img src={simienLandscape} alt="Simien Mountains landscape" className="kaku-hero-scene kaku-scene-4 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
+                  </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-[#062D43] via-[#062D43]/20 to-transparent lg:bg-gradient-to-r lg:from-[#062D43] lg:via-[#062D43]/20 lg:to-transparent" />
                   <div className="absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-8">
                     <div className="max-w-[260px] rounded-2xl border border-white/20 bg-[#062D43]/75 p-4 shadow-2xl backdrop-blur-md">
                       <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">A connected view</p>
                       <p className="mt-1 font-editorial text-xl leading-tight text-white">One country. Many perspectives.</p>
                       <p className="mt-2 text-xs leading-5 text-slate-200">Discover context, compare evidence and explore what is changing.</p>
+                      <p className="mt-2 text-[9px] uppercase tracking-wider text-slate-300">Ethiopia · Places & landscapes</p>
                     </div>
                   </div>
                 </div>
