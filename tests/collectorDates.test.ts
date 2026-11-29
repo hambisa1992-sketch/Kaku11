@@ -138,6 +138,19 @@ test('economic scenario engine requires enough history and returns ordered bound
 });
 
 
+test('economic scenario horizon is bounded to one through five years', () => {
+  const history = [
+    { year: 2018, value: 4 }, { year: 2019, value: 5 },
+    { year: 2020, value: 4.5 }, { year: 2021, value: 5.5 },
+    { year: 2022, value: 6 }, { year: 2023, value: 6.5 },
+    { year: 2024, value: 7 },
+  ];
+  assert.equal(buildEconomicScenarios(history, 0).length, 1);
+  assert.equal(buildEconomicScenarios(history, -3).length, 1);
+  assert.equal(buildEconomicScenarios(history, 3.9).length, 3);
+  assert.equal(buildEconomicScenarios(history, 9).length, 5);
+});
+
 test('NBE exchange-rate parser validates date, currency code and positive numeric rates', async () => {
   const parsed = parseNbeRates({ data: [
     { date: '2026-11-27', currency: { code: 'USD' }, weighted_average: '150.25', buying: '149.8', selling: '150.7' },
