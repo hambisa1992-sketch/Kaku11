@@ -417,6 +417,16 @@ export function KnowledgeGraphView({
                                 )}
                               </div>
                               <p className="text-slate-600">{conn.evidenceSummary}</p>
+                              <div className="flex flex-wrap items-center gap-3 pt-1">
+                                <VerificationLabel status={conn.verificationStatus} />
+                                {conn.sourceUrl ? (
+                                  <a href={conn.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-[#084868] underline underline-offset-2">
+                                    Relationship source <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                ) : (
+                                  <span className="text-[11px] text-amber-800">No direct source URL attached to this relationship</span>
+                                )}
+                              </div>
                             </div>
                           ))}
                         </div>
