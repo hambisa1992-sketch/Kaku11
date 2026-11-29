@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   commercialListings,
@@ -2282,30 +2282,40 @@ export async function ensurePhase3BDomainData(): Promise<void> {
   for (const prof of DOMAIN_PROFILES_DATA) {
     const linkedCanonical = slugToCanonicalEntity[prof.slug];
     const linkedEntityId = linkedCanonical ? (entityMap.get(linkedCanonical) ?? null) : null;
+    const profileValues = {
+      slug: prof.slug,
+      domain: prof.domain,
+      category: prof.category,
+      subcategory: prof.subcategory,
+      title: prof.title,
+      alternativeNames: prof.alternativeNames || [],
+      region: prof.region,
+      zoneOrCity: prof.zoneOrCity || null,
+      latitude: prof.latitude ?? null,
+      longitude: prof.longitude ?? null,
+      summary: prof.summary,
+      details: prof.details,
+      sourceName: prof.sourceName,
+      sourceUrl: prof.sourceUrl,
+      verificationStatus: prof.verificationStatus,
+      dataOrigin: 'seed_reference',
+      linkedEntityId,
+      lastVerifiedAt: prof.lastVerifiedAt,
+    };
+    const profileInsert = db.insert(domainProfiles).values(profileValues);
 
-    await db
-      .insert(domainProfiles)
-      .values({
-        slug: prof.slug,
-        domain: prof.domain,
-        category: prof.category,
-        subcategory: prof.subcategory,
-        title: prof.title,
-        alternativeNames: prof.alternativeNames || [],
-        region: prof.region,
-        zoneOrCity: prof.zoneOrCity || null,
-        latitude: prof.latitude ?? null,
-        longitude: prof.longitude ?? null,
-        summary: prof.summary,
-        details: prof.details,
-        sourceName: prof.sourceName,
-        sourceUrl: prof.sourceUrl,
-        verificationStatus: prof.verificationStatus,
-        dataOrigin: 'seed_reference',
-        linkedEntityId,
-        lastVerifiedAt: prof.lastVerifiedAt,
-      })
-      .onConflictDoNothing({ target: domainProfiles.slug });
+    if (prof.domain === 'tourism' && prof.details.photos?.length) {
+      // Merge only the reviewed photo field into existing JSON. Preserve every
+      // other detail (including locality and local-service enrichments).
+      await profileInsert.onConflictDoUpdate({
+        target: domainProfiles.slug,
+        set: {
+          details: sql`COALESCE(${domainProfiles.details}, '{}'::jsonb) || ${JSON.stringify({ photos: prof.details.photos })}::jsonb`,
+        },
+      });
+    } else {
+      await profileInsert.onConflictDoNothing({ target: domainProfiles.slug });
+    }
   }
 
   phase3bSeededOnce = true;
