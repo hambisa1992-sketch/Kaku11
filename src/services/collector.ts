@@ -754,8 +754,8 @@ async function syncPublicHtmlHeadlines(
       .values({
         slug: `${slugify(item.title) || 'ethiopia-brief'}-${hash.slice(0, 8)}`,
         title: item.title,
-        summary: classified.evidenceSummary || item.title,
-        content: `${classified.evidenceSummary}\n\nCollected public headline reference from ${source.publisher}. Full article remains at: ${item.link}`,
+        summary: item.title,
+        content: `Headline-only discovery reference from ${source.publisher}. KAKU collected the headline and link only; no article text or underlying claims were independently checked. Consult the original publisher: ${item.link}`,
         domain: classified.domain,
         recordType: recType,
         verificationStatus: verStatus,
@@ -936,11 +936,13 @@ export async function runSourceCollection(
           .values({
             slug: `${slugify(item.title) || 'ethiopia-update'}-${contentHash.slice(0, 8)}`,
             title: item.title,
-            summary: classified.evidenceSummary || item.excerpt || item.title,
-            content: `${classified.evidenceSummary || item.excerpt}\n\nPermitted source attribution: ${source.publisher}. Full article remains on original domain: ${item.link}`,
+            summary: hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title,
+            content: hasUsableExcerpt
+              ? `${classified.evidenceSummary || usableExcerpt}\n\nSource-reported excerpt from ${source.publisher}. Full article: ${item.link}`
+              : `Headline-only discovery reference. The publisher feed supplied no usable article excerpt, so KAKU has not established the underlying claims. Consult the original publisher before relying on this item: ${item.link}`,
             domain: classified.domain,
             recordType: rssRecType,
-            verificationStatus: 'PUBLISHED',
+            verificationStatus: recordVerificationStatus,
             reviewStatus: 'published',
             dataOrigin: 'live_collected',
             isSeedData: false,
