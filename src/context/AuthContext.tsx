@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { auth, googleAuthProvider } from '../lib/firebase';
 import { UserProfile } from '../types/kaku';
+import { apiFetch } from '../lib/api';
 
 interface AuthContextValue {
   firebaseUser: User | null;
@@ -29,7 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const token = await user.getIdToken();
-      const res = await fetch('/api/auth/me', {
+      const res = await apiFetch('/api/auth/me', {
         headers: {
           Authorization: `Bearer ${token}`,
         },
