@@ -7,7 +7,7 @@ const RETIRED_UNSOURCED_EXAMPLES = new Set([
   'Solar-Powered Cold Chain Warehousing for Horticultural Export',
 ]);
 
-function hasTraceableEvidence(evidence: unknown): evidence is string[] {
+export function hasTraceableEvidence(evidence: unknown): evidence is string[] {
   if (!Array.isArray(evidence) || evidence.length === 0) return false;
   return evidence.some((item) => {
     if (typeof item !== 'string') return false;
