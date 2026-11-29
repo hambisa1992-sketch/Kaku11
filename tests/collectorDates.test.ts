@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  assessPublicationDate,
   extractRssItems,
   normalizeFeedExcerpt,
   normalizeCrossrefDateParts,
@@ -12,6 +13,14 @@ test('missing or malformed publisher dates remain unknown rather than becoming c
   assert.equal(normalizePublicationDate(undefined), null);
   assert.equal(normalizePublicationDate('not-a-date'), null);
   assert.equal(normalizePublicationDate('2026-11-25T08:00:00Z'), '2026-11-25');
+});
+
+test('future and invalid publisher publication dates are flagged for review without deleting the date', () => {
+  const now = new Date('2026-11-29T12:00:00Z');
+  assert.deepEqual(assessPublicationDate('2026-11-28', now), { date: '2026-11-28', status: 'publisher_provided' });
+  assert.deepEqual(assessPublicationDate('2027-06-30', now), { date: '2027-06-30', status: 'future_date_review' });
+  assert.deepEqual(assessPublicationDate('not-a-date', now), { date: null, status: 'invalid_date_review' });
+  assert.deepEqual(assessPublicationDate(null, now), { date: null, status: 'missing' });
 });
 
 test('Crossref publication date uses publication metadata, not metadata deposit date', () => {
