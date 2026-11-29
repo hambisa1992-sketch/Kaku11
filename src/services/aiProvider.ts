@@ -9,7 +9,7 @@ export interface RetrievedEvidence {
   verificationStatus: string;
   evidenceClassification?: string;
   sourceName: string;
-  sourceUrl: string;
+  sourceUrl: string | null;
   publishedAt: string;
   region?: string | null;
 }
@@ -181,7 +181,7 @@ Classification: ${item.evidenceClassification || 'reported_information'}
 Publisher: ${sanitizeUntrustedText(item.sourceName, 120)}
 Published: ${item.publishedAt}
 Region: ${item.region || 'National'}
-URL: ${item.sourceUrl}
+URL: ${item.sourceUrl || 'Not provided; no source link is available'}
 Summary: ${sanitizeUntrustedText(item.summary, 700)}`
       )
       .join('\n\n');
@@ -289,7 +289,9 @@ Instructions:
       throw new AiServiceError(502, 'Empty response received from AI provider.');
     }
 
-    const citations: AiCitation[] = req.evidence.map((e) => ({
+    const citations: AiCitation[] = req.evidence
+      .filter((e): e is RetrievedEvidence & { sourceUrl: string } => Boolean(e.sourceUrl))
+      .map((e) => ({
       title: e.title,
       sourceName: e.sourceName,
       url: e.sourceUrl,
