@@ -61,6 +61,31 @@ export function stripHtmlToText(html: string): string {
   return sanitizeUntrustedText($.text(), 600);
 }
 
+/**
+ * Remove common publisher access prompts from feed descriptions. A paywall,
+ * cookie notice, or subscription prompt is not evidence about the article.
+ * Keep the headline/link as a discovery reference when the excerpt is unusable.
+ */
+export function normalizeFeedExcerpt(value: string): string {
+  const excerpt = sanitizeUntrustedText(value, 600);
+  if (!excerpt) return '';
+  const boilerplate = [
+    /subscribe\s+(now|today|to|for)/i,
+    /subscription\s+(is required|only|required|offer)/i,
+    /sign\s+in\s+to\s+(read|continue|access)/i,
+    /register\s+to\s+(read|continue|access)/i,
+    /already\s+a\s+subscriber/i,
+    /continue\s+reading\s+with\s+a\s+subscription/i,
+    /enable\s+javascript\s+to\s+continue/i,
+    /accept\s+(all\s+)?cookies/i,
+    /your\s+privacy\s+is\s+important/i,
+    /advertisement\s*$/i,
+  ];
+  if (boilerplate.some((pattern) => pattern.test(excerpt))) return '';
+  if (/^(read more|click here|learn more|view article)\.?$/i.test(excerpt)) return '';
+  return excerpt;
+}
+
 export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
   const parsed = xmlParser.parse(xmlBody) as Record<string, unknown>;
   const items: ParsedFeedItem[] = [];
@@ -83,9 +108,9 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
       const link = String(item.link || '').trim();
       const rawPubDate = item.pubDate || item['dc:date'];
       const pubDate = rawPubDate ? String(rawPubDate).trim() : null;
-      const excerpt = stripHtmlToText(
+      const excerpt = normalizeFeedExcerpt(stripHtmlToText(
         String(item.description || item['content:encoded'] || item.summary || '')
-      );
+      ));
       if (title && link && isSafeHttpUrl(link)) {
         items.push({ title, link, pubDate, excerpt });
       }
@@ -117,7 +142,7 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
       }
       const rawPubDate = item.published;
       const pubDate = rawPubDate ? String(rawPubDate).trim() : null;
-      const excerpt = stripHtmlToText(String(item.summary || item.content || ''));
+      const excerpt = normalizeFeedExcerpt(stripHtmlToText(String(item.summary || item.content || '')));
       if (title && link && isSafeHttpUrl(link)) {
         items.push({ title, link, pubDate, excerpt });
       }
@@ -708,7 +733,8 @@ async function syncPublicHtmlHeadlines(
 
     const classified = await aiProvider.classifyCollectedItem(item.title, item.title, source.publisher);
     const recType = source.category === 'official_ethiopian' ? 'official_announcement' : 'news';
-    const verStatus = source.reliabilityTier === 'official' ? 'PUBLISHED' : 'PENDING';
+    // Headline-only HTML extraction is a discovery lead, not claim-level verification.
+    const verStatus = 'PENDING';
     // The HTML extractor captures headlines and links only; it does not establish publication date.
     const pubDate = null;
     const classification = deriveEvidenceClassification({
@@ -728,8 +754,8 @@ async function syncPublicHtmlHeadlines(
       .values({
         slug: `${slugify(item.title) || 'ethiopia-brief'}-${hash.slice(0, 8)}`,
         title: item.title,
-        summary: classified.evidenceSummary || item.title,
-        content: `${classified.evidenceSummary}\n\nCollected public headline reference from ${source.publisher}. Full article remains at: ${item.link}`,
+        summary: item.title,
+        content: `Headline-only discovery reference from ${source.publisher}. KAKU collected the headline and link only; no article text or underlying claims were independently checked. Consult the original publisher: ${item.link}`,
         domain: classified.domain,
         recordType: recType,
         verificationStatus: verStatus,
@@ -877,9 +903,12 @@ export async function runSourceCollection(
           continue;
         }
 
+        const usableExcerpt = normalizeFeedExcerpt(item.excerpt);
+        const hasUsableExcerpt = usableExcerpt.length > 0;
+        const recordVerificationStatus = hasUsableExcerpt ? 'PUBLISHED' : 'PENDING';
         const classified = await aiProvider.classifyCollectedItem(
           item.title,
-          item.excerpt,
+          usableExcerpt,
           source.publisher
         );
         if (!classified.isEthiopiaRelevant && !isEthiopianPublisher) continue;
@@ -893,13 +922,13 @@ export async function runSourceCollection(
         const rssClassification = deriveEvidenceClassification({
           recordType: rssRecType,
           sourceCategory: source.category,
-          verificationStatus: 'PUBLISHED',
+          verificationStatus: recordVerificationStatus,
         });
         const rssImplStatus = deriveImplementationStatus({
           recordType: rssRecType,
-          verificationStatus: 'PUBLISHED',
+          verificationStatus: recordVerificationStatus,
           title: item.title,
-          summary: classified.evidenceSummary || item.excerpt || item.title,
+          summary: hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title,
         });
 
         const [createdRec] = await db
@@ -907,11 +936,13 @@ export async function runSourceCollection(
           .values({
             slug: `${slugify(item.title) || 'ethiopia-update'}-${contentHash.slice(0, 8)}`,
             title: item.title,
-            summary: classified.evidenceSummary || item.excerpt || item.title,
-            content: `${classified.evidenceSummary || item.excerpt}\n\nPermitted source attribution: ${source.publisher}. Full article remains on original domain: ${item.link}`,
+            summary: hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title,
+            content: hasUsableExcerpt
+              ? `${classified.evidenceSummary || usableExcerpt}\n\nSource-reported excerpt from ${source.publisher}. Full article: ${item.link}`
+              : `Headline-only discovery reference. The publisher feed supplied no usable article excerpt, so KAKU has not established the underlying claims. Consult the original publisher before relying on this item: ${item.link}`,
             domain: classified.domain,
             recordType: rssRecType,
-            verificationStatus: 'PUBLISHED',
+            verificationStatus: recordVerificationStatus,
             reviewStatus: 'published',
             dataOrigin: 'live_collected',
             isSeedData: false,
@@ -934,6 +965,8 @@ export async function runSourceCollection(
               collectedByJobId: job.id,
               sourceCategory: source.category,
               publicationDateStatus: parsedDate ? 'publisher_provided' : 'missing',
+              excerptStatus: hasUsableExcerpt ? 'usable_publisher_excerpt' : 'headline_only_no_usable_excerpt',
+              claimVerification: 'not_independently_verified',
             },
           })
           .onConflictDoNothing({ target: knowledgeRecords.slug })

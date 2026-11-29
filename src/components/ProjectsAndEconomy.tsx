@@ -16,7 +16,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
           </h2>
         </div>
         <p className="text-xs text-slate-500">
-          Every indicator displays its explicit reporting period, publisher, and update date.
+          Each figure shows its reporting period and source. “Last checked” is KAKU’s retrieval/review date, not the publisher’s release date.
         </p>
       </div>
 
@@ -36,7 +36,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
               <div className="flex items-center justify-between gap-2 text-xs">
                 <VerificationLabel status={ind.verificationStatus} />
                 <span className="font-mono tabular-nums text-slate-400">
-                  Updated {ind.updatedDate}
+                  Last checked {ind.updatedDate}
                 </span>
               </div>
               <h3 className="text-sm font-semibold text-slate-700">{ind.label}</h3>
@@ -52,7 +52,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
                       : 'text-amber-800'
                   }
                 >
-                  {ind.dataOrigin === 'live_api' ? 'Live Official API' : 'Reference Baseline'}
+                  {ind.dataOrigin === 'live_api' ? 'Live API retrieval' : 'Seed / curated reference'}
                 </span>
               </p>
               {ind.notes && <p className="text-xs text-slate-600 leading-relaxed">{ind.notes}</p>}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   extractRssItems,
+  normalizeFeedExcerpt,
   normalizeCrossrefDateParts,
   normalizePublicationDate,
 } from '../src/services/collector.ts';
@@ -35,4 +36,22 @@ test('RSS and Atom entries without publication dates keep pubDate null', () => {
 
   const atomUpdatedOnly = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Updated only</title><link href="https://example.org/updated"/><updated>2026-11-29T10:00:00Z</updated></entry></feed>';
   assert.equal(extractRssItems(atomUpdatedOnly)[0]?.pubDate, null);
+});
+
+test('publisher access prompts are not retained as article evidence', () => {
+  assert.equal(normalizeFeedExcerpt('Subscribe now to continue reading this article.'), '');
+  assert.equal(normalizeFeedExcerpt('Sign in to read the full report.'), '');
+  assert.equal(normalizeFeedExcerpt('Accept all cookies to continue.'), '');
+  assert.equal(normalizeFeedExcerpt('Ethiopia exports increased during the reporting period.'), 'Ethiopia exports increased during the reporting period.');
+});
+
+test('RSS headline remains discoverable when its description is only a paywall prompt', () => {
+  const rss = `<rss version="2.0"><channel><item>
+    <title>Ethiopia trade update</title>
+    <link>https://example.org/trade-update</link>
+    <description>Subscribe now to continue reading this article.</description>
+  </item></channel></rss>`;
+  const item = extractRssItems(rss)[0];
+  assert.equal(item?.title, 'Ethiopia trade update');
+  assert.equal(item?.excerpt, '');
 });
