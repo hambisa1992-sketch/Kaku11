@@ -77,7 +77,7 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
       const titleDecoded = cheerio.load(`<span>${String(titleRaw || '')}</span>`).text();
       const title = sanitizeUntrustedText(titleDecoded, 280);
       const link = String(item.link || '').trim();
-      const rawPubDate = item.pubDate || item['dc:date'] || item.updated;
+      const rawPubDate = item.pubDate || item['dc:date'];
       const pubDate = rawPubDate ? String(rawPubDate).trim() : null;
       const excerpt = stripHtmlToText(
         String(item.description || item['content:encoded'] || item.summary || '')
@@ -111,7 +111,7 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
       } else if (item.link && typeof item.link === 'object') {
         link = (item.link as Record<string, string>)['@_href'] || '';
       }
-      const rawPubDate = item.published || item.updated;
+      const rawPubDate = item.published;
       const pubDate = rawPubDate ? String(rawPubDate).trim() : null;
       const excerpt = stripHtmlToText(String(item.summary || item.content || ''));
       if (title && link && isSafeHttpUrl(link)) {
