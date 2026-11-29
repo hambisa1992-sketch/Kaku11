@@ -122,7 +122,7 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
         ? (item['media:thumbnail'] as Record<string, unknown>)['@_url']
         : null;
       const candidateImage = String(enclosure || mediaContent || mediaThumbnail || '');
-      const imageUrl = candidateImage && isSafeHttpUrl(candidateImage) ? candidateImage : null;
+      const imageUrl = candidateImage.startsWith('https://') && isSafeHttpUrl(candidateImage) ? candidateImage : null;
       if (title && link && isSafeHttpUrl(link)) {
         items.push({ title, link, pubDate, excerpt, imageUrl });
       }
@@ -161,7 +161,7 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
         return value?.['@_rel'] === 'enclosure' && /^image\//i.test(value?.['@_type'] || '');
       }) as Record<string, string> | undefined;
       const candidateImage = imageLink?.['@_href'] || '';
-      const imageUrl = candidateImage && isSafeHttpUrl(candidateImage) ? candidateImage : null;
+      const imageUrl = candidateImage.startsWith('https://') && isSafeHttpUrl(candidateImage) ? candidateImage : null;
       if (title && link && isSafeHttpUrl(link)) {
         items.push({ title, link, pubDate, excerpt, imageUrl });
       }
@@ -959,7 +959,7 @@ export async function runSourceCollection(
         const recordSummary = research?.summary || (hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title);
         const researchSourceList = research?.citations || [];
         const researchSourceText = researchSourceList.length
-          ? researchSourceList.map((citation, index) => `[${index + 1}] ${citation.title} — ${citation.publisher}: ${citation.url}`).join('\\n')
+          ? researchSourceList.map((citation, index) => `[${index + 1}] ${citation.title} — ${citation.publisher}: ${citation.url}`).join('\n')
           : 'No independent web-grounding citations were returned. This item remains a discovery lead and requires further source research.';
         if (!classified.isEthiopiaRelevant && !isEthiopianPublisher) continue;
 
