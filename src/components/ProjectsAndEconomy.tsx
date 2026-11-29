@@ -432,6 +432,13 @@ export function EthiopiaPrimaryEconomicDataPanel() {
     return () => { active = false; };
   }, []);
 
+  const fxHistory = data?.nbe.usdHistory ?? [];
+  const fxFirst = fxHistory[0];
+  const fxLatest = fxHistory[fxHistory.length - 1];
+  const fxChangePct = fxFirst && fxLatest && fxFirst.etbPerUsd !== 0
+    ? ((fxLatest.etbPerUsd / fxFirst.etbPerUsd) - 1) * 100
+    : null;
+
   return (
     <section className="space-y-5">
       <div className="border-b border-slate-200 pb-3">
@@ -464,6 +471,11 @@ export function EthiopiaPrimaryEconomicDataPanel() {
                   </table>
                 </div>
                 {data.nbe.usdHistory.length > 1 && <div className="flex flex-wrap gap-1.5">{data.nbe.usdHistory.map((point) => <span key={point.date} className="rounded bg-slate-50 px-2 py-1 text-[10px] font-mono text-slate-600">{point.date}: {point.etbPerUsd.toFixed(3)}</span>)}</div>}
+                {fxFirst && fxLatest && fxChangePct !== null && <div className="rounded-lg border border-slate-200 p-3">
+                  <p className="text-[11px] uppercase tracking-wide text-slate-500">Observed change across retrieved dates · {fxFirst.date} to {fxLatest.date}</p>
+                  <p className="mt-1 text-lg font-semibold font-mono text-slate-800">{fxChangePct > 0 ? '+' : ''}{fxChangePct.toFixed(2)}%</p>
+                  <p className="text-[11px] text-slate-500">Change in the NBE ETB-per-USD reference rate over this sample, not an estimate of the parallel-market premium or a causal measure of inflation.</p>
+                </div>}
               </>
             ) : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{data.nbe.note}</p>}
             <p className="text-xs leading-relaxed text-slate-500">{data.nbe.methodologyNote}</p>
