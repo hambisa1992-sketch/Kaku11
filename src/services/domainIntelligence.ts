@@ -1662,6 +1662,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     longitude: 38.6121,
     summary: 'A rural archaeological landscape south of Addis Ababa, recognized by UNESCO for its carved stone monuments. UNESCO describes 36 monuments at the site, including 32 carved stelae bearing symbols whose meaning and chronology are not fully established.',
     details: {
+      locality: "Tiya",
+      settlementType: 'rural',
       photos: [
         { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tiya%20stelae.jpg?width=1200', caption: 'Carved stelae at Tiya', alt: 'Carved stone stelae at the Tiya archaeological site', photographer: 'Philip Kromer (mrflip)', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Tiya_stelae.jpg', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', verifiedAt: '2026-11-30' },
         { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tiya%20stele.jpg?width=1200', caption: 'Individual carved stele at Tiya · second view', alt: 'A single carved stele at Tiya', photographer: 'Philip Kromer (mrflip)', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Tiya_stele.jpg', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', verifiedAt: '2026-11-30' },
@@ -1690,6 +1692,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     longitude: 38.60833,
     summary: 'A serial archaeological and palaeontological property in the Upper Awash Valley, inscribed on the UNESCO World Heritage List in 2024. The sites preserve evidence of human occupation from around two million years ago and a long sequence of stone-tool cultures.',
     details: {
+      locality: "Melka Kunture",
+      settlementType: 'rural',
       photos: [
         { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Melka%20Kunture%20Prehistoric%20Site%20%2829125411875%29.jpg?width=1200', caption: 'Melka Kunture prehistoric site', alt: 'Excavated prehistoric archaeological site at Melka Kunture', photographer: 'Richard Mortel', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Melka_Kunture_Prehistoric_Site_(29125411875).jpg', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0/', verifiedAt: '2026-11-30' },
         { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Excavation%20site%20at%20Melka%20Kunture%20Prehistoric%20Site%2C%20roughly%20800%2C000%20years%20before%20the%20present%20%281%29%20%2829125984985%29.jpg?width=1200', caption: 'Excavation area at Melka Kunture · second view', alt: 'Archaeological excavation at Melka Kunture', photographer: 'Richard Mortel', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Excavation_site_at_Melka_Kunture_Prehistoric_Site,_roughly_800,000_years_before_the_present_(1)_(29125984985).jpg', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0/', verifiedAt: '2026-11-30' },
@@ -1718,6 +1722,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     longitude: 38.80371,
     summary: 'A historic Ethiopian Orthodox monastic centre set beside the Jemma River gorge. The surrounding landscape includes the Portuguese Bridge and seasonal waterfall views; the official tourism guide describes the monastery as a pilgrimage destination and a place for hiking and birdwatching.',
     details: {
+      locality: "Debre Libanos",
+      settlementType: 'rural',
       photos: [
         { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Debre%20Libanos%20Monastery%20%2816267556266%29.jpg?width=1200', caption: 'Debre Libanos Monastery', alt: 'Debre Libanos Monastery in the Jemma Gorge landscape', photographer: 'Laika ac', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Debre_Libanos_Monastery_(16267556266).jpg', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', verifiedAt: '2026-11-30' },
       ],
@@ -1747,6 +1753,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     longitude: 40.70431,
     summary: 'A rural sacred landscape in southeastern Oromia centred on the shrine of Sheikh Nur Hussein. The heritage portal describes a centuries-old centre of Islamic devotion and scholarship, with white-domed shrines, historic water features and biannual pilgrimage gatherings. The site is on Ethiopia’s UNESCO Tentative List, not the inscribed World Heritage List.',
     details: {
+      locality: "Dirre Sheikh Hussein",
+      settlementType: 'rural',
       photos: [
         { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dirre%20Sheikh%20Hussein.jpg?width=1200', caption: 'Dirre Sheikh Hussein sacred site', alt: 'Historic shrine complex at Dirre Sheikh Hussein', photographer: 'Nadphotos', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Dirre_Sheikh_Hussein.jpg', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/', verifiedAt: '2026-11-30' },
       ],
@@ -1776,6 +1784,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     longitude: 35.795222,
     summary: 'A large UNESCO-recognized biosphere reserve in Ethiopia’s southwestern highlands, known for wild Coffea arabica, montane rainforest, biodiversity and forest-based livelihoods. Bonga is the main visitor gateway, with locally based guides and community knowledge central to responsible visits.',
     details: {
+      locality: "Bonga and Kafa forest settlements",
+      settlementType: 'mixed',
       photos: [
         { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Village%20Life%2C%20Kafa%2C%20Ethiopia%20%2811267503786%29.jpg?width=1200', caption: 'Village life in Kafa, Ethiopia', alt: 'Village life in the Kafa area of southwestern Ethiopia', photographer: 'Rod Waddington', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Village_Life,_Kafa,_Ethiopia_(11267503786).jpg', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', verifiedAt: '2026-11-30' },
       ],
@@ -1806,6 +1816,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     longitude: 38.20415,
     summary: 'A dramatic section of the Blue Nile valley where the river cuts through the Ethiopian Plateau. The gorge is a major geological landscape and a scenic stop on the Addis Ababa–Debre Markos road corridor. Viewpoints and road access should be assessed locally before stopping.',
     details: {
+      locality: "Blue Nile Gorge viewpoint area",
+      settlementType: 'rural',
       photos: [
         { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Blue%20Nile%20Gorge%20-%20North%20of%20Addis%20Ababa%20-%20Ethiopia%20%288678191724%29.jpg?width=1200', caption: 'Blue Nile Gorge north of Addis Ababa', alt: 'View across the Blue Nile Gorge in Ethiopia', photographer: 'Adam Jones', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Blue_Nile_Gorge_-_North_of_Addis_Ababa_-_Ethiopia_(8678191724).jpg', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', verifiedAt: '2026-11-30' },
       ],
