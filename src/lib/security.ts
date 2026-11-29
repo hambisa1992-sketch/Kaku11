@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import net from 'node:net';
 
-const blockedAddresses = new net.BlockList();
+const blockedIPv4Addresses = new net.BlockList();
+const blockedIPv6Addresses = new net.BlockList();
 const blockedIPv4Subnets: Array<[string, number]> = [
   ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
   ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24],
@@ -14,17 +15,17 @@ const blockedIPv6Subnets: Array<[string, number]> = [
   ['100::', 64], ['2001:db8::', 32], ['2002::', 16], ['fc00::', 7],
   ['fe80::', 10], ['ff00::', 8],
 ];
-for (const [address, prefix] of blockedIPv4Subnets) blockedAddresses.addSubnet(address, prefix, 'ipv4');
-for (const [address, prefix] of blockedIPv6Subnets) blockedAddresses.addSubnet(address, prefix, 'ipv6');
+for (const [address, prefix] of blockedIPv4Subnets) blockedIPv4Addresses.addSubnet(address, prefix, 'ipv4');
+for (const [address, prefix] of blockedIPv6Subnets) blockedIPv6Addresses.addSubnet(address, prefix, 'ipv6');
 
 function isBlockedIpAddress(address: string): boolean {
   const normalized = (address.startsWith('[') && address.endsWith(']') ? address.slice(1, -1) : address).split('%')[0].toLowerCase();
   const family = net.isIP(normalized);
-  if (family === 4) return blockedAddresses.check(normalized, 'ipv4');
+  if (family === 4) return blockedIPv4Addresses.check(normalized, 'ipv4');
   if (family !== 6) return false;
   const mapped = normalized.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i);
   if (mapped) return isBlockedIpAddress(mapped[1]);
-  return blockedAddresses.check(normalized, 'ipv6');
+  return blockedIPv6Addresses.check(normalized, 'ipv6');
 }
 
 export function isPublicIpAddress(address: string): boolean {
