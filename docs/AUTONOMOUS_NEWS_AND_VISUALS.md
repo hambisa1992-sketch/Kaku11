@@ -38,7 +38,8 @@ The Prime Minister's Office and Government Communication Service are official so
 - Public HTML article pages are checked for Open Graph or Twitter image metadata. Only HTTPS images are retained.
 - Each displayed story image carries the original publisher attribution and a link to the source story.
 - Missing publisher images are shown as missing; KAKU must not substitute AI-generated or unrelated imagery and imply it depicts the story.
-- The homepage's existing local Ethiopian scenes are used in an accessible crossfade animation; reduced-motion preferences disable the animation.
+- The homepage crossfade uses attributed documentary photographs: Addis Ababa skyline (Simfan34, CC BY-SA 3.0), GERD (PMO Ethiopia, public domain in Ethiopia), Lalibela (Francesco Bandarin / UNESCO, CC BY-SA 3.0 IGO), and Simien Mountains (Barrowbob, CC BY-SA 4.0). Credits link to the original Commons file pages. Reduced-motion preferences disable the animation.
+- The homepage's coffee topic card uses a separately attributed Wikimedia Commons photograph (Ninaras, CC BY-SA 4.0).
 - The broader topic-image catalogue still needs a licensed image-source pipeline with image-level attribution, rights/license metadata, geographic/topic relevance review and fallback handling before every topic can claim a real photograph.
 
 ## Operational controls and limitations
