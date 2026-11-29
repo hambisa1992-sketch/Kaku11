@@ -15,11 +15,20 @@ export interface NbeFxDay {
   date: string;
   rates: NbeRate[];
 }
+export interface EssCpiMetrics {
+  headlineInflationYoy: number | null;
+  inflationMom: number | null;
+  foodInflationYoy: number | null;
+  nonFoodInflationYoy: number | null;
+  twelveMonthAverageInflation: number | null;
+}
 export interface EssRelease {
   title: string;
   url: string;
   reportingPeriod: string | null;
   publicationDate: string | null;
+  metrics: EssCpiMetrics | null;
+  extractionNote: string;
 }
 export interface EthiopiaPrimaryEconomicData {
   generatedAt: string;
@@ -37,6 +46,17 @@ export interface EthiopiaPrimaryEconomicData {
     sourceUrl: string;
     status: 'release_index_available' | 'unavailable';
     releases: EssRelease[];
+    monthlyObservations: Array<{
+      reportingPeriod: string;
+      publicationDate: string | null;
+      headlineInflationYoy: number | null;
+      inflationMom: number | null;
+      foodInflationYoy: number | null;
+      nonFoodInflationYoy: number | null;
+      twelveMonthAverageInflation: number | null;
+      sourceUrl: string;
+      extractionNote: string;
+    }>;
     note: string;
   };
   otherOfficialSources: Array<{ name: string; url: string; coverage: string; integrationStatus: string }>;
