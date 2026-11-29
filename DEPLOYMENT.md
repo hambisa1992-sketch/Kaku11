@@ -1,35 +1,69 @@
 # KAKU deployment guide
 
-## Free public frontend preview (Cloudflare Pages)
+## Cloudflare Pages frontend
 
-This repository uses Vite. Create a Cloudflare Pages project and connect the GitHub repository `hambisa1992-sketch/Kaku11`.
+Connect `hambisa1992-sketch/Kaku11` to Cloudflare Pages.
 
-Build settings:
 - Framework preset: Vite
 - Production branch: `main`
 - Build command: `npm run build`
 - Build output directory: `dist`
 - Root directory: `/`
 
-No Google Cloud billing or Artifact Registry is needed for this static frontend build.
+Set the Cloudflare Pages build variable `VITE_API_BASE_URL` to the deployed Render API origin (for example, `https://kaku-api.onrender.com`, without a trailing slash). Do not guess the final hostname; copy the URL shown by Render.
 
-### Backend/API configuration
+## Render web service
 
-The frontend now supports the optional build-time variable `VITE_API_BASE_URL`.
+Create a Node web service from this repository.
 
-- Leave it empty only when the API is served from the same origin as the website.
-- If the Express API is hosted separately, set it to the backend origin, with no trailing slash. Example format: `https://your-api-host.example`.
-- The backend must allow browser requests from the Cloudflare Pages domain (CORS), and all required API routes must be deployed.
-- Do not put database passwords, cron secrets, Firebase Admin private keys, or Gemini server API keys in any `VITE_*` variable. Vite exposes these values to every website visitor.
+- Name: `kaku-api`
+- Branch: `main` (or the approved deployment branch after merge)
+- Build command: `npm install && npm run build`
+- Start command: `npm start`
+- Health check path: `/api/health`
 
-### Authentication
+The package start lifecycle runs `drizzle-kit push` before starting the Express server. This synchronizes the declared Drizzle schema to the configured PostgreSQL database. Use a dedicated KAKU database, take backups before future schema changes, and do not point this service at any unrelated application database.
 
-Firebase Authentication's authorized domains must include the final Cloudflare Pages hostname before Google sign-in can work there. Keep Firebase Admin credentials only in the backend's secret configuration.
+### Render environment variables
 
-### Important limitations
+Set these in Render's Environment page; never commit secrets or put them in Cloudflare's `VITE_*` variables.
 
-A Pages deployment publishes the React/Vite frontend only. It does not run `server.ts`, PostgreSQL, scheduled collection, or Gemini server operations. Until a backend and database are hosted and configured, live API-backed features may show unavailable/empty states. Do not represent seeded/demo data as current verified news.
+| Variable | Value |
+| --- | --- |
+| `CORS_ORIGINS` | `https://kaku-ethiopia.pages.dev` |
+| `GEMINI_API_KEY` | Your Gemini API key |
+| `SQL_HOST` | PostgreSQL host from your provider |
+| `SQL_PORT` | Provider's PostgreSQL port (usually `5432`) |
+| `SQL_DB_NAME` | Database name |
+| `SQL_USER` | Database user with schema creation/alter permissions |
+| `SQL_PASSWORD` | Database password |
+| `SQL_SSL` | `true` for hosted PostgreSQL with TLS |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Complete Firebase Admin service-account JSON |
+| `KAKU_CRON_SECRET` | Long random secret shared with GitHub Actions |
+| `KAKU_ADMIN_EMAIL` | Optional initial administrator email |
 
-## Backend hosting is a separate decision
+The app also accepts `SQL_ADMIN_USER` and `SQL_ADMIN_PASSWORD` for schema synchronization if your provider supplies a separate database administrator. If omitted, `SQL_USER` and `SQL_PASSWORD` are used.
 
-The Express backend currently depends on PostgreSQL, Firebase Admin, and a server-side Gemini API key. Select a backend/database provider only after checking its current free-tier limits, availability in the required region, and whether it supports persistent PostgreSQL and scheduled jobs. Do not create paid resources without explicit approval.
+For Firebase Admin, create a service-account key in the Firebase project that matches `firebase-applet-config.json`. Paste the entire JSON into the Render secret field. Never send the private key in chat or commit it to GitHub.
+
+## Hourly collection
+
+The repository includes `.github/workflows/hourly-collection.yml`, scheduled at minute 17 of every hour. Add these GitHub repository Actions secrets:
+
+- `KAKU_CRON_URL`: the exact Render service URL, without a trailing slash.
+- `KAKU_CRON_SECRET`: the same value configured in Render.
+
+The workflow triggers `POST /api/cron/collect`. A free Render instance may sleep when idle, so the first request after inactivity can be delayed while it wakes. GitHub Actions scheduling is separate from the web process scheduler and does not guarantee minute-exact execution.
+
+## Connect the frontend
+
+After Render deploys successfully, copy its actual service URL into Cloudflare Pages as `VITE_API_BASE_URL`, then redeploy the Pages site. Keep Firebase Authentication's authorized domains configured to include `kaku-ethiopia.pages.dev`.
+
+## Security and data integrity
+
+- Use a new, dedicated PostgreSQL database for KAKU; do not reuse the OL-BRIGHT database or any other production database.
+- Hosted PostgreSQL connections use TLS by default. Set `SQL_SSL=false` only for local development.
+- Never expose database credentials, Firebase Admin keys, Gemini keys, or cron secrets in frontend variables.
+- The static Pages deployment alone does not run the API, PostgreSQL, Gemini operations, or collection scheduler.
+- Seeded baseline records are not proof of current events. Display source, publication time, collection time, and verification status for current intelligence.
+- Select a persistent PostgreSQL provider only after checking its current free-tier limits, retention, backup, and inactivity policies. Do not create paid resources without explicit approval.
