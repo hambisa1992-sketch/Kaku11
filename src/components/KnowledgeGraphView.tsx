@@ -17,6 +17,13 @@ import {
 } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
 
+interface OpportunityLead {
+  id: number; sector: string; region: string; title: string; summary: string;
+  evidence: string[]; assumptions: string[]; risks: string[];
+  confidenceScore: null; evidenceStatus: string;
+  recommendedVerificationSteps: string[]; lastUpdated: string;
+}
+
 const ENTITY_TYPES = [
   { id: 'all', label: 'All Types' },
   { id: 'location', label: 'Regions & Cities' },
@@ -45,6 +52,8 @@ export function KnowledgeGraphView({
   const [clusters, setClusters] = useState<CorroborationClusterItem[]>([]);
   const [listings, setListings] = useState<CommercialListingItem[]>([]);
   const [commercialNotice, setCommercialNotice] = useState('');
+  const [opportunityLeads, setOpportunityLeads] = useState<OpportunityLead[]>([]);
+  const [opportunityError, setOpportunityError] = useState('');
 
   const [entityType, setEntityType] = useState('all');
   const [search, setSearch] = useState('');
@@ -95,6 +104,18 @@ export function KnowledgeGraphView({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/opportunity-radar')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Opportunity assessments are temporarily unavailable.');
+        return response.json() as Promise<{ leads?: OpportunityLead[] }>;
+      })
+      .then((data) => { if (active) setOpportunityLeads(data.leads || []); })
+      .catch((error) => { if (active) setOpportunityError(error instanceof Error ? error.message : 'Opportunity assessments unavailable.'); });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -486,6 +507,61 @@ export function KnowledgeGraphView({
 
       {subTab === 'opportunities' && (
         <div className="space-y-6">
+          <section className="space-y-4">
+            <div className="border-b border-slate-200 pb-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#BB9445]">Evidence-led opportunity intelligence</p>
+              <h2 className="mt-1 text-xl font-semibold text-slate-900 font-editorial">Ethiopia Opportunity Radar</h2>
+              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">Research leads are hypotheses to investigate, not investment recommendations. KAKU requires traceable source links and separates evidence, assumptions, risks and verification steps. No profitability or confidence score is implied.</p>
+            </div>
+            {opportunityError && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{opportunityError}</p>}
+            {opportunityLeads.length === 0 && !opportunityError && (
+              <div className="rounded-xl border border-slate-200 bg-[#FBFCFD] p-5 space-y-3">
+                <h3 className="font-semibold text-slate-900">No source-linked opportunity assessments are currently published</h3>
+                <p className="text-sm leading-relaxed text-slate-600">KAKU is withholding illustrative leads that lack traceable evidence. Ask the research assistant to assess a sector and region; any resulting opportunity remains a hypothesis until its market evidence, assumptions and risks are checked.</p>
+                <button type="button" onClick={() => onAskAssistant('Prepare an evidence-led Ethiopia business and investment opportunity assessment. Identify a specific sector and region only where supporting sources exist. Separate documented facts, evidence-based inferences, assumptions, risks, missing information and practical verification steps. Do not invent market size, prices, returns or confidence scores.')} className="inline-flex items-center gap-2 rounded-lg bg-[#084868] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#06364F]">
+                  Research an opportunity with KAKU AI <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+            {opportunityLeads.length > 0 && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {opportunityLeads.map((lead) => (
+                  <article key={lead.id} className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-semibold uppercase tracking-wide text-[#084868]">{lead.sector}</span>
+                      <span className="text-slate-500">Not independently verified · {lead.lastUpdated}</span>
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900 font-editorial">{lead.title}</h3>
+                      <p className="mt-1 text-xs text-slate-500">{lead.region}</p>
+                    </div>
+                    <p className="text-sm leading-relaxed text-slate-700">{lead.summary}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div className="rounded-lg bg-slate-50 p-3">
+                        <h4 className="font-semibold text-slate-800">Assumptions</h4>
+                        <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-600">{lead.assumptions.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 p-3">
+                        <h4 className="font-semibold text-slate-800">Risks</h4>
+                        <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-600">{lead.risks.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                      </div>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <h4 className="font-semibold text-slate-800">Evidence references</h4>
+                      {lead.evidence.map((item, index) => {
+                        const match = item.match(/https:\/\/[^\s)]+/);
+                        return <p key={index} className="break-words text-slate-600">{match ? <><span>{item.replace(match[0], '').trim()} </span><a href={match[0]} target="_blank" rel="noopener noreferrer" className="font-medium text-[#084868] underline">Open source</a></> : item}</p>;
+                      })}
+                    </div>
+                    <div className="border-t border-slate-100 pt-3 text-xs">
+                      <h4 className="font-semibold text-slate-800">Verification steps</h4>
+                      <ol className="mt-1 list-decimal space-y-1 pl-4 text-slate-600">{lead.recommendedVerificationSteps.map((item, index) => <li key={index}>{item}</li>)}</ol>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
           <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-xs sm:text-sm text-amber-950">
             <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0 text-amber-800" />
             <div>
