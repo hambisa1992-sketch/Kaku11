@@ -411,6 +411,17 @@ export const domainProfiles = pgTable('domain_profiles', {
     accommodationNote?: string;
     bestSeason?: string;
     travelAdvisory?: string;
+    woreda?: string;
+    locality?: string;
+    kebele?: string;
+    village?: string;
+    settlementType?: 'urban' | 'rural' | 'mixed';
+    localServices?: {
+      transport?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+      accommodation?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+      guides?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+      visitorSupport?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+    };
     languageFamily?: string;
     writingSystem?: string;
     regionalUse?: string;
