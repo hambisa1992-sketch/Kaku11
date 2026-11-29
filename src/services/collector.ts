@@ -938,7 +938,7 @@ export async function runSourceCollection(
 
         const usableExcerpt = normalizeFeedExcerpt(item.excerpt);
         const hasUsableExcerpt = usableExcerpt.length > 0;
-        const research = hasUsableExcerpt && researchedItems < 3
+        const research = researchedItems < 2
           ? await aiProvider.researchCollectedNews({
               title: item.title,
               excerpt: usableExcerpt,
@@ -949,7 +949,7 @@ export async function runSourceCollection(
               return null;
             })
           : null;
-        if (hasUsableExcerpt && researchedItems < 3) researchedItems += 1;
+        if (researchedItems < 2) researchedItems += 1;
         const recordVerificationStatus = 'PENDING';
         const classified = await aiProvider.classifyCollectedItem(
           item.title,
@@ -987,7 +987,7 @@ export async function runSourceCollection(
             slug: `${slugify(item.title) || 'ethiopia-update'}-${contentHash.slice(0, 8)}`,
             title: item.title,
             summary: recordSummary,
-            content: hasUsableExcerpt
+            content: hasUsableExcerpt || research
               ? `KAKU research summary (AI-assisted; editorial review pending):\n${recordSummary}\n\nOriginal source: ${source.publisher} — ${item.link}\n\nAdditional sources discovered during research:\n${researchSourceText}\n\nResearch timestamp: ${research?.researchedAt || 'Not completed'}; this is not a publisher publication date.`
               : `Headline-only discovery reference. The publisher feed supplied no usable article excerpt, so KAKU has not established the underlying claims. Consult the original publisher before relying on this item: ${item.link}`,
             domain: classified.domain,
