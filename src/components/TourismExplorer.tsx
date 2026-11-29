@@ -147,7 +147,7 @@ function hasCoordinates(place: Destination) {
     typeof place.longitude === 'number' && Number.isFinite(place.longitude);
 }
 
-export function TourismExplorer() {
+export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: string) => void }) {
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -238,6 +238,13 @@ export function TourismExplorer() {
   }, [destinations]);
   const [heroPhotoIndex, setHeroPhotoIndex] = useState(0);
   const heroPhoto = heroPhotos.length ? heroPhotos[heroPhotoIndex % heroPhotos.length] : null;
+  const regionsCovered = useMemo(() => new Set(destinations.map((place) => place.region).filter(Boolean)).size, [destinations]);
+  const photoReadyCount = useMemo(() => destinations.filter((place) => Boolean(place.details?.photos?.some((photo) => photo.url))).length, [destinations]);
+  const ruralCount = useMemo(() => destinations.filter((place) => place.settlementType === 'rural').length, [destinations]);
+
+  useEffect(() => {
+    setHeroPhotoIndex(0);
+  }, [heroPhotos]);
 
   useEffect(() => {
     if (heroPhotos.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -245,7 +252,7 @@ export function TourismExplorer() {
       setHeroPhotoIndex((current) => (current + 1) % heroPhotos.length);
     }, 7000);
     return () => window.clearInterval(interval);
-  }, [heroPhotos.length]);
+  }, [heroPhotos]);
 
   return (
     <div className="space-y-8">
@@ -279,7 +286,7 @@ export function TourismExplorer() {
               <p className="mt-1 text-xs leading-5 text-white/80">{heroPhoto?.caption || 'Explore places across Ethiopia'}</p>
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/20 pt-3">
                 <div><p className="text-2xl font-extrabold">{destinations.length}</p><p className="text-[10px] text-white/75">Destinations</p></div>
-                <div><p className="text-2xl font-extrabold">14</p><p className="text-[10px] text-white/75">Regions & cities</p></div>
+                <div><p className="text-2xl font-extrabold">{regionsCovered}</p><p className="text-[10px] text-white/75">Regions represented</p></div>
               </div>
             </div>
           </div>
@@ -287,6 +294,11 @@ export function TourismExplorer() {
       </section>
 
       <section className="space-y-4">
+        <div className="grid gap-3 rounded-2xl border border-[#dce8eb] bg-white p-4 shadow-sm sm:grid-cols-3">
+          <div><p className="text-2xl font-extrabold text-[#07384b]">{destinations.length}</p><p className="text-xs text-slate-500">Published destination profiles</p></div>
+          <div><p className="text-2xl font-extrabold text-[#07384b]">{photoReadyCount}</p><p className="text-xs text-slate-500">Profiles with at least one image</p></div>
+          <div><p className="text-2xl font-extrabold text-[#07384b]">{ruralCount}</p><p className="text-xs text-slate-500">Rural profiles currently listed</p></div>
+        </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_190px_190px_160px]">
           <label className="relative block">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -311,6 +323,16 @@ export function TourismExplorer() {
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
           <span>{filtered.length} of {destinations.length} stored profiles</span>
           <span>Historical records remain searchable; age alone does not remove a destination.</span>
+        </div>
+        <div className="rounded-2xl border border-[#c9dfe4] bg-[#edf6f7] p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#1685a0]">KAKU travel intelligence</p><h2 className="mt-1 text-lg font-bold text-[#07384b]">Make your next Ethiopian journey a better-informed one.</h2><p className="mt-1 text-xs leading-5 text-slate-600">Ask the KAKU assistant to plan a route, compare destinations or discover smaller places. Answers should identify sources and flag information that needs local confirmation.</p></div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => onAskAssistant('Act as KAKU Ethiopia travel intelligence assistant. Help me plan an Ethiopia trip. Ask for my dates, starting point, interests, budget range and travel constraints before proposing a source-backed itinerary. Clearly distinguish verified facts, estimates and unknowns.')} className="rounded-full bg-[#07384b] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0b536d]">Plan a trip <ArrowUpRight className="ml-1 inline h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => onAskAssistant('Compare Ethiopian destinations for a visitor. Compare access, seasonality, experiences, available evidence, known limitations and safety-advisory freshness. Do not invent road distances, hotel prices or current safety conditions.')} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Compare places</button>
+              <button type="button" onClick={() => onAskAssistant('Find lesser-known rural and community-based tourism places in Ethiopia. Organize by region and provide source links, location confidence, access information and clearly marked evidence gaps. Do not fabricate destinations or services.')} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Discover hidden places</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -386,6 +408,7 @@ export function TourismExplorer() {
                   )}
                   <h2 className="mt-2 font-editorial text-2xl font-semibold text-slate-900">{selected.title}</h2>
                   <p className="mt-2 text-sm leading-6 text-slate-600">{selected.summary}</p>
+                  <button type="button" onClick={() => onAskAssistant(`Give me a source-backed visitor briefing for ${selected.title}, ${selected.region}. Cover how to get there, road-access evidence, nearby attractions, seasonality, accommodation and local guide information if verified, practical questions a visitor should ask, and information gaps. Never invent distances, prices, businesses or current safety conditions.`)} className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#07384b] px-4 py-2.5 text-xs font-semibold text-white">Ask KAKU about this place <Sparkles className="h-3.5 w-3.5" /></button>
                 </div>
                 <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F6F9FA] p-4 text-xs">
                   <div><span className="block text-slate-500">Region</span><strong className="mt-1 block text-slate-900">{selected.region}</strong></div>
