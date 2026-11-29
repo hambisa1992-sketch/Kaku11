@@ -17,7 +17,6 @@ import { ResearchAssistant } from './components/ResearchAssistant';
 import { AboutAndCommercialView, SourceRegistryView } from './components/SourcesAndAbout';
 import { NationalIntelligenceView } from './components/NationalIntelligenceView';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import type { KnowledgeRecordItem } from './types/kaku';
 import {
   CommercialTierItem,
   EconomicIndicatorItem,
