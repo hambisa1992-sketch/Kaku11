@@ -11,6 +11,7 @@ import {
   nationalProjects,
 } from '../db/schema.ts';
 import { DOMAIN_DEFINITIONS } from './domainIntelligence.ts';
+import { isRegionMatch } from '../lib/regionMatching.ts';
 
 export type CoverageConfidence = 'high' | 'moderate' | 'partial' | 'sparse';
 
@@ -61,12 +62,8 @@ export async function getNationalCoverageIntelligence() {
   const now = new Date();
 
   const regionCoverage = regions.map((reg) => {
-    const shortName = reg.name.replace(/\s+Regional State|\s+City Administration|\s+Peoples’ Region|\s+People’s Regional State/gi, '').toLowerCase();
-    const matchesRegion = (val: string | null | undefined) => {
-      if (!val) return false;
-      const lower = val.toLowerCase();
-      return lower.includes(shortName) || lower.includes(reg.capital.toLowerCase().split('/')[0].trim());
-    };
+    const matchesRegion = (val: string | null | undefined) =>
+      isRegionMatch(val, reg.slug, reg.name);
 
     const regRecords = records.filter((r) => matchesRegion(r.region));
     const regProfiles = profiles.filter((p) => matchesRegion(p.region));
