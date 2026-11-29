@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { adminAuth } from '../lib/firebase-admin.ts';
 import { db } from '../db/index.ts';
 import { users } from '../db/schema.ts';
-import { isInitialAdminCandidate } from '../lib/adminBootstrap.ts';
+import { isInitialAdminCandidate, shouldPromoteExistingUserToAdmin } from '../lib/adminBootstrap.ts';
 
 export interface DbUser {
   id: number;
@@ -31,7 +31,20 @@ export async function getOrCreateDbUser(decoded: DecodedIdToken): Promise<DbUser
   try {
     const existing = await db.select().from(users).where(eq(users.uid, decoded.uid)).limit(1);
     if (existing.length > 0) {
-      return existing[0];
+      const existingUser = existing[0];
+      if (shouldPromoteExistingUserToAdmin(decoded, existingUser.role)) {
+        const [promotedUser] = await db
+          .update(users)
+          .set({
+            role: 'admin',
+            tier: 'KAKU_ENTERPRISE',
+            dailyQueryLimit: 1000,
+          })
+          .where(eq(users.id, existingUser.id))
+          .returning();
+        return promotedUser || existingUser;
+      }
+      return existingUser;
     }
 
     // Never grant administrator privileges because the database is empty.
