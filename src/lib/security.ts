@@ -27,6 +27,11 @@ function isBlockedIpAddress(address: string): boolean {
   return blockedAddresses.check(normalized, 'ipv6');
 }
 
+export function isPublicIpAddress(address: string): boolean {
+  const normalized = address.replace(/^\\[|\\]$/g, '').split('%')[0];
+  return net.isIP(normalized) !== 0 && !isBlockedIpAddress(normalized);
+}
+
 export function sha256(input: string): string {
   return crypto.createHash('sha256').update(input).digest('hex');
 }
