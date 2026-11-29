@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api';
-import { ArrowUpRight, Compass, MapPin, Route, Search } from 'lucide-react';
+import { ArrowUpRight, Compass, MapPin, Route, Search, X, Sparkles } from 'lucide-react';
 
 type LocalService = {
   name: string;
@@ -220,22 +220,23 @@ export function TourismExplorer() {
   }, [destinations, query, region, category, settlement]);
 
   const selected = filtered.find((place) => place.slug === selectedSlug) || filtered[0] || null;
+  const heroPhoto = destinations.find((place) => place.details?.photos?.[0]?.url)?.details?.photos?.[0];
 
   return (
     <div className="space-y-8">
-      <section className="overflow-hidden rounded-3xl bg-[#07364D] text-white">
-        <div className="grid gap-8 px-6 py-9 sm:px-10 sm:py-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#D9B96F]">KAKU · Places & journeys</p>
-            <h1 className="mt-4 max-w-3xl font-editorial text-4xl font-semibold leading-tight sm:text-5xl">Discover Ethiopia, from hidden places to world heritage.</h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-200 sm:text-base">
-              Explore destinations across Ethiopia’s regions, understand their history and landscape, and open map directions. Each profile keeps its source visible and separates documented facts from information still being collected.
-            </p>
+      <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#07364D] text-white shadow-sm">
+        <div className="absolute inset-0 -z-10">{heroPhoto?.url && <img src={heroPhoto.url} alt={heroPhoto.alt || "Ethiopian landscape"} className="h-full w-full object-cover opacity-35" />}<div className="absolute inset-0 bg-gradient-to-r from-[#062F43] via-[#062F43]/90 to-[#062F43]/35" /></div>
+        <div className="grid min-h-[370px] gap-8 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
+          <div className="max-w-3xl self-center">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#E6C982]"><Sparkles className="h-4 w-4" /> KAKU · Discover Ethiopia</p>
+            <h1 className="mt-5 font-editorial text-4xl font-semibold leading-[1.08] sm:text-5xl lg:text-6xl">A thousand journeys. One Ethiopia.</h1>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-100 sm:text-base">Find highland trails, ancient cities, crater lakes, living cultures and quiet places beyond the usual route. Explore the place, understand how to get there, then plan your journey.</p>
+            <button type="button" onClick={() => document.getElementById("tourism-search")?.focus()} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9B96F] px-5 py-3 text-sm font-semibold text-[#07364D] hover:bg-[#E8D39D]"><Search className="h-4 w-4" /> Find your next destination</button>
           </div>
-          <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-5">
-            <div className="flex items-center gap-2 text-[#E6C982]"><Compass className="h-5 w-5" /><span className="text-sm font-semibold">National discovery catalogue</span></div>
-            <p className="mt-3 text-3xl font-semibold tabular-nums">{destinations.length}</p>
-            <p className="mt-1 text-xs leading-5 text-slate-300">Destination profiles currently stored in KAKU. This is a developing catalogue, not a claim of complete national coverage.</p>
+          <div className="grid grid-cols-2 gap-3 self-end">
+            <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm"><Compass className="h-5 w-5 text-[#E6C982]" /><p className="mt-3 text-2xl font-semibold">{destinations.length}</p><p className="mt-1 text-xs text-slate-200">Destination profiles</p></div>
+            <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm"><MapPin className="h-5 w-5 text-[#E6C982]" /><p className="mt-3 text-2xl font-semibold">14</p><p className="mt-1 text-xs text-slate-200">Regions & chartered cities</p></div>
+            <div className="col-span-2 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm"><p className="text-xs font-semibold uppercase tracking-wider text-[#E6C982]">Explore by experience</p><p className="mt-2 text-sm text-slate-100">Nature & wildlife · History & heritage · Culture · Adventure · Lakes & rivers</p></div>
           </div>
         </div>
       </section>
@@ -244,7 +245,7 @@ export function TourismExplorer() {
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_190px_190px_160px]">
           <label className="relative block">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search waterfalls, caves, lakes, towns, heritage, activities…" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#2592B1]" aria-label="Search tourism destinations" />
+            <input id="tourism-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Where would you like to go? Search places, nature, culture…" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#2592B1]" aria-label="Search tourism destinations" />
           </label>
           <select value={region} onChange={(event) => setRegion(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm" aria-label="Filter by region">
             <option value="all">All regions & cities</option>
@@ -301,7 +302,7 @@ export function TourismExplorer() {
             {filtered.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">No stored destination matches these filters. Try another search or region.</div>}
           </div>
 
-          <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 xl:sticky xl:top-28">
+          <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-5"><button type="button" aria-label="Close destination details" onClick={() => setSelectedSlug("")} className="absolute inset-0 bg-[#061F2B]/70 backdrop-blur-sm" /><aside role="dialog" aria-modal="true" aria-label="Destination details" className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:max-w-3xl sm:rounded-3xl sm:p-7">
             {selected ? (
               <div className="space-y-5">
                 <div>
