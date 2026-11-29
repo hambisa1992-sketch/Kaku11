@@ -85,6 +85,7 @@ type Destination = {
   locality?: string | null;
   kebele?: string | null;
   village?: string | null;
+  settlementType?: 'urban' | 'rural' | 'mixed' | null;
   latitude?: number | null;
   longitude?: number | null;
   summary: string;
@@ -132,6 +133,8 @@ export function TourismExplorer() {
   const [query, setQuery] = useState('');
   const [region, setRegion] = useState('all');
   const [category, setCategory] = useState('all');
+  const [settlement, setSettlement] = useState('all');
+  const [origin, setOrigin] = useState('Addis Ababa');
   const [selectedSlug, setSelectedSlug] = useState('');
 
   useEffect(() => {
@@ -166,6 +169,7 @@ export function TourismExplorer() {
     return destinations.filter((place) => {
       const regionMatch = region === 'all' || place.region === region;
       const categoryMatch = category === 'all' || place.category === category;
+      const settlementMatch = settlement === 'all' || place.settlementType === settlement;
       const haystack = [
         place.title, place.summary, place.region, place.zoneOrCity || '',
         place.woreda || '', place.locality || '', place.kebele || '', place.village || '',
@@ -178,9 +182,9 @@ export function TourismExplorer() {
         ...(place.details?.thingsToDo || []),
         ...(place.details?.nearbyDestinations || []),
       ].join(' ').toLocaleLowerCase();
-      return regionMatch && categoryMatch && (!q || haystack.includes(q));
+      return regionMatch && categoryMatch && settlementMatch && (!q || haystack.includes(q));
     });
-  }, [destinations, query, region, category]);
+  }, [destinations, query, region, category, settlement]);
 
   const selected = filtered.find((place) => place.slug === selectedSlug) || filtered[0] || null;
 
@@ -204,7 +208,7 @@ export function TourismExplorer() {
       </section>
 
       <section className="space-y-4">
-        <div className="grid gap-3 lg:grid-cols-[1fr_220px_220px]">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_190px_190px_160px]">
           <label className="relative block">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search waterfalls, caves, lakes, towns, heritage, activities…" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#2592B1]" aria-label="Search tourism destinations" />
@@ -217,6 +221,12 @@ export function TourismExplorer() {
           <select value={category} onChange={(event) => setCategory(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm" aria-label="Filter by destination type">
             <option value="all">All destination types</option>
             {categories.filter((item) => item !== 'all').map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}
+          </select>
+          <select value={settlement} onChange={(event) => setSettlement(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm" aria-label="Filter urban or rural destinations">
+            <option value="all">Urban & rural</option>
+            <option value="urban">Cities & towns</option>
+            <option value="rural">Rural places</option>
+            <option value="mixed">Mixed / area-wide</option>
           </select>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
@@ -245,6 +255,7 @@ export function TourismExplorer() {
                 </div>
                 <h2 className="mt-2 font-editorial text-lg font-semibold text-slate-900">{place.title}</h2>
                 <p className="mt-1 text-xs text-slate-500">{[place.village, place.kebele, place.locality, place.woreda, place.zoneOrCity, place.region].filter(Boolean).join(' · ')}</p>
+                {place.settlementType && <span className="mt-2 inline-flex rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{place.settlementType === 'rural' ? 'Rural destination' : place.settlementType === 'urban' ? 'City / town destination' : 'Area-wide destination'}</span>}
                 <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{place.summary}</p>
                 <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Explore destination <ArrowUpRight className="h-3.5 w-3.5" /></span>
               </button>
@@ -269,9 +280,13 @@ export function TourismExplorer() {
                 </div>
 
                 {hasCoordinates(selected) && (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="space-y-2">
+                    <label className="block text-xs font-medium text-slate-600" htmlFor="tourism-route-origin">Route starting point</label>
+                    <input id="tourism-route-origin" value={origin} onChange={(event) => setOrigin(event.target.value)} placeholder="Enter city, airport or location" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#2592B1]" />
+                    <div className="flex flex-wrap gap-2">
                     <a href={`https://www.openstreetmap.org/?mlat=${selected.latitude}&mlon=${selected.longitude}#map=13/${selected.latitude}/${selected.longitude}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-[#084868] px-3 py-2.5 text-xs font-semibold text-white"><MapPin className="h-4 w-4" /> Open map <ArrowUpRight className="h-3 w-3" /></a>
-                    <a href={`https://www.google.com/maps/dir/Addis+Ababa/${selected.latitude},${selected.longitude}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-semibold text-[#084868]"><Route className="h-4 w-4" /> Directions from Addis <ArrowUpRight className="h-3 w-3" /></a>
+                    <a href={`https://www.google.com/maps/dir/${encodeURIComponent(origin.trim() || 'Addis Ababa')}/${selected.latitude},${selected.longitude}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-semibold text-[#084868]"><Route className="h-4 w-4" /> Directions <ArrowUpRight className="h-3 w-3" /></a>
+                    </div>
                   </div>
                 )}
 
