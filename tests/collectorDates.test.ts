@@ -125,4 +125,12 @@ test('economic scenario engine requires enough history and returns ordered bound
     assert.ok(row.downside < row.baseline);
     assert.ok(row.baseline < row.upside);
   }
+
+  const withReportingGap = buildEconomicScenarios([
+    { year: 2019, value: 3 }, { year: 2020, value: 4 },
+    { year: 2021, value: 5 }, { year: 2023, value: 6 },
+    { year: 2025, value: 7 }, { year: 2026, value: 8 },
+  ], 1);
+  assert.equal(withReportingGap[0].year, 2027);
+  assert.equal(withReportingGap[0].baseline, 9);
 });
