@@ -57,3 +57,16 @@
 @media (prefers-reduced-motion: reduce) {
   .kaku-reveal, .kaku-orbit, .kaku-tile { animation: none !important; }
 }
+
+/* Tourism Explorer: cinematic, restrained and mobile-friendly motion */
+.kaku-tourism-hero-image { animation: kaku-tourism-image-in 1.1s ease both; transform: scale(1.025); }
+.kaku-tourism-reveal { animation: kaku-tourism-rise .8s cubic-bezier(.2,.75,.25,1) both; }
+.kaku-tourism-reveal-delay { animation: kaku-tourism-rise .9s .15s cubic-bezier(.2,.75,.25,1) both; }
+.kaku-tourism-card { animation: kaku-tourism-rise .55s cubic-bezier(.2,.75,.25,1) both; }
+.kaku-tourism-card-image { will-change: transform; }
+@keyframes kaku-tourism-image-in { from { opacity: .35; transform: scale(1.08); } to { opacity: 1; transform: scale(1.025); } }
+@keyframes kaku-tourism-rise { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .kaku-tourism-hero-image, .kaku-tourism-reveal, .kaku-tourism-reveal-delay, .kaku-tourism-card { animation: none !important; transform: none !important; }
+  .kaku-tourism-card-image { transition: none !important; }
+}
