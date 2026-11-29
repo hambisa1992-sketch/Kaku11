@@ -327,7 +327,12 @@ function HistoricalSeriesChart({ points, label, unit }: { points: OutlookPoint[]
   const plotHeight = height - top - bottom;
   const xFor = (index: number) => left + (points.length < 2 ? plotWidth / 2 : (index / (points.length - 1)) * plotWidth);
   const yFor = (value: number) => top + ((maxValue + span * 0.08 - value) / (span * 1.16)) * plotHeight;
-  const line = points.map((point, index) => `${xFor(index)},${yFor(point.value)}`).join(' ');
+  const segments: OutlookPoint[][] = [];
+  for (const point of points) {
+    const current = segments[segments.length - 1];
+    if (!current || point.year !== current[current.length - 1].year + 1) segments.push([point]);
+    else current.push(point);
+  }
   const ticks = [0, 1, 2, 3].map((tick) => maxValue + span * 0.08 - (span * 1.16 * tick) / 3);
   const first = points[0];
   const last = points[points.length - 1];
@@ -351,7 +356,12 @@ function HistoricalSeriesChart({ points, label, unit }: { points: OutlookPoint[]
         })}
         <line x1={left} y1={top} x2={left} y2={height - bottom} stroke="#CBD5E1" />
         <line x1={left} y1={height - bottom} x2={width - right} y2={height - bottom} stroke="#CBD5E1" />
-        {points.length > 1 && <polyline points={line} fill="none" stroke="#087A91" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" />}
+        {segments.filter((segment) => segment.length > 1).map((segment, segmentIndex) => (
+          <polyline key={segmentIndex} points={segment.map((point) => {
+            const index = points.findIndex((candidate) => candidate.year === point.year);
+            return `${xFor(index)},${yFor(point.value)}`;
+          }).join(' ')} fill="none" stroke="#087A91" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" />
+        ))}
         {points.map((point, index) => (
           <circle key={point.year} cx={xFor(index)} cy={yFor(point.value)} r={points.length > 15 ? 2.5 : 4} fill="#084868">
             <title>{point.year}: {point.value.toFixed(2)} {unit}</title>
@@ -360,7 +370,7 @@ function HistoricalSeriesChart({ points, label, unit }: { points: OutlookPoint[]
         <text x={left} y={height - 9} fontSize="10" fill="#64748B">{first.year}</text>
         <text x={width - right} y={height - 9} textAnchor="end" fontSize="10" fill="#64748B">{last.year}</text>
       </svg>
-      <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Source observations are plotted at their reported years. Missing years are left as gaps in the source record; no interpolation is performed.</p>
+      <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Source observations are plotted at their reported years. Lines break wherever the source has a missing year; no interpolation is performed.</p>
     </div>
   );
 }
