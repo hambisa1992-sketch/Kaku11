@@ -1024,9 +1024,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Inscribed on the UNESCO World Heritage List in 2023, Bale Mountains National Park protects Africa’s largest Afro-alpine plateau (Sanetti above 4,000m) alongside the cloud-draped Harenna wild coffee forest.',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Bale%20mountains.jpg?width=1200", caption: "Bale Mountains, Ethiopia", alt: "Bale Mountains, Ethiopia", photographer: "AGoetzke", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Bale_mountains.jpg", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", verifiedAt: '2026-11-30' }
-      ],
+      
       historicalSignificance: 'Protected since 1970 and formally inscribed by UNESCO in September 2023 for outstanding biodiversity conservation.',
       culturalSignificance: 'Surrounding Bale communities maintain highland horse-trekking traditions, wild forest honey harvesting, and indigenous agroforestry.',
       naturalAttractions: ['Tullu Dimtu peak (4,377m)', 'Sanetti Afro-alpine plateau', 'Harenna Forest', 'Ethiopian wolf & Mountain Nyala habitats'],
@@ -1056,9 +1054,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'One of Africa’s most extensive underground limestone cavern systems (~15 km of documented passages), carved by the Weyib River and revered historically as an Islamic pilgrimage and heritage site.',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Sof%20Omar%20Cave%2C%20Ethiopia%20(10116690765).jpg?width=1200", caption: "Sof Omar Cave, Ethiopia", alt: "Sof Omar Cave, Ethiopia", photographer: "Rod Waddington", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Sof_Omar_Cave%2C_Ethiopia_(10116690765).jpg", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", verifiedAt: '2026-11-30' }
-      ],
+      
       historicalSignificance: 'Named after the 12th-century Muslim saint Sheikh Sof Omar Ahmed, serving as a historic sanctuary and regional heritage landmark.',
       culturalSignificance: 'Combines dramatic subterranean limestone pillars ("Chamber of Columns") with living local pilgrimage traditions.',
       naturalAttractions: ['Weyib River underground canyon', 'Limestone arches and vaulted chambers', 'Dry-season cavern crossings'],
@@ -1088,7 +1084,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'Cluster of deep volcanic maar crater lakes ~45 km southeast of Addis Ababa, known for weekend lakefront relaxation, birdlife, and Lake Hora Arsadi—the annual site of the Oromo Irreechaa festival.',
     details: {
       photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Bishoftu%20Lake%2C%20Ethiopia%20(51644767671).jpg?width=1200", caption: "Bishoftu Crater Lake, Debre Zeit, Ethiopia", alt: "Bishoftu Crater Lake, Debre Zeit, Ethiopia", photographer: "Nina R from Africa", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Bishoftu_Lake%2C_Ethiopia_(51644767671).jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: '2026-11-30' }
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Bishoftu%20Lake%2C%20Ethiopia%20(51644767671).jpg?width=1200", caption: "Bishoftu Crater Lake, Debre Zeit, Ethiopia", alt: "Bishoftu Crater Lake, Debre Zeit, Ethiopia", photographer: "Ninara (Flickr username: Ninara31)", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Bishoftu_Lake%2C_Ethiopia_(51644767671).jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: '2026-11-30' }
       ],
       culturalSignificance: 'Lake Hora Arsadi hosts major Irreechaa Birraa gatherings each September/October celebrating renewal and thanksgiving.',
       naturalAttractions: ['Lake Hora Arsadi', 'Lake Babogaya', 'Lake Bishoftu', 'Lake Kuriftu', 'Crater-rim birdlife'],
@@ -1117,9 +1113,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Popular mineral-rich Rift Valley lake ~200 km south of Addis Ababa offering clear beaches and direct access to neighboring Abijatta-Shalla Lakes National Park and Rift escarpment birdlife.',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20Langano%20in%20Ethiopia.jpg?width=1200", caption: "Lake Langano in Oromia, Ethiopia", alt: "Lake Langano in Oromia, Ethiopia", photographer: "Ninaras", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Lake_Langano_in_Ethiopia.jpg", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/", verifiedAt: '2026-11-30' }
-      ],
+      
       naturalAttractions: ['Copper-hued Lake Langano', 'Shalla hot springs & crater rim', 'Flamingo & pelican wetlands (seasonal)'],
       thingsToDo: ['Swimming (commonly noted for low bilharzia risk due to water chemistry)', 'Birding at Abijatta-Shalla', 'Rift Valley sunset viewpoints'],
       nearbyDestinations: ['Lake Ziway', 'Hawassa', 'Bale Mountains corridor'],
@@ -1235,9 +1229,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       '17th- and 18th-century walled royal compound of castles, banquet halls, and Fasilides’ Bath—the heart of Gondar’s Solomonic imperial capital—alongside the painted ceiling of Debre Berhan Selassie Church.',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/ET%20Gondar%20asv2018-02%20img02%20Fasil%20Ghebbi.jpg?width=1200", caption: "Fasil Ghebbi fortress in Gondar, Ethiopia", alt: "Fasil Ghebbi fortress in Gondar, Ethiopia", photographer: "A.Savin", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:ET_Gondar_asv2018-02_img02_Fasil_Ghebbi.jpg", license: "Free Art License", licenseUrl: "https://artlibre.org/licence/lal/en/", verifiedAt: '2026-11-30' }
-      ],
+      
       historicalSignificance: 'Founded by Emperor Fasilides in 1636, fusing Nubian, Aksumite, Arab, and Baroque architectural influences.',
       culturalSignificance: 'Famous nationwide for elaborate Timket (Epiphany) celebrations centered around Fasilides’ Bath.',
       thingsToDo: ['Fasil Ghebbi castles', 'Fasilides’ Bath', 'Debre Berhan Selassie painted angel ceiling', 'Kuskuam complex'],
@@ -1265,10 +1257,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Dramatic jagged Afro-alpine escarpments carved over millions of years, protecting the endangered Walia ibex, Gelada monkeys, Ethiopian wolf, and Ethiopia’s highest peak Ras Dashen (4,550m).',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Simien%20Mountains%20National%20Park%20in%20Ethiopia.jpg?width=1200", caption: "Simien Mountains National Park in Ethiopia", alt: "Simien Mountains National Park in Ethiopia", photographer: "Barrowbob", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Simien_Mountains_National_Park_in_Ethiopia.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: '2026-11-30' },
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/The%20Simien%20Mountains%2C%20Ethiopia.jpg?width=1200", caption: "The Simien Mountains, Ethiopia", alt: "The Simien Mountains, Ethiopia", photographer: "Barrowbob", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:The_Simien_Mountains%2C_Ethiopia.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: '2026-11-30' }
-      ],
+      
       naturalAttractions: ['Sankaber, Geech & Chenek escarpments', 'Jinbar Waterfall', 'Ras Dashen (4,550m)', 'Endemic Walia ibex & Gelada troops'],
       thingsToDo: ['Escarpment day walks', 'Multi-day guided highland trekking', 'Wildlife photography'],
       nearbyDestinations: ['Gondar', 'Axum'],
@@ -1325,7 +1314,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'Ancient capital of the Aksumite Empire featuring monumental carved granite stelae, royal tombs, Ezana’s trilingual inscriptions, and the historic sanctuary of Church of Our Lady Mary of Zion.',
     details: {
       photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Stela%20aksum.jpg?width=1200", caption: "King Ezana's obelisk at Aksum", alt: "King Ezana's obelisk at Aksum", photographer: "Pzbinden7", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Stela_aksum.jpg", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/", verifiedAt: '2026-11-30' }
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Stela%20aksum.jpg?width=1200", caption: "King Ezana's obelisk at Aksum", alt: "King Ezana's obelisk at Aksum", photographer: "Pzbinden7", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Stela_aksum.jpg", license: "GNU Free Documentation License 1.2", licenseUrl: "https://www.gnu.org/licenses/old-licenses/fdl-1.2.html", verifiedAt: '2026-11-30' }
       ],
       historicalSignificance: 'UNESCO World Heritage site preserving 1st–13th century royal funerary stelae and monumental pre-medieval stone engineering.',
       thingsToDo: ['Northern Stelae Park', 'Axum Archaeological Museum', 'King Ezana Inscription & Dongur Palace ruins'],
@@ -1353,9 +1342,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Towering red sandstone pinnacles hiding ancient rock-hewn sanctuaries like Abuna Yemata Guh and Mariam Korkor, paired nearby with Al-Nejashi Mosque in Negash—honoring the 7th-century First Hijrah refuge.',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Gheralta%20Massif%20(6175190056).jpg?width=1200", caption: "Gheralta Massif, Ethiopia", alt: "Gheralta Massif, Ethiopia", photographer: "Rod Waddington", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Gheralta_Massif_(6175190056).jpg", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", verifiedAt: '2026-11-30' }
-      ],
+      
       culturalSignificance: 'Together symbolize Ethiopia’s long-standing Christian and Islamic sacred architectural heritage within one regional corridor.',
       thingsToDo: ['Guided sandstone trek to Abuna Yemata Guh or Daniel Korkor', 'Visit Al-Nejashi Mosque & museum in Negash', 'Wukro Cherkos church'],
       nearbyDestinations: ['Mekelle', 'Axum'],
@@ -1381,9 +1368,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Scenic Rift Valley freshwater lakefront offering morning fish-market scenes at Amora Gedel, hippopotamus boat sightings, Tabor Hill panoramas, and easy access to Sidama highland coffee zones.',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20Hawassa%2C%20Ethiopia%20(8320211147).jpg?width=1200", caption: "Lake Hawassa, Ethiopia", alt: "Lake Hawassa, Ethiopia", photographer: "Rod Waddington", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Lake_Hawassa%2C_Ethiopia_(8320211147).jpg", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", verifiedAt: '2026-11-30' }
-      ],
+      
       culturalSignificance: 'Hawassa hosts the Sidama Fichee-Chambalaalla New Year celebrations (UNESCO) and vibrant lakeside hospitality.',
       thingsToDo: ['Morning fish market & birding at Amora Gedel', 'Lake Hawassa boat trip', 'Tabor Hill hike', 'Day trip to Wondo Genet hot springs'],
       nearbyDestinations: ['Yirgacheffe', 'Lake Langano', 'Wondo Genet'],
@@ -1434,9 +1419,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'UNESCO-inscribed arid highlands featuring over 400 years of precision dry-stone retaining walls, fortified hilltop walled towns (paletas), and carved wooden waka memorial statues.',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Konso%20village%20in%20the%20Cultural%20Landscape%20of%20Konso.jpg?width=1200", caption: "Traditional houses in a Konso village", alt: "Traditional houses in a Konso village", photographer: "JosepMGracia", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Konso_village_in_the_Cultural_Landscape_of_Konso.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: '2026-11-30' }
-      ],
+      
       culturalSignificance: 'Showcases community water-harvesting ponds (harda), age-grade social organization, and living stone engineering.',
       thingsToDo: ['Guided walk through Mechelo or Dekatto walled village', 'Konso museum & waka carvings', 'Natural "New York" eroded canyon formations'],
       nearbyDestinations: ['Arba Minch / Nechisar', 'Lower Omo Valley (Jinka)'],
@@ -1462,9 +1445,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Dramatic "Bridge of God" ridge separating Lakes Abaya and Chamo (crocodile & hippo boat routes) in Arba Minch, gateway to Dorze highland weavers and the UNESCO Lower Omo Basin.',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Arba%20Minch%2C%20Ethiopia%20(12563180364).jpg?width=1200", caption: "Arba Minch, Ethiopia", alt: "Arba Minch, Ethiopia", photographer: "Rod Waddington", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Arba_Minch%2C_Ethiopia_(12563180364).jpg", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", verifiedAt: '2026-11-30' }
-      ],
+      
       naturalAttractions: ['Lake Chamo & Lake Abaya', 'Nechisar savannah plains', 'Forty Springs forest'],
       thingsToDo: ['Lake Chamo wildlife boat cruise', 'Dorze village bamboo-architecture & cotton weaving', 'Respectful community-led visits in South Omo'],
       nearbyDestinations: ['Konso', 'Yirgacheffe'],
@@ -1573,9 +1554,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Planned early-20th-century railway town founded along the Chemin de Fer Franco-Éthiopien, blending tree-lined Kezira boulevards, historic train workshops, Megala spice markets, and nearby Legoda rock art.',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Passenger%20Acces%20of%20Dire%20Dawa%20Train%20Station.jpg?width=1200", caption: "Passenger access at Dire Dawa Train Station", alt: "Passenger access at Dire Dawa Train Station", photographer: "Qchasserieau", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Passenger_Acces_of_Dire_Dawa_Train_Station.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: '2026-11-30' }
-      ],
+      
       thingsToDo: ['1902 Historic Railway Station Museum', 'Kezira architectural walk', 'Kafira spice & textile market', 'Base for Harar day trips'],
       nearbyDestinations: ['Harar Jugol (1 hr)', 'Awash National Park'],
       transportAccess: 'Ethiopian Airlines flights to Dire Dawa Airport (DIR) or Addis–Djibouti passenger rail.',
@@ -1599,9 +1578,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Ethiopia’s largest lowland wetland-savannah park, famous for seasonal migrations of white-eared kob alongside shoebill stork habitats and Baro River floodplain ecology.',
     details: {
-      photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Baro%20river%20Gambela.jpg?width=1200", caption: "Baro River, Gambela", alt: "Baro River, Gambela", photographer: "T U R K A I R O", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Baro_river_Gambela.jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: '2026-11-30' }
-      ],
+      
       naturalAttractions: ['Baro & Akobo river floodplains', 'White-eared kob wildlife corridor', 'Wetland birdlife'],
       thingsToDo: ['Dry-season wildlife expedition with park rangers', 'Baro river sunset views in Gambela town'],
       transportAccess: 'Ethiopian Airlines flights to Gambela Airport.',
