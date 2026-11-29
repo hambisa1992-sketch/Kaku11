@@ -55,3 +55,14 @@ test('RSS headline remains discoverable when its description is only a paywall p
   assert.equal(item?.title, 'Ethiopia trade update');
   assert.equal(item?.excerpt, '');
 });
+
+test('RSS publisher image enclosures retain only HTTPS image URLs', () => {
+  const rss = `<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><item>
+    <title>Ethiopia project update</title>
+    <link>https://publisher.example/project-update</link>
+    <description>Project update excerpt.</description>
+    <media:content url="https://cdn.publisher.example/project.jpg" medium="image" />
+  </item></channel></rss>`;
+  const item = extractRssItems(rss)[0];
+  assert.equal(item?.imageUrl, 'https://cdn.publisher.example/project.jpg');
+});
