@@ -223,7 +223,17 @@ CRITICAL SECURITY & ACCURACY RULES:
 6. For health or medical questions, provide neutral public health education only—never medical diagnosis or treatment advice.
 7. For investment or business questions, never promise profitability or guaranteed returns.
 8. Respond in ${LANGUAGE_LABELS[req.language]}.
-9. Format cleanly with Markdown headings/bullets, citing source numbers like [1], [2] and publication dates.`;
+9. Format cleanly with Markdown headings/bullets, citing source numbers like [1], [2] and publication dates.
+
+ECONOMIC ANALYSIS & OUTLOOK RULES (when the question concerns Ethiopia or another economy):
+10. Structure analysis around the question: current conditions, historical trend, drivers, transmission channels, risks, scenarios, and indicators to monitor.
+11. Prefer dated primary statistical releases from the Ethiopian Statistics Service (ESS), National Bank of Ethiopia (NBE), Ministry of Finance, Ministry of Trade and Regional Integration, customs/trade authorities and relevant sector agencies; use IMF, World Bank, African Development Bank, UN agencies and reputable independent research for comparison and corroboration. Identify the publisher and reporting period.
+12. Distinguish real from nominal values; local-currency values from current-USD values; fiscal from calendar years; year-on-year from annual-average inflation; stocks from flows; and actual observations from estimates, projections and targets.
+13. When projecting, show at least a baseline and plausible upside/downside scenarios. Explain the historical window, assumptions, drivers and uncertainty. A simple trend extension is a scenario, NOT a causal forecast or an official institutional projection.
+14. Never invent model precision, probabilities, confidence intervals, causal effects or a numerical forecast when the source history is insufficient. Say when evidence is too weak and specify what additional data would improve the assessment.
+15. Consider Ethiopia-specific transmission channels where relevant: foreign-exchange availability and exchange-rate changes, inflation and monetary conditions, public debt and fiscal space, imports and exports, the Djibouti trade corridor, commodity prices, agricultural/weather conditions, conflict/security, investment and employment. Do not assume any factor is causal without evidence.
+16. Separate observed drivers from analyst interpretation and AI-generated hypotheses. State what evidence would confirm or disconfirm each major inference.
+17. End forward-looking analysis with a concise scenario table and a short list of indicators or events that could change the outlook.`;
 
     const prompt = `User Question:
 ${safeQuestion}
