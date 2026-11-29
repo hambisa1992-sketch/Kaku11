@@ -69,3 +69,16 @@
   .kaku-reveal, .kaku-orbit, .kaku-tile, .kaku-hero-scene { animation: none !important; }
   .kaku-hero-scene:first-child { opacity: 1 !important; }
 }
+
+
+/* Global-intelligence experience: clean, responsive, and deliberately quiet. */
+:root { color-scheme: light; }
+body { background: #f7f9fa; }
+::selection { background: rgba(37,146,177,.18); color: #084868; }
+.kaku-hero { isolation: isolate; }
+.kaku-hero input { font: inherit; }
+.kaku-hero input:focus-visible, .kaku-hero button:focus-visible { outline-offset: 3px; }
+@media (max-width: 640px) {
+  .kaku-hero { border-radius: 1.15rem; }
+  .kaku-hero .kaku-hero-grid { opacity: .18; }
+}

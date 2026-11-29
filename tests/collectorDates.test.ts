@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   extractRssItems,
+  extractPublisherPublicationDate,
   normalizeFeedExcerpt,
+  normalizeHeadlineTitle,
   normalizeCrossrefDateParts,
   normalizePublicationDate,
 } from '../src/services/collector.ts';
@@ -65,4 +67,39 @@ test('RSS publisher image enclosures retain only HTTPS image URLs', () => {
   </item></channel></rss>`;
   const item = extractRssItems(rss)[0];
   assert.equal(item?.imageUrl, 'https://cdn.publisher.example/project.jpg');
+});
+
+test('publisher headlines remove duplicated card text and publication prefixes', () => {
+  assert.equal(
+    normalizeHeadlineTitle('Publication Livelihoods as a Stabilisation Instrument Together, local authorities and UNDP'),
+    'Livelihoods as a Stabilisation Instrument Together, local authorities and UNDP'
+  );
+  assert.equal(
+    normalizeHeadlineTitle('Ethiopia-South Africa Deepen Academic TiesEthiopia-South Africa Deepen Academic Ties'),
+    'Ethiopia-South Africa Deepen Academic Ties'
+  );
+  assert.equal(
+    normalizeHeadlineTitle('Ethiopia-South Africa Deepen Academic TiesEthiopia-South Africa Deepen Academic Ties as UNISA marks anniversary'),
+    'Ethiopia-South Africa Deepen Academic Ties'
+  );
+});
+
+test('future publication dates are rejected rather than presented as published facts', () => {
+  assert.equal(normalizeCrossrefDateParts([[2099, 1, 1]]), null);
+});
+
+test('publisher publication metadata is extracted without substituting page update dates', () => {
+  assert.equal(
+    extractPublisherPublicationDate('<meta property="article:published_time" content="2026-11-20T08:00:00Z"><meta property="article:modified_time" content="2026-11-29T08:00:00Z">'),
+    '2026-11-20'
+  );
+  assert.equal(
+    extractPublisherPublicationDate('<meta property="article:modified_time" content="2026-11-29T08:00:00Z"><time datetime="2099-01-01">Future</time>'),
+    null
+  );
+});
+
+test('invalid or future RSS publication dates remain unknown', () => {
+  assert.equal(normalizePublicationDate('2099-01-01'), null);
+  assert.equal(normalizePublicationDate('not a date'), null);
 });
