@@ -1209,6 +1209,7 @@ export async function researchPendingNewsRecords(): Promise<{ researched: number
       .orderBy(knowledgeRecords.collectedAt)
       .limit(2);
 
+    if (pending.length > 0) lastPendingNewsResearchAt = Date.now();
     let researched = 0;
     for (const record of pending) {
       if (!record.sourceUrl || !isSafeHttpUrl(record.sourceUrl)) continue;
@@ -1240,7 +1241,6 @@ export async function researchPendingNewsRecords(): Promise<{ researched: number
         .where(eq(knowledgeRecords.id, record.id));
       researched += 1;
     }
-    if (researched > 0) lastPendingNewsResearchAt = Date.now();
     return { researched, remaining: Math.max(0, pending.length - researched) };
   } finally {
     pendingNewsResearchRunning = false;
