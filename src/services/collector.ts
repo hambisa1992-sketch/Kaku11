@@ -155,8 +155,15 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
       const rawPubDate = item.published;
       const pubDate = rawPubDate ? String(rawPubDate).trim() : null;
       const excerpt = normalizeFeedExcerpt(stripHtmlToText(String(item.summary || item.content || '')));
+      const atomLinks = Array.isArray(item.link) ? item.link : [item.link];
+      const imageLink = atomLinks.find((entry) => {
+        const value = entry as Record<string, string>;
+        return value?.['@_rel'] === 'enclosure' && /^image\//i.test(value?.['@_type'] || '');
+      }) as Record<string, string> | undefined;
+      const candidateImage = imageLink?.['@_href'] || '';
+      const imageUrl = candidateImage && isSafeHttpUrl(candidateImage) ? candidateImage : null;
       if (title && link && isSafeHttpUrl(link)) {
-        items.push({ title, link, pubDate, excerpt });
+        items.push({ title, link, pubDate, excerpt, imageUrl });
       }
     }
   }
