@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getSafeRedirectUrl, isPublicIpAddress, isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../src/lib/security.ts';
+import { shouldPromoteExistingUserToAdmin } from '../src/lib/adminBootstrap.ts';
 
 test('accepts ordinary public HTTP and HTTPS URLs', () => {
   assert.equal(isSafeHttpUrl('https://www.worldbank.org/'), true);
@@ -104,4 +105,27 @@ test('public IP validation rejects private, loopback, link-local and invalid add
   assert.equal(isPublicIpAddress('fc00::1'), false);
   assert.equal(isPublicIpAddress('::ffff:127.0.0.1'), false);
   assert.equal(isPublicIpAddress('not-an-ip'), false);
+});
+
+test('existing administrator promotion requires the explicit verified owner identity', () => {
+  assert.equal(
+    shouldPromoteExistingUserToAdmin({ email: 'owner@example.org', email_verified: true }, 'public', 'owner@example.org'),
+    true
+  );
+  assert.equal(
+    shouldPromoteExistingUserToAdmin({ email: 'attacker@example.org', email_verified: true }, 'public', 'owner@example.org'),
+    false
+  );
+  assert.equal(
+    shouldPromoteExistingUserToAdmin({ email: 'owner@example.org', email_verified: false }, 'public', 'owner@example.org'),
+    false
+  );
+  assert.equal(
+    shouldPromoteExistingUserToAdmin({ email: 'owner@example.org', email_verified: true }, 'admin', 'owner@example.org'),
+    false
+  );
+  assert.equal(
+    shouldPromoteExistingUserToAdmin({ email: 'owner@example.org', email_verified: true }, 'public', undefined),
+    false
+  );
 });
