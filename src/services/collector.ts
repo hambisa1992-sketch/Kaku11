@@ -949,16 +949,24 @@ export async function runSourceCollection(
           title: item.title,
           summary: hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title,
         });
+        const dateReviewNotice = publicationDate.status === 'future_date_review'
+          ? 'Publisher-supplied publication date is in the future; retained as a discovery record pending date review.'
+          : publicationDate.status === 'invalid_date_review'
+            ? 'Publisher-supplied publication date could not be parsed; retained as a discovery record pending date review.'
+            : '';
+        const recordSummary = [dateReviewNotice, hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title]
+          .filter(Boolean).join(' ');
 
         const [createdRec] = await db
           .insert(knowledgeRecords)
           .values({
             slug: `${slugify(item.title) || 'ethiopia-update'}-${contentHash.slice(0, 8)}`,
             title: item.title,
-            summary: hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title,
-            content: hasUsableExcerpt
+            summary: recordSummary,
+            content: [dateReviewNotice, hasUsableExcerpt
               ? `${classified.evidenceSummary || usableExcerpt}\n\nSource-reported excerpt from ${source.publisher}. Full article: ${item.link}`
-              : `Headline-only discovery reference. The publisher feed supplied no usable article excerpt, so KAKU has not established the underlying claims. Consult the original publisher before relying on this item: ${item.link}`,
+              : `Headline-only discovery reference. The publisher feed supplied no usable article excerpt, so KAKU has not established the underlying claims. Consult the original publisher before relying on this item: ${item.link}`]
+              .filter(Boolean).join('\n\n'),
             domain: classified.domain,
             recordType: rssRecType,
             verificationStatus: recordVerificationStatus,
