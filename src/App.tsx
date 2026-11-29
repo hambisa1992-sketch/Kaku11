@@ -211,10 +211,10 @@ function KakuPlatform() {
             KAKU Ethiopia
           </button>
 
-          {/* Zone 2: 5 concise single-line navigation links */}
+          {/* Zone 2: preserve all core destinations in the desktop navigation */}}
           <nav
             aria-label="Primary Navigation"
-            className="hidden xl:flex items-center gap-5 text-sm font-medium text-slate-600"
+            className="hidden xl:flex items-center gap-3 text-xs font-medium text-slate-600"
           >
             {(
               [
@@ -222,7 +222,11 @@ function KakuPlatform() {
                 { id: 'domains', label: 'Explore' },
                 { id: 'marketplace', label: 'Opportunities' },
                 { id: 'projects', label: 'Map & Projects' },
+                { id: 'national', label: 'National Memory' },
+                { id: 'graph', label: 'Knowledge Graph' },
+                { id: 'intelligence-hub', label: 'Research Hub' },
                 { id: 'sources', label: 'Evidence' },
+                { id: 'about', label: 'About' },
               ] as const
             ).map((nav) => (
               <button
