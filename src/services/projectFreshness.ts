@@ -1,6 +1,6 @@
-const MAX_PROJECT_VERIFICATION_AGE_MS = 365 * 24 * 60 * 60 * 1000;
-
-export function isProjectVerificationStale(lastVerifiedAt: string, now = Date.now()): boolean {
-  const verifiedAt = Date.parse(lastVerifiedAt);
-  return !Number.isFinite(verifiedAt) || now - verifiedAt > MAX_PROJECT_VERIFICATION_AGE_MS;
+export function getProjectEvidenceDateLabel(evidenceDate: string | null | undefined): string {
+  if (!evidenceDate || !Number.isFinite(Date.parse(evidenceDate))) {
+    return 'Evidence date not recorded';
+  }
+  return `Evidence checked ${evidenceDate}`;
 }
