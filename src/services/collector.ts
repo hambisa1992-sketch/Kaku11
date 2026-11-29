@@ -710,7 +710,7 @@ async function syncPublicHtmlHeadlines(
       (absUrl.includes('/news') || absUrl.includes('/press-releases') || absUrl.includes('/publications') || absUrl.includes('/stories'));
     const articlePath = new URL(absUrl).pathname;
     const isPmoArticle =
-      source.domain === 'www.pmo.gov.et' &&
+      source.domain === 'pmo.gov.et' &&
       /\/(news|press-release|press-releases|statement|statements|speeches|speech|article)\//i.test(articlePath);
     const isGcsArticle =
       source.domain === 'www.gcs.gov.et' &&
