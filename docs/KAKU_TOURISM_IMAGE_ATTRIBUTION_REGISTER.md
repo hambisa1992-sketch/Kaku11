@@ -18,6 +18,19 @@ This register records the first documentary image references added to the Touris
 | Harar Jugol | Harar Jugol, Ethiopia | Rod Waddington | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Harar_Jugol,_Ethiopia_(14419898066).jpg |
 | Danakil Depression | Dallol satellite image (Sentinel-2) | Yonas Kidane / Sentinel-2 imagery | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Dallol,_Ethiopia.png |
 
+| Bale Mountains / Harenna Forest | Harenna Forest with Bale Mountains behind | Sabine's Sunbird | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Harenna_Forest_and_Bale_Mountains.jpg |
+| Sof Omar Caves | Sof Omar Cave, Ethiopia | Rod Waddington | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Sof_Omar_Cave,_Ethiopia_(10116690765).jpg |
+| Lake Langano | Lake Langano in Oromia, Ethiopia | Ninaras | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Lake_Langano_in_Ethiopia.jpg |
+| Gondar / Fasil Ghebbi | Fasil Ghebbi fortress in Gondar | A.Savin, Wikipedia | Free Art License | https://commons.wikimedia.org/wiki/File:ET_Gondar_asv2018-02_img02_Fasil_Ghebbi.jpg |
+| Konso Cultural Landscape | Traditional houses in a Konso village | JosepMGracia | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Konso_village_in_the_Cultural_Landscape_of_Konso.jpg |
+| Nechisar National Park | Amaro Mountains between Lake Abaya and Lake Chamo | Yin Myo Aung | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Nechisar_National_Park,_Ethiopia.jpg |
+| Gambela / Baro River | Baro River in Gambela | T U R K A I R O | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Baro_river_Gambela.jpg |
+| Simien Mountains | Simien Mountains, Ethiopia | Barrowbob | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Simien_Mountains,_Ethiopia.jpg |
+| Gheralta | Monk at Abuna Yemata Guh rock-hewn church | Charliefleurene | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Ethiopia_Gheralta_MonkStanding.JPG |
+| Lake Hawassa | Hawassa Lake, Ethiopia | Tamirat hussen | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Hawassa_lake,_Ethiopia.jpg |
+| Gedeo Cultural Landscape | Tutu Fela stelae tumulus | Arminius1000 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Tutu_Fela_Phallic_Stele_2.jpg |
+| Dire Dawa | Passenger access at Dire Dawa Train Station | Qchasserieau | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Passenger_Acces_of_Dire_Dawa_Train_Station.jpg |
+
 ## Reuse rules
 
 - Retain creator credit, the exact licence name and a link to the licence.
