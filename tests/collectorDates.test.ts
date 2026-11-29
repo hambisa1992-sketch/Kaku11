@@ -3,6 +3,7 @@ import test from 'node:test';
 import { buildEconomicScenarios } from '../src/services/economicOutlook.ts';
 import { extractEssCpiReleaseLinks, parseNbeRates } from '../src/services/ethiopiaPrimaryData.ts';
 import { hasTraceableEvidence } from '../src/services/opportunityRadar.ts';
+import { isProjectVerificationStale } from '../src/services/projectFreshness.ts';
 import { extractEssCpiSummaryMetrics } from '../src/services/ethiopiaPrimaryData.ts';
 import {
   extractRssItems,
@@ -158,6 +159,14 @@ test('opportunity radar requires at least one valid HTTPS evidence URL', () => {
   assert.equal(hasTraceableEvidence(['http://example.org/report']), false);
   assert.equal(hasTraceableEvidence(['Official report: https://example.org/report.pdf']), true);
   assert.equal(hasTraceableEvidence(['Broken link: https://']), false);
+});
+
+test('national project verification is flagged stale after one year or when date is invalid', () => {
+  const now = Date.parse('2026-11-29T00:00:00Z');
+  assert.equal(isProjectVerificationStale('2025-02-15', now), true);
+  assert.equal(isProjectVerificationStale('2026-01-01', now), false);
+  assert.equal(isProjectVerificationStale('not-a-date', now), true);
+  assert.equal(isProjectVerificationStale('2025-11-29', now), false);
 });
 
 test('NBE exchange-rate parser validates date, currency code and positive numeric rates', async () => {
