@@ -190,14 +190,19 @@ async function fetchNbeDay(date: string): Promise<NbeFxDay | null> {
 async function getNbeFx(): Promise<EthiopiaPrimaryEconomicData['nbe']> {
   const today = ethiopiaCalendarDate(new Date());
   const days = Array.from({ length: 30 }, (_, index) => shiftIsoDate(today, -index));
-  const results = await Promise.all(days.map(async (date) => {
-    try {
-      const day = await fetchNbeDay(date);
-      return day?.rates.some((rate) => rate.currencyCode === 'USD') ? day : null;
-    } catch {
-      return null;
-    }
-  }));
+  const results: Array<NbeFxDay | null> = [];
+  // Keep upstream traffic bounded: five NBE date lookups at a time.
+  for (let index = 0; index < days.length; index += 5) {
+    const batch = await Promise.all(days.slice(index, index + 5).map(async (date) => {
+      try {
+        const day = await fetchNbeDay(date);
+        return day?.rates.some((rate) => rate.currencyCode === 'USD') ? day : null;
+      } catch {
+        return null;
+      }
+    }));
+    results.push(...batch);
+  }
   const history = results
     .filter((day): day is NbeFxDay => Boolean(day))
     .sort((a, b) => a.date.localeCompare(b.date));
