@@ -51,7 +51,8 @@ export function normalizeCrossrefDateParts(dateParts: number[][] | undefined): s
   if (
     parsed.getUTCFullYear() !== year ||
     parsed.getUTCMonth() !== month - 1 ||
-    parsed.getUTCDate() !== day
+    parsed.getUTCDate() !== day ||
+    parsed.getTime() > Date.now()
   ) return null;
   return parsed.toISOString().slice(0, 10);
 }
@@ -85,6 +86,23 @@ export function normalizeFeedExcerpt(value: string): string {
   if (boilerplate.some((pattern) => pattern.test(excerpt))) return '';
   if (/^(read more|click here|learn more|view article)\.?$/i.test(excerpt)) return '';
   return excerpt;
+}
+
+/** Normalize a publisher headline without treating a card's teaser text as its title. */
+export function normalizeHeadlineTitle(value: string): string {
+  let title = sanitizeUntrustedText(value, 500).replace(/\\s+/g, ' ').trim();
+  title = title.replace(/^(publication|news|story|press release)\\s*[:|–—-]\\s*/i, '');
+  title = title.replace(/^publication\\s+(?=[A-Z])/i, '');
+  // Some publisher cards repeat the same headline in nested accessibility text.
+  for (let split = Math.floor(title.length / 2); split > 20; split--) {
+    const left = title.slice(0, split).trim();
+    const right = title.slice(split).trim();
+    if (left && right && left.toLowerCase() === right.toLowerCase()) {
+      title = left;
+      break;
+    }
+  }
+  return title.slice(0, 220).trim();
 }
 
 export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
@@ -710,7 +728,11 @@ async function syncPublicHtmlHeadlines(
 
   $('a[href]').each((_i, el) => {
     const href = ($(el).attr('href') || '').trim();
-    const rawText = sanitizeUntrustedText($(el).text(), 220);
+    const linkNode = $(el);
+    const structuredTitle = linkNode.find('h1, h2, h3, h4, [class*="title"], [class*="heading"]').first().text();
+    const accessibleTitle = linkNode.attr('aria-label') || linkNode.attr('title') || '';
+    const firstTextLine = linkNode.text().split(/[\\r\\n]+/).map((part) => part.trim()).find(Boolean) || '';
+    const rawText = normalizeHeadlineTitle(structuredTitle || accessibleTitle || firstTextLine || linkNode.text());
     if (!href || rawText.length < 24) return;
 
     let absUrl = '';
