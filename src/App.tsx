@@ -8,7 +8,7 @@ import { DomainExperienceView } from './components/DomainExperienceView';
 import { EthiopiaMap } from './components/EthiopiaMap';
 import { KnowledgeExplorer } from './components/KnowledgeExplorer';
 import { KnowledgeGraphView } from './components/KnowledgeGraphView';
-import { EconomicSnapshot, NationalProjectsTracker } from './components/ProjectsAndEconomy';
+import { EconomicSnapshot, EconomicOutlook, NationalProjectsTracker } from './components/ProjectsAndEconomy';
 import { ResearchAssistant } from './components/ResearchAssistant';
 import { AboutAndCommercialView, SourceRegistryView } from './components/SourcesAndAbout';
 import { NationalIntelligenceView } from './components/NationalIntelligenceView';
@@ -488,6 +488,7 @@ function KakuPlatform() {
             ) : (
               <EconomicSnapshot indicators={indicators} />
             )}
+            <EconomicOutlook />
 
             {/* Authentic Editorial Spotlights */}
             <section className="space-y-6">
