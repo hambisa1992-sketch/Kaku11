@@ -114,6 +114,39 @@ app.use((_req, res, next) => {
   next();
 });
 
+// Explicit origin allowlist for a separately hosted frontend (e.g. Cloudflare Pages).
+// Never use wildcard CORS for this authenticated API.
+const configuredCorsOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\\/$/, ''))
+  .filter(Boolean);
+const allowedCorsOrigins = new Set([
+  ...configuredCorsOrigins,
+  ...(process.env.NODE_ENV === 'production'
+    ? []
+    : ['http://localhost:5173', 'http://127.0.0.1:5173']),
+]);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && allowedCorsOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization,Content-Type');
+    res.setHeader('Access-Control-Max-Age', '600');
+  }
+
+  if (req.method === 'OPTIONS') {
+    if (origin && !allowedCorsOrigins.has(origin)) {
+      return res.status(403).json({ error: 'Origin is not allowed.' });
+    }
+    return res.status(204).end();
+  }
+
+  next();
+});
+
 const COMMERCIAL_TIERS = [
   {
     code: 'KAKU_PUBLIC',
@@ -2525,6 +2558,11 @@ app.get('/api/climate-resilience', async (req, res) => {
     console.error('Climate & resilience intelligence failed:', error);
     res.status(500).json({ error: 'Failed to load Climate & Resilience Intelligence.' });
   }
+});
+
+// Keep unknown API routes machine-readable instead of returning the SPA HTML document.
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API route not found.' });
 });
 
 async function startServer() {
