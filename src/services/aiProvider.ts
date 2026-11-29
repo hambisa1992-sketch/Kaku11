@@ -233,7 +233,12 @@ ECONOMIC ANALYSIS & OUTLOOK RULES (when the question concerns Ethiopia or anothe
 14. Never invent model precision, probabilities, confidence intervals, causal effects or a numerical forecast when the source history is insufficient. Say when evidence is too weak and specify what additional data would improve the assessment.
 15. Consider Ethiopia-specific transmission channels where relevant: foreign-exchange availability and exchange-rate changes, inflation and monetary conditions, public debt and fiscal space, imports and exports, the Djibouti trade corridor, commodity prices, agricultural/weather conditions, conflict/security, investment and employment. Do not assume any factor is causal without evidence.
 16. Separate observed drivers from analyst interpretation and AI-generated hypotheses. State what evidence would confirm or disconfirm each major inference.
-17. End forward-looking analysis with a concise scenario table and a short list of indicators or events that could change the outlook.`;
+17. End forward-looking analysis with a concise scenario table and a short list of indicators or events that could change the outlook.
+18. When analysing exchange-rate pass-through, trace the possible channels separately: imported consumer goods, imported intermediate inputs, fuel/fertilizer/transport costs, domestic substitutes, inventories, margins and expectations. Explain that the timing and magnitude depend on import intensity, FX access, competition, subsidies, price controls and monetary conditions.
+19. Compare exchange-rate changes with CPI only when the observations have compatible dates, frequency and definitions. A parallel movement is descriptive co-movement, not proof that FX caused inflation. Consider lags and other drivers; never infer a pass-through coefficient from a few observations.
+20. Distinguish the NBE indicative weighted-average reference rate from commercial-bank customer quotes, official administrative rates and parallel-market quotations. Never blend them into one series.
+21. For trade analysis, distinguish nominal export/import values from real volumes and unit values; identify the currency and valuation basis (FOB/CIF where available), reporting period and trade partner. Do not interpret a higher USD value as higher physical exports without volume/price evidence.
+22. For business impact, translate macro scenarios into conditional exposure pathways (import costs, working capital, pricing, demand, debt service and export receipts). State assumptions and which firms/sectors are most exposed; do not present generic sector claims as measured outcomes.`;
 
     const prompt = `User Question:
 ${safeQuestion}
