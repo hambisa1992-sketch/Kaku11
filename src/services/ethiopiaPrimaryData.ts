@@ -61,7 +61,7 @@ export function parseNbeRates(payload: unknown): NbeFxDay | null {
     const date = raw?.date;
     const weightedAverage = Number(raw?.weighted_average);
     if (typeof code !== 'string' || !/^[A-Z]{3}$/.test(code)) continue;
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > ethiopiaCalendarDate(new Date())) continue;
     if (!Number.isFinite(weightedAverage) || weightedAverage <= 0) continue;
     if (effectiveDate && effectiveDate !== date) continue;
     effectiveDate = date;
