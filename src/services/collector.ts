@@ -35,7 +35,25 @@ export interface ParsedFeedItem {
 export function normalizePublicationDate(value: string | null | undefined): string | null {
   if (!value) return null;
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+  if (Number.isNaN(parsed.getTime()) || parsed.getTime() > Date.now()) return null;
+  return parsed.toISOString().slice(0, 10);
+}
+
+/** Read publisher-supplied publication metadata; never substitute crawl/update time. */
+export function extractPublisherPublicationDate(html: string): string | null {
+  const $ = cheerio.load(html || '');
+  const candidates = [
+    $('meta[property="article:published_time"]').attr('content'),
+    $('meta[name="article:published_time"]').attr('content'),
+    $('meta[itemprop="datePublished"]').attr('content'),
+    $('[itemprop="datePublished"]').attr('datetime'),
+    $('time[datetime]').first().attr('datetime'),
+  ];
+  for (const candidate of candidates) {
+    const normalized = normalizePublicationDate(candidate);
+    if (normalized) return normalized;
+  }
+  return null;
 }
 
 export function normalizeCrossrefDateParts(dateParts: number[][] | undefined): string | null {
@@ -782,7 +800,7 @@ async function syncPublicHtmlHeadlines(
     // Headline-only HTML capture is a discovery lead. Never invent article text or dates.
     const recType = source.category === 'official_ethiopian' ? 'official_announcement' : 'news';
     const verStatus = 'PENDING';
-    const pubDate = null;
+    let pubDate: string | null = null;
     const classified = {
       isEthiopiaRelevant: true,
       domain: 'news',
@@ -792,6 +810,7 @@ async function syncPublicHtmlHeadlines(
       requiresHumanReview: true,
     };
     let articleImageUrl: string | null = null;
+    let articlePublishedDate: string | null = null;
     try {
       const { response: articleResponse } = await fetchWithRetry(item.link, {
         'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0 (+source attribution)',
@@ -807,8 +826,10 @@ async function syncPublicHtmlHeadlines(
       if (absoluteImage.startsWith('https://') && isSafeHttpUrl(absoluteImage)) {
         articleImageUrl = absoluteImage;
       }
+      articlePublishedDate = extractPublisherPublicationDate(articleHtml);
+      pubDate = articlePublishedDate;
     } catch {
-      // Article image extraction is best-effort; never block headline discovery.
+      // Article metadata extraction is best-effort; never block headline discovery.
     }
     const classification = deriveEvidenceClassification({
       recordType: recType,
@@ -854,7 +875,7 @@ async function syncPublicHtmlHeadlines(
           collectedByJobId: jobId,
           collectionMethod: 'html_headlines',
           sourceCategory: source.category,
-          publicationDateStatus: 'missing',
+          publicationDateStatus: pubDate ? 'publisher_page_metadata' : 'missing',
           researchStatus: 'research_not_completed',
           claimVerification: 'not_independently_verified',
           imageUrl: articleImageUrl,
