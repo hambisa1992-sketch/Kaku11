@@ -43,6 +43,8 @@ The Prime Minister's Office and Government Communication Service are official so
 
 ## Operational controls and limitations
 
+The research queue is designed to process every eligible collected story progressively; collection itself does not wait for a human to manually trigger research. New stories are visible as Pending Review while their research job is queued.
+
 - Grounded research is bounded to two stories inline per RSS source collection, with the remaining eligible records placed in a background queue.
 - Background research processes up to two stories per run and is throttled to one run every 15 minutes. This controls model calls but means a large backlog is processed progressively.
 - If the AI key is unavailable or web grounding returns no citations, the item remains a discovery record with research incomplete.
