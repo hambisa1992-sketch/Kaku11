@@ -1564,7 +1564,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'Extraordinary geological landscapes spanning Dallol’s hydrothermal salt-mineral terraces, Erta Ale’s volcanic shield, Lake Afdera salt flats, and Awash National Park’s canyon waterfalls.',
     details: {
       photos: [
-        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Dallol%2C%20Ethiopia.png?width=1200",caption:"Dallol hydrothermal system — Sentinel-2 satellite image",alt:"Dallol hydrothermal system — Sentinel-2 satellite image",photographer:"Yonas Kidane",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Dallol,_Ethiopia.png",license:"CC BY-SA 2.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/2.0/",verifiedAt:"2026-11-30"}
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/The%20volcano%20Erta%20Ale%20at%20the%20Danakil%20depression%20in%20Ethiopia.jpg?width=1200",caption:"Erta Ale eruption in the Danakil Depression",alt:"Erta Ale eruption in the Danakil Depression",photographer:"Iany 1958",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:The_volcano_Erta_Ale_at_the_Danakil_depression_in_Ethiopia.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"},
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Dallol%2C%20Danakil%20Depression.jpg?width=1200",caption:"Sulfur pond in Dallol, Danakil Depression",alt:"Sulfur pond in Dallol, Danakil Depression",photographer:"Barrowbob",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Dallol,_Danakil_Depression.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
       ],
       
       naturalAttractions: ['Dallol sulfur/potash springs', 'Erta Ale volcano', 'Awash River canyon falls & oryx/kudu wildlife'],
