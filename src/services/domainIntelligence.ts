@@ -1274,7 +1274,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'Dramatic jagged Afro-alpine escarpments carved over millions of years, protecting the endangered Walia ibex, Gelada monkeys, Ethiopian wolf, and Ethiopia’s highest peak Ras Dashen (4,550m).',
     details: {
       photos: [
-        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Simien%20Mountains%2C%20Ethiopia.jpg?width=1200",caption:"Simien Mountains, Ethiopia",alt:"Simien Mountains, Ethiopia",photographer:"Barrowbob",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Simien_Mountains,_Ethiopia.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Simien%20Mountains%20National%20Park%2001.jpg?width=1200",caption:"Simien Mountains National Park, Ethiopia",alt:"Simien Mountains National Park, Ethiopia",photographer:"Bernard Gagnon",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Simien_Mountains_National_Park_01.jpg",license:"CC BY-SA 3.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/",verifiedAt:"2026-11-30"},
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/The%20Simien%20Mountains%2C%20Ethiopia.jpg?width=1200",caption:"Horses grazing in the lower hills of the Simien Mountains — second view",alt:"Horses grazing in the lower hills of the Simien Mountains — second view",photographer:"Barrowbob",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:The_Simien_Mountains,_Ethiopia.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
       ],
       
       naturalAttractions: ['Sankaber, Geech & Chenek escarpments', 'Jinbar Waterfall', 'Ras Dashen (4,550m)', 'Endemic Walia ibex & Gelada troops'],
@@ -1333,7 +1334,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'Ancient capital of the Aksumite Empire featuring monumental carved granite stelae, royal tombs, Ezana’s trilingual inscriptions, and the historic sanctuary of Church of Our Lady Mary of Zion.',
     details: {
       photos: [
-        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Stela%20aksum.jpg?width=1200",caption:"King Ezana's obelisk at Aksum",alt:"King Ezana's obelisk at Aksum",photographer:"Pzbinden7",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Stela_aksum.jpg",license:"GNU Free Documentation License 1.2",licenseUrl:"https://www.gnu.org/licenses/old-licenses/fdl-1.2.html",verifiedAt:"2026-11-30"}
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Aksum%20main%20stelae.jpg?width=1200",caption:"Aksum main stelae",alt:"Aksum main stelae",photographer:"Jnyssen",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Aksum_main_stelae.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"},
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Stelae%20in%20Main%20Stelae%20Field%20-%20Axum%20(Aksum)%20-%20Ethiopia%20-%2001%20(8701101193).jpg?width=1200",caption:"Stelae in the Main Stelae Field, Aksum — second view",alt:"Stelae in the Main Stelae Field, Aksum — second view",photographer:"Adam Jones",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Stelae_in_Main_Stelae_Field_-_Axum_(Aksum)_-_Ethiopia_-_01_(8701101193).jpg",license:"CC BY-SA 2.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/2.0/",verifiedAt:"2026-11-30"}
       ],
       
       historicalSignificance: 'UNESCO World Heritage site preserving 1st–13th century royal funerary stelae and monumental pre-medieval stone engineering.',
