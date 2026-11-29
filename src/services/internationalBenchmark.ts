@@ -517,7 +517,7 @@ export interface AnnualObservation { year: number; value: number }
 export function cleanAnnualObservations(rows: Array<{ date?: string; value?: number | null }>): AnnualObservation[] {
   return rows
     .filter((row): row is { date: string; value: number } =>
-      typeof row.date === 'string' && /^\\d{4}$/.test(row.date) &&
+      typeof row.date === 'string' && /^\d{4}$/.test(row.date) &&
       typeof row.value === 'number' && Number.isFinite(row.value) &&
       Number(row.date) <= new Date().getUTCFullYear()
     )
