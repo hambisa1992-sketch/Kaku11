@@ -132,7 +132,7 @@ async function fetchWdiHistory(
   ];
   const rows = Array.isArray(payload) && Array.isArray(payload[1]) ? payload[1] : [];
   return rows
-    .filter((row) => row.date && /^\\d{4}$/.test(row.date) && typeof row.value === 'number' && Number.isFinite(row.value))
+    .filter((row) => row.date && /^\d{4}$/.test(row.date) && typeof row.value === 'number' && Number.isFinite(row.value))
     .map((row) => ({ year: Number(row.date), value: row.value as number }))
     .sort((a, b) => a.year - b.year);
 }
