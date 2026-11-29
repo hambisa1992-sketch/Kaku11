@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api';
 import { ExternalLink } from 'lucide-react';
 import { EconomicIndicatorItem, NationalProjectItem } from '../types/kaku';
+import { isProjectVerificationStale } from '../services/projectFreshness';
 import { VerificationLabel } from './VerificationLabel';
 
 export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicatorItem[] }) {
