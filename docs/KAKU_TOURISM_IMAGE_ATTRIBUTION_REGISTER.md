@@ -6,7 +6,7 @@ This register records the first documentary image references added to the Touris
 
 | Destination profile | Image / subject | Creator credited on Commons | Licence | Source file page |
 |---|---|---|---|---|
-| Bishoftu crater lakes | Bishoftu Lake, Ethiopia | Ninara (Flickr username: Ninara31) | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Bishoftu_Lake,_Ethiopia_(51644767671).jpg |
+| Bishoftu crater lakes | Bishoftu Lake, Ethiopia | Nina R from Africa (Flickr username: Ninara31) | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Bishoftu_Lake,_Ethiopia_(51644767671).jpg |
 | Bishoftu crater lakes | Bishoftu Lake, Ethiopia (second view) | Nina R from Africa (Flickr username: Ninara31) | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Bishoftu_Lake,_Ethiopia_(51645667400).jpg |
 | Jimma / Aba Jifar Palace | Aba Jifar Palace, Jimma | Rod Waddington | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Aba_Jifar_Palace,_Jimma,_Ethiopia_(17362840816).jpg |
 | Wenchi Crater Lake | Lake view in the Wenchi Crater | DeDuijn | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Lake_wenchi_crater.jpg |
@@ -17,7 +17,6 @@ This register records the first documentary image references added to the Touris
 | Addis Ababa | Addis Ababa skyline | Simfan34 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg |
 | Harar Jugol | Harar Jugol, Ethiopia | Rod Waddington | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Harar_Jugol,_Ethiopia_(14419898066).jpg |
 | Danakil Depression | Dallol satellite image (Sentinel-2) | Yonas Kidane / Sentinel-2 imagery | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Dallol,_Ethiopia.png |
-
 | Bale Mountains / Harenna Forest | Harenna Forest with Bale Mountains behind | Sabine's Sunbird | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Harenna_Forest_and_Bale_Mountains.jpg |
 | Sof Omar Caves | Sof Omar Cave, Ethiopia | Rod Waddington | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Sof_Omar_Cave,_Ethiopia_(10116690765).jpg |
 | Lake Langano | Lake Langano in Oromia, Ethiopia | Ninaras | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Lake_Langano_in_Ethiopia.jpg |
@@ -39,7 +38,7 @@ This register records the first documentary image references added to the Touris
 - A Commons page is the source and attribution record; the image itself is served from Commons Special:FilePath.
 - The Dallol file is a satellite-derived image, not a conventional ground-level photograph. Its caption explicitly identifies it as such.
 - A file page may be moved, deleted or have its licence information corrected by its community. Re-check before any commercial campaign or agency reuse.
-- These are initial image matches, not a complete national photo library. Other destination profiles remain marked as needing a destination-matched documentary photograph until a suitable, reusable image is reviewed.
+- These are initial image matches for the 21 physical destination profiles currently in the seed catalogue, not a complete national photo library. Every new destination added later must receive at least one destination-matched, reusable documentary image before it is marked photo-complete.
 - Future agency, community and photographer submissions must include contributor identity, permission/contract, allowed use, territory, term, attribution wording, edit permissions and withdrawal/contact procedure. Commercially supplied images must not be presented as independently verified evidence.
 
 ## Partner-content separation
