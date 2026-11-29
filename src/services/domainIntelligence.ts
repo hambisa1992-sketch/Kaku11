@@ -1169,9 +1169,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'High-altitude volcanic crater lake (~2,900m) ~155 km west of Addis Ababa featuring hot springs, terraced valleys, island monastery access, and community-managed horse/boat excursions.',
     details: {
       photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20wenchi%20crater.jpg?width=1200", caption: "Lake view in the Wenchi Crater, Ethiopia", alt: "Lake view in the Wenchi Crater, Ethiopia", photographer: "DeDuijn", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Lake_wenchi_crater.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: '2026-11-30' },
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Wonchi%20crater%20lake.jpg?width=1200", caption: "Wonchi crater lake, Ethiopia", alt: "Wonchi crater lake, Ethiopia", photographer: "Tricholome", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Wonchi_crater_lake.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: '2026-11-30' }
-      ],
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20wenchi%20crater.jpg?width=1200", caption: "Lake view in the Wenchi Crater, Ethiopia", alt: "Lake view in the Wenchi Crater, Ethiopia", photographer: "DeDuijn", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Lake_wenchi_crater.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: '2026-11-30' }],
       culturalSignificance: 'Model community-based tourism enterprise where local Wenchi associations manage guiding, boat transfers, and horse rentals.',
       naturalAttractions: ['Caldera rim panoramas', 'Natural mineral hot springs', 'Cherkos island monastery'],
       thingsToDo: ['Caldera descent hike or horseback ride', 'Wooden boat crossing to Cherkos island', 'Hot spring valley walk'],
@@ -1199,9 +1197,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'Eleven medieval monolithic cave churches carved downward out of solid red volcanic tuff during the Zagwe Dynasty (12th–13th centuries), inscribed as one of UNESCO’s earliest World Heritage sites.',
     details: {
       photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn%20Churches%2C%20Lalibela%20Ethiopia%20(1).jpg?width=1200", caption: "Rock-Hewn Churches, Lalibela, Ethiopia", alt: "Rock-Hewn Churches, Lalibela, Ethiopia", photographer: "Radosław Botev", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches%2C_Lalibela_Ethiopia_(1).jpg", license: "CC BY 3.0 Poland", licenseUrl: "https://creativecommons.org/licenses/by/3.0/pl/", verifiedAt: '2026-11-30' },
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn%20Churches%2C%20Lalibela%20Ethiopia%20(3).jpg?width=1200", caption: "Rock-Hewn Churches, Lalibela, Ethiopia", alt: "Rock-Hewn Churches, Lalibela, Ethiopia", photographer: "Radosław Botev", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches%2C_Lalibela_Ethiopia_(3).jpg", license: "CC BY 3.0 Poland", licenseUrl: "https://creativecommons.org/licenses/by/3.0/pl/", verifiedAt: '2026-11-30' }
-      ],
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn%20Churches%2C%20Lalibela%20Ethiopia%20(1).jpg?width=1200", caption: "Rock-Hewn Churches, Lalibela, Ethiopia", alt: "Rock-Hewn Churches, Lalibela, Ethiopia", photographer: "Radosław Botev", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches%2C_Lalibela_Ethiopia_(1).jpg", license: "CC BY 3.0 Poland", licenseUrl: "https://creativecommons.org/licenses/by/3.0/pl/", verifiedAt: '2026-11-30' }],
       historicalSignificance: 'Commissioned under King Gebre Mesqel Lalibela as a sacred New Jerusalem pilgrimage complex.',
       culturalSignificance: 'Living center of Ethiopian Orthodox liturgy, particularly during Genna (Ethiopian Christmas, Jan 7) and Timket.',
       thingsToDo: ['Explore Bete Giyorgis (cross-shaped monolith)', 'Northern & Eastern church trench complexes', 'Asheten Maryam & Yemrehanna Kristos day excursions'],
@@ -1285,9 +1281,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'Ethiopia’s largest lake and UNESCO Biosphere Reserve harboring 14th–17th century painted round island churches (Ura Kidane Mihret, Kebran Gabriel) and the source outlet of the Blue Nile at Tis Abay.',
     details: {
       photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20Tana%2C%20Ethiopia.jpg?width=1200", caption: "Lake Tana, Ethiopia", alt: "Lake Tana, Ethiopia", photographer: "Giustino", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Lake_Tana%2C_Ethiopia.jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: '2026-11-30' },
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Blue%20Nile%20Falls%20-%20Ethiopia.jpg?width=1200", caption: "Blue Nile Falls, Ethiopia", alt: "Blue Nile Falls, Ethiopia", photographer: "Barrowbob", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Blue_Nile_Falls_-_Ethiopia.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: '2026-11-30' }
-      ],
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20Tana%2C%20Ethiopia.jpg?width=1200", caption: "Lake Tana, Ethiopia", alt: "Lake Tana, Ethiopia", photographer: "Giustino", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Lake_Tana%2C_Ethiopia.jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: '2026-11-30' }],
       naturalAttractions: ['Lake Tana wetlands & papyrus boats (tankwa)', 'Blue Nile (Abay) River outlet', 'Tis Abay waterfall gorge'],
       thingsToDo: ['Boat excursion to Zege Peninsula & Ura Kidane Mihret', 'Blue Nile Falls hike', 'Bezawit Hill viewpoint'],
       nearbyDestinations: ['Gondar', 'Lalibela'],
@@ -1498,9 +1492,7 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'UNESCO-listed 16th-century walled town of 368 narrow alleys, 82 mosques, vibrant Harari gey gar houses, spice markets, and centuries-old coffee culture in eastern Ethiopia.',
     details: {
       photos: [
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Harar%20Jugol%2C%20Ethiopia%20(14419898066).jpg?width=1200", caption: "Harar Jugol, Ethiopia", alt: "Harar Jugol, Ethiopia", photographer: "Rod Waddington", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Harar_Jugol%2C_Ethiopia_(14419898066).jpg", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", verifiedAt: '2026-11-30' },
-        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Harar%20Jugol%2C.jpg?width=1200", caption: "Historic House of Amir Abdulahi, Harar Jugol", alt: "Historic House of Amir Abdulahi, Harar Jugol", photographer: "Naif Mohamed", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Harar_Jugol%2C.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: '2026-11-30' }
-      ],
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Harar%20Jugol%2C%20Ethiopia%20(14419898066).jpg?width=1200", caption: "Harar Jugol, Ethiopia", alt: "Harar Jugol, Ethiopia", photographer: "Rod Waddington", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Harar_Jugol%2C_Ethiopia_(14419898066).jpg", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", verifiedAt: '2026-11-30' }],
       historicalSignificance: 'Considered a major historic center of Islamic scholarship in the Horn of Africa; walled in the 16th century under Emir Nur ibn Mujahid.',
       thingsToDo: ['Walk Jugol’s five historic gates', 'Arthur Rimbaud House & Sherif Harar Museum', 'Evening hyena-feeding tradition', 'Harar coffee roasteries'],
       nearbyDestinations: ['Dire Dawa', 'Babile Elephant Sanctuary (check local access)'],
