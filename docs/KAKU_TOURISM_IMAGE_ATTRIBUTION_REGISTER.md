@@ -17,7 +17,8 @@ This register records the first documentary image references added to the Touris
 | Aksum | Stelae in the Main Stelae Field (second view) | Adam Jones | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Stelae_in_Main_Stelae_Field_-_Axum_(Aksum)_-_Ethiopia_-_01_(8701101193).jpg |
 | Addis Ababa | Addis Ababa skyline | Simfan34 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg |
 | Harar Jugol | Harar Jugol, Ethiopia | Rod Waddington | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Harar_Jugol,_Ethiopia_(14419898066).jpg |
-| Danakil Depression | Dallol satellite image (Sentinel-2) | Yonas Kidane / Sentinel-2 imagery | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Dallol,_Ethiopia.png |
+| Danakil Depression | Erta Ale eruption in the Danakil Depression | Iany 1958 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:The_volcano_Erta_Ale_at_the_Danakil_depression_in_Ethiopia.jpg |
+| Danakil Depression | Sulfur pond in Dallol, Danakil Depression (second view) | Barrowbob | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Dallol,_Danakil_Depression.jpg |
 | Bale Mountains / Harenna Forest | Harenna Forest with Bale Mountains behind | Sabine's Sunbird | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Harenna_Forest_and_Bale_Mountains.jpg |
 | Sof Omar Caves | Sof Omar Cave, Ethiopia | Rod Waddington | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Sof_Omar_Cave,_Ethiopia_(10116690765).jpg |
 | Lake Langano | Lake Langano in Oromia, Ethiopia | Ninaras | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Lake_Langano_in_Ethiopia.jpg |
@@ -38,7 +39,6 @@ This register records the first documentary image references added to the Touris
 - If an image is cropped, colour-adjusted or otherwise modified, indicate that modification where the licence requires it.
 - CC BY-SA and GFDL materials carry share-alike / attribution obligations; do not strip their licence terms from the image record.
 - A Commons page is the source and attribution record; the image itself is served from Commons Special:FilePath.
-- The Dallol file is a satellite-derived image, not a conventional ground-level photograph. Its caption explicitly identifies it as such.
 - A file page may be moved, deleted or have its licence information corrected by its community. Re-check before any commercial campaign or agency reuse.
 - These are initial image matches for the 21 physical destination profiles currently in the seed catalogue, not a complete national photo library. Every new destination added later must receive at least one destination-matched, reusable documentary image before it is marked photo-complete.
 - Future agency, community and photographer submissions must include contributor identity, permission/contract, allowed use, territory, term, attribution wording, edit permissions and withdrawal/contact procedure. Commercially supplied images must not be presented as independently verified evidence.
