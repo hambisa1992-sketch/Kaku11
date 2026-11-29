@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { adminAuth } from '../lib/firebase-admin.ts';
 import { db } from '../db/index.ts';
 import { users } from '../db/schema.ts';
+import { isInitialAdminCandidate } from '../lib/adminBootstrap.ts';
 
 export interface DbUser {
   id: number;
@@ -22,7 +23,6 @@ export interface AuthRequest extends Request {
   dbUser?: DbUser;
 }
 
-const INITIAL_ADMIN_EMAIL = (process.env.KAKU_ADMIN_EMAIL || 'hambisa1992@gmail.com').toLowerCase();
 
 export async function getOrCreateDbUser(decoded: DecodedIdToken): Promise<DbUser> {
   const email = (decoded.email || '').toLowerCase();
@@ -34,9 +34,8 @@ export async function getOrCreateDbUser(decoded: DecodedIdToken): Promise<DbUser
       return existing[0];
     }
 
-    const totalUsers = await db.select({ id: users.id }).from(users).limit(1);
-    const isEmailVerified = decoded.email_verified === true;
-    const shouldBeAdmin = (isEmailVerified && email === INITIAL_ADMIN_EMAIL) || totalUsers.length === 0;
+    // Never grant administrator privileges because the database is empty.
+    const shouldBeAdmin = isInitialAdminCandidate(decoded);
     const role = shouldBeAdmin ? 'admin' : 'public';
     const tier = shouldBeAdmin ? 'KAKU_ENTERPRISE' : 'KAKU_PUBLIC';
     const dailyQueryLimit = shouldBeAdmin ? 1000 : 25;
