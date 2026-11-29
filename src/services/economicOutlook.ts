@@ -1,0 +1,211 @@
+/**
+ * KAKU Economic Outlook
+ *
+ * A transparent, descriptive scenario model based on historical World Bank WDI
+ * observations. It is NOT an official forecast or a causal macroeconomic model.
+ * The three paths are sensitivity ranges around a recent-history baseline.
+ */
+export interface EconomicSeriesPoint {
+  year: number;
+  value: number;
+}
+
+export interface EconomicScenarioPoint {
+  year: number;
+  baseline: number;
+  downside: number;
+  upside: number;
+}
+
+export interface EconomicOutlookIndicator {
+  code: string;
+  label: string;
+  unit: string;
+  sourceName: string;
+  sourceUrl: string;
+  latestActual: EconomicSeriesPoint | null;
+  history: EconomicSeriesPoint[];
+  scenarios: EconomicScenarioPoint[];
+  method: string;
+  caveats: string[];
+}
+
+const WDI_SERIES = [
+  {
+    code: 'NY.GDP.MKTP.KD.ZG',
+    label: 'Real GDP growth',
+    unit: '% annual change',
+    method: 'Recent five-year mean blended with a capped linear trend.',
+  },
+  {
+    code: 'FP.CPI.TOTL.ZG',
+    label: 'Consumer price inflation',
+    unit: '% annual change',
+    method: 'Recent five-year mean blended with a capped linear trend.',
+  },
+  {
+    code: 'NE.EXP.GNFS.KD.ZG',
+    label: 'Real exports growth',
+    unit: '% annual change',
+    method: 'Recent five-year mean blended with a capped linear trend.',
+  },
+] as const;
+
+function mean(values: number[]): number {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function standardDeviation(values: number[]): number {
+  if (values.length < 2) return 0;
+  const avg = mean(values);
+  return Math.sqrt(mean(values.map((value) => (value - avg) ** 2)));
+}
+
+function linearSlope(points: EconomicSeriesPoint[]): number {
+  if (points.length < 2) return 0;
+  const xMean = mean(points.map((point) => point.year));
+  const yMean = mean(points.map((point) => point.value));
+  const numerator = points.reduce(
+    (sum, point) => sum + (point.year - xMean) * (point.value - yMean),
+    0
+  );
+  const denominator = points.reduce((sum, point) => sum + (point.year - xMean) ** 2, 0);
+  return denominator ? numerator / denominator : 0;
+}
+
+export function buildEconomicScenarios(
+  history: EconomicSeriesPoint[],
+  horizon = 3
+): EconomicScenarioPoint[] {
+  const clean = history
+    .filter((point) => Number.isInteger(point.year) && Number.isFinite(point.value))
+    .sort((a, b) => a.year - b.year)
+    .slice(-15);
+  if (clean.length < 6) return [];
+
+  const recent = clean.slice(-5);
+  const recentMean = mean(recent.map((point) => point.value));
+  const slope = linearSlope(recent);
+  const volatility = standardDeviation(recent.map((point) => point.value));
+  const uncertainty = Math.max(volatility * 0.65, 0.35);
+  const latestYear = clean[clean.length - 1].year;
+  const recentSlope = Math.max(-0.75, Math.min(0.75, slope));
+
+  return Array.from({ length: Math.max(1, Math.min(5, horizon)) }, (_, index) => {
+    const step = index + 1;
+    const trendValue = recentMean + recentSlope * step;
+    const baseline = recentMean * 0.7 + trendValue * 0.3;
+    const spread = uncertainty * Math.sqrt(step);
+    return {
+      year: latestYear + step,
+      baseline: Number(baseline.toFixed(2)),
+      downside: Number((baseline - spread).toFixed(2)),
+      upside: Number((baseline + spread).toFixed(2)),
+    };
+  });
+}
+
+async function fetchWdiHistory(
+  indicatorCode: string,
+  startYear: number,
+  endYear: number
+): Promise<EconomicSeriesPoint[]> {
+  const url = new URL(
+    `https://api.worldbank.org/v2/country/ETH/indicator/${indicatorCode}`
+  );
+  url.searchParams.set('format', 'json');
+  url.searchParams.set('date', `${startYear}:${endYear}`);
+  url.searchParams.set('per_page', '100');
+
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(12000),
+    headers: {
+      'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0',
+      Accept: 'application/json',
+    },
+  });
+  if (!response.ok) throw new Error(`World Bank WDI returned HTTP ${response.status}`);
+
+  const payload = (await response.json()) as [
+    unknown,
+    Array<{ date?: string; value?: number | null }>?
+  ];
+  const rows = Array.isArray(payload) && Array.isArray(payload[1]) ? payload[1] : [];
+  return rows
+    .filter((row) => row.date && /^\\d{4}$/.test(row.date) && typeof row.value === 'number' && Number.isFinite(row.value))
+    .map((row) => ({ year: Number(row.date), value: row.value as number }))
+    .sort((a, b) => a.year - b.year);
+}
+
+export async function getEthiopiaEconomicOutlook(options?: {
+  horizon?: number;
+  endYear?: number;
+}): Promise<{
+  country: 'Ethiopia';
+  generatedAt: string;
+  source: string;
+  outlookType: 'historical_scenario_analysis';
+  horizonYears: number;
+  indicators: EconomicOutlookIndicator[];
+  methodology: string[];
+  limitations: string[];
+}> {
+  const currentYear = new Date().getUTCFullYear();
+  const endYear = Math.min(options?.endYear || currentYear - 1, currentYear - 1);
+  const startYear = endYear - 19;
+  const horizon = Math.max(1, Math.min(5, Math.floor(options?.horizon || 3)));
+
+  const indicators = await Promise.all(
+    WDI_SERIES.map(async (spec): Promise<EconomicOutlookIndicator> => {
+      try {
+        const history = await fetchWdiHistory(spec.code, startYear, endYear);
+        return {
+          ...spec,
+          sourceName: 'World Bank — World Development Indicators',
+          sourceUrl: `https://data.worldbank.org/indicator/${spec.code}?locations=ET`,
+          latestActual: history.length ? history[history.length - 1] : null,
+          history,
+          scenarios: buildEconomicScenarios(history, horizon),
+          caveats: history.length < 6
+            ? ['Insufficient annual observations for a scenario range; no projection is shown.']
+            : [
+                'Scenario paths extrapolate recent historical behaviour; they are not official forecasts.',
+                'The model does not explicitly estimate policy shocks, conflict, weather, commodity prices, FX reforms or global demand.',
+              ],
+        };
+      } catch (error) {
+        return {
+          ...spec,
+          sourceName: 'World Bank — World Development Indicators',
+          sourceUrl: `https://data.worldbank.org/indicator/${spec.code}?locations=ET`,
+          latestActual: null,
+          history: [],
+          scenarios: [],
+          caveats: [error instanceof Error ? error.message : 'Historical series could not be retrieved.'],
+        };
+      }
+    })
+  );
+
+  return {
+    country: 'Ethiopia',
+    generatedAt: new Date().toISOString(),
+    source: 'World Bank — World Development Indicators API',
+    outlookType: 'historical_scenario_analysis',
+    horizonYears: horizon,
+    indicators,
+    methodology: [
+      'Use annual historical WDI observations for Ethiopia, with up to 20 years retrieved.',
+      'Calculate the recent five-year mean and a linear trend fitted to those five observations.',
+      'Blend the recent mean (70%) with the capped trend path (30%) for the central scenario.',
+      'Construct downside/upside sensitivity paths using recent five-year volatility and a square-root horizon adjustment.',
+    ],
+    limitations: [
+      'This is an exploratory statistical scenario tool, not a structural macroeconomic model or a professional consensus forecast.',
+      'Historical relationships may break after policy changes, conflict, drought, commodity shocks, external financing changes or statistical rebasing.',
+      'World Bank observations can be revised; the latest available observation may lag the current year.',
+      'The scenario range is not a probability interval and should not be interpreted as a confidence interval.',
+      'Use current official Ethiopian Statistics Service, National Bank of Ethiopia, Ministry of Finance and IMF publications alongside this analysis.',
+    ],
+  };
+}
