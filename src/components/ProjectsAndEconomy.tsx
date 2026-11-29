@@ -408,7 +408,8 @@ type PrimaryEconomicPayload = {
     sourceName: string;
     sourceUrl: string;
     status: string;
-    releases: Array<{ title: string; url: string; reportingPeriod: string | null; publicationDate: string | null }>;
+    releases: Array<{ title: string; url: string; reportingPeriod: string | null; publicationDate: string | null; metrics: { headlineInflationYoy: number | null; inflationMom: number | null; foodInflationYoy: number | null; nonFoodInflationYoy: number | null; twelveMonthAverageInflation: number | null } | null; extractionNote: string }>;
+    monthlyObservations: Array<{ reportingPeriod: string; publicationDate: string | null; headlineInflationYoy: number | null; inflationMom: number | null; foodInflationYoy: number | null; nonFoodInflationYoy: number | null; twelveMonthAverageInflation: number | null; sourceUrl: string; extractionNote: string }>;
     note: string;
   };
   otherOfficialSources: Array<{ name: string; url: string; coverage: string; integrationStatus: string }>;
