@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/api';
 import { useEffect, useState } from 'react';
 import { ExternalLink, Search, X } from 'lucide-react';
 import { ClaimEvidenceItem, KnowledgeRecordItem } from '../types/kaku';
@@ -53,7 +54,7 @@ export function KnowledgeExplorer({
         if (originFilter !== 'all') params.set('origin', originFilter);
         if (query.trim()) params.set('q', query.trim());
 
-        const res = await fetch(`/api/knowledge?${params.toString()}`, {
+        const res = await apiFetch(`/api/knowledge?${params.toString()}`, {
           signal: controller.signal,
         });
         if (res.ok) {
@@ -78,7 +79,7 @@ export function KnowledgeExplorer({
     setSelectedSlug(slug);
     setDetailLoading(true);
     try {
-      const res = await fetch(`/api/knowledge/${encodeURIComponent(slug)}`);
+      const res = await apiFetch(`/api/knowledge/${encodeURIComponent(slug)}`);
       if (res.ok) {
         const data = (await res.json()) as {
           record: KnowledgeRecordItem;
