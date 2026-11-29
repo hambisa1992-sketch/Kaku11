@@ -1293,6 +1293,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       photos: [
         { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20Tana%2C%20Ethiopia.jpg?width=1200", caption: "Lake Tana, Ethiopia", alt: "Lake Tana, Ethiopia", photographer: "Giustino", sourceName: 'Wikimedia Commons', sourceUrl: "https://commons.wikimedia.org/wiki/File:Lake_Tana%2C_Ethiopia.jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: '2026-11-30' },
         { url: "https://commons.wikimedia.org/wiki/Special:FilePath/ET%20Gondar%20asv2018-02%20img02%20Fasil%20Ghebbi.jpg?width=1200", caption: "Fasil Ghebbi fortress in Gondar, Ethiopia", alt: "Fasil Ghebbi fortress in Gondar, Ethiopia", photographer: "A.Savin, Wikipedia", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:ET_Gondar_asv2018-02_img02_Fasil_Ghebbi.jpg", license: "Free Art License", licenseUrl: "https://artlibre.org/licence/lal/en/", verifiedAt: "2026-11-30" },
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Simien%20Mountains%2C%20Ethiopia.jpg?width=1200", caption: "Simien Mountains, Ethiopia", alt: "Simien Mountains, Ethiopia", photographer: "Barrowbob", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Simien_Mountains,_Ethiopia.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: "2026-11-30" },
       ],
       naturalAttractions: ['Lake Tana wetlands & papyrus boats (tankwa)', 'Blue Nile (Abay) River outlet', 'Tis Abay waterfall gorge'],
       thingsToDo: ['Boat excursion to Zege Peninsula & Ura Kidane Mihret', 'Blue Nile Falls hike', 'Bezawit Hill viewpoint'],
@@ -1482,6 +1484,12 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
         { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Konso%20village%20in%20the%20Cultural%20Landscape%20of%20Konso.jpg?width=1200", caption: "Traditional houses in a Konso village", alt: "Traditional houses in a Konso village", photographer: "JosepMGracia", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Konso_village_in_the_Cultural_Landscape_of_Konso.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: "2026-11-30" },
       ,
         { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Nechisar%20National%20Park%2C%20Ethiopia.jpg?width=1200", caption: "Amaro Mountains in Nechisar National Park between Lake Abaya and Lake Chamo", alt: "Amaro Mountains in Nechisar National Park between Lake Abaya and Lake Chamo", photographer: "Yin Myo Aung", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Nechisar_National_Park,_Ethiopia.jpg", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/", verifiedAt: "2026-11-30" },
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopia%20Gheralta%20MonkStanding.JPG?width=1200", caption: "Monk at Abuna Yemata Guh rock-hewn church, Gheralta", alt: "Monk at Abuna Yemata Guh rock-hewn church, Gheralta", photographer: "Charliefleurene", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Ethiopia_Gheralta_MonkStanding.JPG", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/", verifiedAt: "2026-11-30" },
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Hawassa%20lake%2C%20Ethiopia.jpg?width=1200", caption: "Lake Hawassa, Ethiopia", alt: "Lake Hawassa, Ethiopia", photographer: "Tamirat hussen", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Hawassa_lake,_Ethiopia.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: "2026-11-30" },
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Tutu%20Fella%20Phallic%20Stele%202.jpg?width=1200", caption: "Tutu Fela stelae tumulus, Gedeo Cultural Landscape", alt: "Tutu Fela stelae tumulus, Gedeo Cultural Landscape", photographer: "Arminius1000", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Tutu_Fella_Phallic_Stele_2.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: "2026-11-30" },
       ],
       thingsToDo: ['National Museum of Ethiopia', 'Unity Park (Menelik Palace)', 'Ethnological Museum at AAU', 'Entoto Park eucalyptus trails', 'Shiromeda weaving & Tomoca coffee'],
       nearbyDestinations: ['Bishoftu Crater Lakes', 'Wenchi Crater Lake', 'Tiya Stelae'],
@@ -1588,6 +1596,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     details: {
       photos: [
         { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Baro%20river%20Gambela.jpg?width=1200", caption: "Baro River in Gambela, Ethiopia", alt: "Baro River in Gambela, Ethiopia", photographer: "T U R K A I R O", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Baro_river_Gambela.jpg", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/", verifiedAt: "2026-11-30" },
+      ,
+        { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Passenger%20Acces%20of%20Dire%20Dawa%20Train%20Station.jpg?width=1200", caption: "Passenger access at Dire Dawa Train Station", alt: "Passenger access at Dire Dawa Train Station", photographer: "Qchasserieau", sourceName: "Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Passenger_Acces_of_Dire_Dawa_Train_Station.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", verifiedAt: "2026-11-30" },
       ],
 
       
