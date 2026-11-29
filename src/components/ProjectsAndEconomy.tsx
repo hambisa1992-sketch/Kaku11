@@ -287,34 +287,29 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
 }
 
 
+
+type OutlookPoint = { year: number; value: number };
+type OutlookScenario = { year: number; baseline: number; downside: number; upside: number };
 type OutlookIndicator = {
-  key: string;
+  code: string;
   label: string;
   unit: string;
-  interpretation: string;
-  observations: Array<{ year: number; value: number }>;
-  scenarios: null | {
-    forecastYear: number;
-    latest: { year: number; value: number };
-    baseline: number;
-    downside: number;
-    upside: number;
-    trendPerYear: number;
-    historicalVolatility: number;
-    observationsUsed: number;
-    method: string;
-  };
-  status: string;
+  method: string;
   sourceName: string;
   sourceUrl: string;
+  latestActual: OutlookPoint | null;
+  history: OutlookPoint[];
+  scenarios: OutlookScenario[];
+  caveats: string[];
 };
 type OutlookPayload = {
   generatedAt: string;
-  forecastHorizon: string;
-  classification: string;
-  methodology: string;
-  limitations: string[];
+  source: string;
+  outlookType: string;
+  horizonYears: number;
   indicators: OutlookIndicator[];
+  methodology: string[];
+  limitations: string[];
 };
 
 export function EconomicOutlook() {
@@ -326,7 +321,7 @@ export function EconomicOutlook() {
     let active = true;
     apiFetch('/api/economy/outlook')
       .then(async (response) => {
-        if (!response.ok) throw new Error('The World Bank historical data service is temporarily unavailable.');
+        if (!response.ok) throw new Error('Historical World Bank data is temporarily unavailable.');
         return response.json() as Promise<OutlookPayload>;
       })
       .then((payload) => { if (active) setData(payload); })
@@ -341,9 +336,7 @@ export function EconomicOutlook() {
         <div>
           <p className="text-xs font-semibold tracking-widest uppercase text-[#BB9445] mb-1">Evidence-led analysis · Scenario modelling</p>
           <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900">KAKU Economic Outlook</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
-            What might happen next? KAKU extends historical trends into a baseline, downside and upside scenario. These are analytical scenarios, not official forecasts.
-          </p>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">What might happen next? Explore baseline, downside and upside scenarios built from Ethiopia’s historical economic data. These are not official forecasts.</p>
         </div>
         {data && <span className="text-xs text-slate-500">Retrieved {new Date(data.generatedAt).toLocaleString()}</span>}
       </div>
@@ -353,56 +346,45 @@ export function EconomicOutlook() {
       {data && (
         <>
           <div className="rounded-xl border border-[#BB9445]/40 bg-[#FBF8F0] p-4 text-sm text-slate-700">
-            <strong className="text-slate-900">{data.classification}</strong>
-            <p className="mt-1 leading-relaxed">{data.methodology}</p>
+            <strong className="text-slate-900">KAKU statistical scenario analysis · {data.horizonYears}-year horizon</strong>
+            <p className="mt-1">Based on historical World Bank observations. Not an official forecast, probability interval or investment recommendation.</p>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {data.indicators.map((item) => (
-              <article key={item.key} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+              <article key={item.code} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="font-semibold text-slate-900">{item.label}</h3>
-                    <p className="mt-1 text-xs text-slate-500">{item.interpretation}</p>
+                    <p className="mt-1 text-xs text-slate-500">{item.unit}</p>
                   </div>
                   <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#084868] underline underline-offset-2">World Bank source</a>
                 </div>
-                {item.scenarios ? (
+                {item.latestActual ? (
                   <>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-lg bg-slate-50 p-3">
-                        <p className="text-[11px] uppercase tracking-wide text-slate-500">Latest ({item.scenarios.latest.year})</p>
-                        <p className="mt-1 text-xl font-semibold font-mono text-slate-900">{item.scenarios.latest.value.toLocaleString(undefined,{maximumFractionDigits:2})} <span className="text-xs font-normal">{item.unit}</span></p>
-                      </div>
-                      <div className="rounded-lg bg-[#F0F6F8] p-3">
-                        <p className="text-[11px] uppercase tracking-wide text-slate-500">Baseline · {item.scenarios.forecastYear}</p>
-                        <p className="mt-1 text-xl font-semibold font-mono text-[#084868]">{item.scenarios.baseline.toLocaleString(undefined,{maximumFractionDigits:2})} <span className="text-xs font-normal">{item.unit}</span></p>
-                      </div>
+                    <div className="rounded-lg bg-slate-50 p-3">
+                      <p className="text-[11px] uppercase tracking-wide text-slate-500">Latest available observation · {item.latestActual.year}</p>
+                      <p className="mt-1 text-2xl font-semibold font-mono text-slate-900">{item.latestActual.value.toLocaleString(undefined,{maximumFractionDigits:2})} <span className="text-xs font-normal">{item.unit}</span></p>
                     </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-xs"><span className="text-slate-500">Downside scenario</span><strong className="font-mono">{item.scenarios.downside.toLocaleString(undefined,{maximumFractionDigits:2})} {item.unit}</strong></div>
-                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-[#BB9445]" style={{width: `${Math.max(3,Math.min(100,Math.abs(item.scenarios.downside)/(Math.max(Math.abs(item.scenarios.downside),Math.abs(item.scenarios.baseline),Math.abs(item.scenarios.upside),1))*100))}%`}} /></div>
-                      <div className="flex justify-between text-xs"><span className="text-slate-500">Upside scenario</span><strong className="font-mono">{item.scenarios.upside.toLocaleString(undefined,{maximumFractionDigits:2})} {item.unit}</strong></div>
-                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-[#2592B1]" style={{width: `${Math.max(3,Math.min(100,Math.abs(item.scenarios.upside)/(Math.max(Math.abs(item.scenarios.downside),Math.abs(item.scenarios.baseline),Math.abs(item.scenarios.upside),1))*100))}%`}} /></div>
-                    </div>
-                    <p className="text-xs text-slate-500">Trend: {item.scenarios.trendPerYear} per year · Historical volatility: {item.scenarios.historicalVolatility} · {item.scenarios.observationsUsed} annual observations</p>
+                    {item.scenarios.length > 0 ? (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-xs">
+                          <thead><tr className="border-b border-slate-100 text-left text-slate-500"><th className="py-2">Year</th><th className="py-2 text-right">Downside</th><th className="py-2 text-right">Baseline</th><th className="py-2 text-right">Upside</th></tr></thead>
+                          <tbody>{item.scenarios.map((scenario) => <tr key={scenario.year} className="border-b border-slate-50"><td className="py-2 font-mono">{scenario.year}</td><td className="py-2 text-right font-mono">{scenario.downside.toFixed(2)}</td><td className="py-2 text-right font-mono font-semibold text-[#084868]">{scenario.baseline.toFixed(2)}</td><td className="py-2 text-right font-mono">{scenario.upside.toFixed(2)}</td></tr>)}</tbody>
+                        </table>
+                      </div>
+                    ) : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Insufficient annual observations for a scenario range. No projection is shown.</p>}
+                    <div className="flex flex-wrap gap-1.5">{item.history.map((point) => <span key={point.year} className="rounded bg-slate-50 px-2 py-1 text-[10px] font-mono text-slate-600">{point.year}: {point.value.toLocaleString(undefined,{maximumFractionDigits:1})}</span>)}</div>
+                    <p className="text-[11px] text-slate-500">{item.method}</p>
                   </>
-                ) : (
-                  <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Not enough comparable annual observations to generate a responsible scenario.</p>
-                )}
-                <div className="border-t border-slate-100 pt-3 space-y-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {item.observations.map((point) => <span key={point.year} className="rounded bg-slate-50 px-2 py-1 text-[10px] font-mono text-slate-600">{point.year}: {point.value.toLocaleString(undefined,{maximumFractionDigits:1})}</span>)}
-                  </div>
-                  <p className="text-[11px] text-slate-400">Source: {item.sourceName} · Historical series may be revised.</p>
-                </div>
+                ) : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{item.caveats.join(' ')}</p>}
+                <p className="border-t border-slate-100 pt-3 text-[11px] text-slate-400">Source: {item.sourceName} · Historical data may be revised.</p>
               </article>
             ))}
           </div>
-          <div className="rounded-xl border border-slate-200 p-5">
-            <h3 className="font-semibold text-slate-900">How to interpret these scenarios</h3>
-            <ul className="mt-2 list-disc pl-5 space-y-1 text-sm leading-relaxed text-slate-600">
-              {data.limitations.map((note) => <li key={note}>{note}</li>)}
-            </ul>
+          <div className="rounded-xl border border-slate-200 p-5 space-y-3">
+            <h3 className="font-semibold text-slate-900">Methodology and limitations</h3>
+            <ol className="list-decimal pl-5 space-y-1 text-sm leading-relaxed text-slate-600">{data.methodology.map((note) => <li key={note}>{note}</li>)}</ol>
+            <ul className="list-disc pl-5 space-y-1 text-sm leading-relaxed text-slate-600">{data.limitations.map((note) => <li key={note}>{note}</li>)}</ul>
           </div>
         </>
       )}
