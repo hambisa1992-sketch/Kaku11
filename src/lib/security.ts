@@ -52,6 +52,17 @@ export function isSafeHttpUrl(rawUrl: string): boolean {
   }
 }
 
+/** Resolve an HTTP redirect only when its destination passes the same URL policy. */
+export function getSafeRedirectUrl(currentUrl: string, location: string | null): string | null {
+  if (!location) return null;
+  try {
+    const target = new URL(location, currentUrl).toString();
+    return isSafeHttpUrl(target) ? target : null;
+  } catch {
+    return null;
+  }
+}
+
 export function sanitizeUntrustedText(text: string, maxLength = 2000): string {
   return text
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
