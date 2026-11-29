@@ -549,13 +549,22 @@ function KakuPlatform() {
                         practical travel intelligence.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => navigateToView('projects')}
-                      className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
-                    >
-                      Open Live Ethiopia Map →
-                    </button>
+                    <div className="flex flex-wrap gap-4">
+                      <button
+                        type="button"
+                        onClick={() => navigateToView('tourism')}
+                        className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
+                      >
+                        Explore Tourism →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateToView('projects')}
+                        className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
+                      >
+                        Open Live Ethiopia Map →
+                      </button>
+                    </div>
                   </div>
                 </article>
               </div>
