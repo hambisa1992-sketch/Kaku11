@@ -140,7 +140,7 @@ const ETHIOPIAN_REGIONS = [
 const textValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
 const normalizeRegionLabel = (value: string) =>
-  value.toLocaleLowerCase().replace(/\\s+region$/i, '').replace(/[’']/g, "'").trim();
+  value.toLocaleLowerCase().replace(/\s+region$/i, '').replace(/[’']/g, "'").trim();
 
 function hasCoordinates(place: Destination) {
   return typeof place.latitude === 'number' && Number.isFinite(place.latitude) &&
