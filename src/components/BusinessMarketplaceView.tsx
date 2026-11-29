@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/api';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Building2,
@@ -124,7 +125,7 @@ export function BusinessMarketplaceView() {
       if (selectedRegion !== 'all') params.set('region', selectedRegion);
       if (query.trim()) params.set('q', query.trim());
 
-      const res = await fetch(`/api/business-marketplace?${params.toString()}`);
+      const res = await apiFetch(`/api/business-marketplace?${params.toString()}`);
       if (!res.ok) throw new Error('Failed to load business marketplace directory.');
       const data = (await res.json()) as { categories: BusinessCategory[]; businesses: BusinessItem[] };
       setCategories(data.categories || []);
@@ -153,7 +154,7 @@ export function BusinessMarketplaceView() {
     setAiLoading(true);
     setAiResult(null);
     try {
-      const res = await fetch('/api/businesses/ai-search', {
+      const res = await apiFetch('/api/businesses/ai-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: aiPrompt }),
@@ -172,7 +173,7 @@ export function BusinessMarketplaceView() {
     setInquirySubmitting(true);
     setInquiryResult(null);
     try {
-      const res = await fetch(`/api/businesses/${selectedBusiness.id}/inquiry`, {
+      const res = await apiFetch(`/api/businesses/${selectedBusiness.id}/inquiry`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inquiryForm),
@@ -209,7 +210,7 @@ export function BusinessMarketplaceView() {
         .map((s) => s.trim())
         .filter(Boolean);
 
-      const res = await fetch('/api/businesses', {
+      const res = await apiFetch('/api/businesses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

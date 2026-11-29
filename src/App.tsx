@@ -346,7 +346,7 @@ function KakuPlatform() {
                     <span className="text-[#D9B96F]">with greater clarity.</span>
                   </h1>
                   <p className="kaku-reveal kaku-delay-2 mt-6 max-w-xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">
-                    Explore the country’s economy, people, places, projects and opportunities through connected intelligence and evidence-led research.
+                    An independent research platform bringing Ethiopia’s economy, regions, people, history and opportunities into one evidence-led view. Explore original sources, understand context and compare what is changing.
                   </p>
                   <div className="kaku-reveal kaku-delay-3 mt-8 flex flex-col gap-3 sm:flex-row">
                     <button type="button" onClick={() => askAssistant("Give me a sourced overview of Ethiopia's most important current developments and opportunities.")} className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#D0AA5E] px-5 py-3 text-sm font-bold text-[#102F3D] shadow-lg shadow-black/20 transition duration-300 hover:-translate-y-0.5 hover:bg-[#E3C47F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
@@ -387,6 +387,36 @@ function KakuPlatform() {
                   <span className="mt-1 block text-xs text-slate-500">{item.detail}</span>
                 </button>
               ))}
+            </section>
+
+            {/* Who KAKU serves and how to use it */}
+            <section className="space-y-5" aria-labelledby="kaku-audience-title">
+              <div className="max-w-3xl space-y-2">
+                <p className="text-xs font-semibold tracking-widest uppercase text-[#2592B1]">A practical national knowledge resource</p>
+                <h2 id="kaku-audience-title" className="text-2xl sm:text-3xl font-semibold text-slate-900">One platform. Different ways to understand Ethiopia.</h2>
+                <p className="text-sm leading-6 text-slate-600">KAKU is designed for people who need more than headlines: context, traceable evidence and a clear path to the original information.</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  { title: 'Citizens & diaspora', detail: 'Understand national and regional developments, public services and changes over time.' },
+                  { title: 'Researchers & media', detail: 'Explore dated records, compare sources and follow evidence back to its publisher.' },
+                  { title: 'Businesses & investors', detail: 'Research sectors, trade, regulations, infrastructure and market signals.' },
+                  { title: 'Visitors & institutions', detail: 'Discover Ethiopia’s regions, cities, heritage, development and national context.' },
+                ].map((item) => (
+                  <article key={item.title} className="rounded-xl border border-slate-200 bg-white p-4">
+                    <h3 className="text-sm font-semibold text-[#084868]">{item.title}</h3>
+                    <p className="mt-2 text-xs leading-5 text-slate-600">{item.detail}</p>
+                  </article>
+                ))}
+              </div>
+              <div className="rounded-xl border border-[#2592B1]/20 bg-[#2592B1]/5 p-4 sm:p-5">
+                <h3 className="text-sm font-semibold text-slate-900">How to use KAKU</h3>
+                <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs leading-5 text-slate-600">
+                  <p><strong className="text-[#084868]">1. Explore a topic.</strong> Start with a domain, region, city, project or question.</p>
+                  <p><strong className="text-[#084868]">2. Examine the evidence.</strong> Check dates, reporting periods, classifications and source publishers.</p>
+                  <p><strong className="text-[#084868]">3. Verify and compare.</strong> Open original sources and distinguish documented facts from analysis or estimates.</p>
+                </div>
+              </div>
             </section>
 
             {/* Quick domain navigation */}

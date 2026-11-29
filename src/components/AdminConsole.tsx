@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/api';
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -95,10 +96,10 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
       const token = await getIdToken();
       if (!token) return;
       const [res, subRes] = await Promise.all([
-        fetch('/api/admin/dashboard', {
+        apiFetch('/api/admin/dashboard', {
           headers: { Authorization: `Bearer ${token}` },
         }),
-        fetch('/api/admin/submissions', {
+        apiFetch('/api/admin/submissions', {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
@@ -110,7 +111,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
         setSubmissions(subJson.submissions || []);
       }
       if (profile?.role === 'admin') {
-        const uRes = await fetch('/api/admin/users', {
+        const uRes = await apiFetch('/api/admin/users', {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (uRes.ok) {
@@ -133,7 +134,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     setFeedback(null);
     try {
       const token = await getIdToken();
-      const res = await fetch(`/api/admin/sources/${sourceId}/collect`, {
+      const res = await apiFetch(`/api/admin/sources/${sourceId}/collect`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -158,7 +159,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     setFeedback(null);
     try {
       const token = await getIdToken();
-      const res = await fetch('/api/admin/collect-all', {
+      const res = await apiFetch('/api/admin/collect-all', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -188,7 +189,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     setActionBusy(`verify-${id}`);
     try {
       const token = await getIdToken();
-      const res = await fetch(`/api/admin/knowledge/${id}/verify`, {
+      const res = await apiFetch(`/api/admin/knowledge/${id}/verify`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -210,7 +211,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     setFeedback(null);
     try {
       const token = await getIdToken();
-      const res = await fetch('/api/admin/knowledge', {
+      const res = await apiFetch('/api/admin/knowledge', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -246,7 +247,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     setActionBusy(`proj-${project.id}`);
     try {
       const token = await getIdToken();
-      await fetch(`/api/admin/projects/${project.id}`, {
+      await apiFetch(`/api/admin/projects/${project.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -268,7 +269,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     setActionBusy('qa-run');
     try {
       const token = await getIdToken();
-      const res = await fetch('/api/admin/qa/run-evaluation', {
+      const res = await apiFetch('/api/admin/qa/run-evaluation', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -282,7 +283,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
 
   const handleUserTierUpdate = async (userId: number, role: string, tier: string) => {
     const token = await getIdToken();
-    await fetch(`/api/admin/users/${userId}`, {
+    await apiFetch(`/api/admin/users/${userId}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -298,7 +299,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     setFeedback(null);
     try {
       const token = await getIdToken();
-      const res = await fetch('/api/admin/benchmarks/sync', {
+      const res = await apiFetch('/api/admin/benchmarks/sync', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -327,7 +328,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     setFeedback(null);
     try {
       const token = await getIdToken();
-      const res = await fetch(`/api/admin/memory/${idNum}/revise`, {
+      const res = await apiFetch(`/api/admin/memory/${idNum}/revise`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -361,7 +362,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     setFeedback(null);
     try {
       const token = await getIdToken();
-      const res = await fetch(`/api/admin/submissions/${id}`, {
+      const res = await apiFetch(`/api/admin/submissions/${id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

@@ -16,10 +16,16 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
           </h2>
         </div>
         <p className="text-xs text-slate-500">
-          Every indicator displays its explicit reporting period, publisher, and update date.
+          Each figure shows its reporting period and source. “Last checked” is KAKU’s retrieval/review date, not the publisher’s release date.
         </p>
       </div>
 
+      {indicators.length === 0 ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+          <h3 className="font-semibold">Economic indicators are not available yet</h3>
+          <p className="mt-1 leading-6">KAKU is unable to display a sourced snapshot right now. No figures are being estimated or invented. Please check again after the data service is restored.</p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {indicators.map((ind) => (
           <div
@@ -30,7 +36,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
               <div className="flex items-center justify-between gap-2 text-xs">
                 <VerificationLabel status={ind.verificationStatus} />
                 <span className="font-mono tabular-nums text-slate-400">
-                  Updated {ind.updatedDate}
+                  Last checked {ind.updatedDate}
                 </span>
               </div>
               <h3 className="text-sm font-semibold text-slate-700">{ind.label}</h3>
@@ -46,7 +52,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
                       : 'text-amber-800'
                   }
                 >
-                  {ind.dataOrigin === 'live_api' ? 'Live Official API' : 'Reference Baseline'}
+                  {ind.dataOrigin === 'live_api' ? 'Live API retrieval' : 'Seed / curated reference'}
                 </span>
               </p>
               {ind.notes && <p className="text-xs text-slate-600 leading-relaxed">{ind.notes}</p>}
@@ -67,6 +73,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
           </div>
         ))}
       </div>
+      )}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   claimEvidence,
@@ -447,10 +447,71 @@ async function upsertSourceRegistry(): Promise<Map<string, number>> {
   return map;
 }
 
+/**
+ * Apply narrowly scoped, idempotent corrections to legacy seed rows.
+ * Live API values are deliberately excluded: only seed_reference rows are changed.
+ */
+async function ensureEvidenceQualityBaseline(): Promise<void> {
+  const reviewedOn = '2026-11-29';
+  const withheldIndicatorCodes = [
+    'WB_GDP_GROWTH',
+    'WB_GDP_CURRENT_USD',
+    'WB_POPULATION',
+  ];
+
+  await db
+    .update(economicIndicators)
+    .set({
+      value: 'Not available — awaiting live World Bank API sync',
+      reportingPeriod: 'No validated reference year — pending live sync',
+      updatedDate: reviewedOn,
+      verificationStatus: 'PENDING',
+      notes: 'Legacy seed value withheld because its reference year is not validated. Populate only from the corresponding World Bank API indicator. Last checked is KAKU’s review date, not a statistical release date.',
+    })
+    .where(
+      and(
+        inArray(economicIndicators.code, withheldIndicatorCodes),
+        eq(economicIndicators.dataOrigin, 'seed_reference')
+      )
+    );
+
+  const pendingSeedSlugs = [
+    'ethiopia-major-exports-commodities-profile',
+    'ethiopia-foreign-investment-establishment-guide',
+    'ethiopia-unesco-heritage-tourism-destinations',
+    'ethiopia-history-geography-languages-overview',
+    'ethiopia-higher-education-tvet-universities-overview',
+    'ethiopia-public-health-infrastructure-overview',
+    'living-working-in-addis-ababa-practical-guide',
+    'telecom-liberalization-digital-finance-ethiopia',
+  ];
+
+  await db
+    .update(knowledgeRecords)
+    .set({ verificationStatus: 'PENDING' })
+    .where(
+      and(
+        inArray(knowledgeRecords.slug, pendingSeedSlugs),
+        eq(knowledgeRecords.dataOrigin, 'seed_reference')
+      )
+    );
+
+  await db
+    .update(economicIndicators)
+    .set({ verificationStatus: 'PENDING', updatedDate: reviewedOn })
+    .where(
+      and(
+        inArray(economicIndicators.code, ['NBE_FX_REGIME', 'IMF_PROGRAM_ECF']),
+        eq(economicIndicators.dataOrigin, 'seed_reference')
+      )
+    );
+}
+
 export async function ensureInitialSeed(): Promise<void> {
   if (seededOnce) return;
 
   const sourceByDomain = await upsertSourceRegistry();
+  await ensureEvidenceQualityBaseline();
 
   // Ensure existing initial seed rows are explicitly flagged as seed_reference (honest provenance)
   const [{ value: existingRecords }] = await db.select({ value: count() }).from(knowledgeRecords);
@@ -468,44 +529,44 @@ export async function ensureInitialSeed(): Promise<void> {
     {
       code: 'WB_GDP_GROWTH',
       label: 'Real GDP Growth (Annual %)',
-      value: '7.1%',
+      value: 'Not available — awaiting live World Bank API sync',
       unit: 'Annual % change',
-      reportingPeriod: 'Baseline Reference (Pending Live Sync)',
+      reportingPeriod: 'No validated reference year — pending live sync',
       sourceName: 'World Bank Open Data',
       sourceUrl: 'https://data.worldbank.org/country/ethiopia',
-      updatedDate: '2025-04-01',
-      verificationStatus: 'PUBLISHED',
+      updatedDate: '2026-11-29',
+      verificationStatus: 'PENDING',
       dataOrigin: 'seed_reference',
       category: 'macro',
-      notes: 'Refreshed automatically from World Bank API indicator NY.GDP.MKTP.KD.ZG.',
+      notes: 'Legacy seed value withheld because its reference year is not validated. Populate only from World Bank API indicator NY.GDP.MKTP.KD.ZG; updatedDate records this seed review, not a statistical release date.',
     },
     {
       code: 'WB_GDP_CURRENT_USD',
       label: 'Gross Domestic Product (Current USD)',
-      value: '$163.7B',
+      value: 'Not available — awaiting live World Bank API sync',
       unit: 'USD Billions',
-      reportingPeriod: 'Baseline Reference (Pending Live Sync)',
+      reportingPeriod: 'No validated reference year — pending live sync',
       sourceName: 'World Bank Open Data',
       sourceUrl: 'https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=ET',
-      updatedDate: '2025-04-01',
-      verificationStatus: 'PUBLISHED',
+      updatedDate: '2026-11-29',
+      verificationStatus: 'PENDING',
       dataOrigin: 'seed_reference',
       category: 'macro',
-      notes: 'Refreshed automatically from World Bank API indicator NY.GDP.MKTP.CD.',
+      notes: 'Legacy seed value withheld because its reference year is not validated. Populate only from World Bank API indicator NY.GDP.MKTP.CD; updatedDate records this seed review, not a statistical release date.',
     },
     {
       code: 'WB_POPULATION',
       label: 'Population',
-      value: '126.5M',
+      value: 'Not available — awaiting live World Bank API sync',
       unit: 'Millions of residents',
-      reportingPeriod: 'Baseline Reference (Pending Live Sync)',
+      reportingPeriod: 'No validated reference year — pending live sync',
       sourceName: 'World Bank / UN Population Division',
       sourceUrl: 'https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ET',
-      updatedDate: '2025-04-01',
-      verificationStatus: 'PUBLISHED',
+      updatedDate: '2026-11-29',
+      verificationStatus: 'PENDING',
       dataOrigin: 'seed_reference',
       category: 'macro',
-      notes: 'Refreshed automatically from World Bank API indicator SP.POP.TOTL.',
+      notes: 'Legacy seed value withheld because its reference year is not validated. Populate only from World Bank API indicator SP.POP.TOTL; updatedDate records this seed review, not a statistical release date.',
     },
     {
       code: 'NBE_FX_REGIME',
@@ -515,8 +576,8 @@ export async function ensureInitialSeed(): Promise<void> {
       reportingPeriod: 'Effective July 29, 2024 – Present',
       sourceName: 'National Bank of Ethiopia',
       sourceUrl: 'https://nbe.gov.et/',
-      updatedDate: '2024-07-29',
-      verificationStatus: 'PUBLISHED',
+      updatedDate: '2026-11-29',
+      verificationStatus: 'PENDING',
       dataOrigin: 'seed_reference',
       category: 'monetary',
       notes: 'NBE transitioned the Ethiopian Birr (ETB) to a market-clearing exchange rate framework.',
@@ -529,8 +590,8 @@ export async function ensureInitialSeed(): Promise<void> {
       reportingPeriod: 'Approved July 2024',
       sourceName: 'International Monetary Fund',
       sourceUrl: 'https://www.imf.org/en/Countries/ETH',
-      updatedDate: '2024-07-29',
-      verificationStatus: 'PUBLISHED',
+      updatedDate: '2026-11-29',
+      verificationStatus: 'PENDING',
       dataOrigin: 'seed_reference',
       category: 'investment',
       notes: 'Supports macroeconomic stabilization, FX reform, and external debt restructuring.',
@@ -561,7 +622,7 @@ export async function ensureInitialSeed(): Promise<void> {
         'Ethiopia’s merchandise export structure is anchored by agricultural commodities alongside light manufacturing and regional power exports. Arabica coffee—grown primarily in Oromia, Sidama, and South West Ethiopia—accounts for the largest share of goods export revenue. Oilseeds (notably sesame), pulses, and horticultural exports (cut flowers from Ziway, Bishoftu, and Holleta corridors) form key non-coffee pillars. In services, Ethiopian Airlines international passenger and cargo operations generate substantial foreign exchange.',
       domain: 'business',
       recordType: 'briefing',
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'PENDING',
       reviewStatus: 'published',
       dataOrigin: 'seed_reference',
       isSeedData: true,
@@ -599,7 +660,7 @@ export async function ensureInitialSeed(): Promise<void> {
         'Under Ethiopia’s Investment Proclamation No. 1180/2020 and Regulation No. 474/2020, standard foreign enterprise establishment requires verifying sector eligibility, meeting statutory minimum capital thresholds ($200,000 wholly foreign-owned or $150,000 joint venture under standard provisions), securing commercial registration and an investment permit via EIC, obtaining a TIN, and registering foreign capital inflows with the National Bank of Ethiopia. Verify latest directives directly with EIC before committing capital.',
       domain: 'investment',
       recordType: 'guide',
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'PENDING',
       reviewStatus: 'published',
       dataOrigin: 'seed_reference',
       isSeedData: true,
@@ -674,7 +735,7 @@ export async function ensureInitialSeed(): Promise<void> {
         'Ethiopia’s tourism portfolio spans ancient architectural civilizations, highland ecosystems, and living cultural landscapes. In the north sit Lalibela, Axum, Gondar, and Simien Mountains National Park; in 2023 UNESCO inscribed Bale Mountains National Park and the Gedeo Cultural Landscape. Always verify regional travel advisories before booking domestic circuits.',
       domain: 'tourism',
       recordType: 'guide',
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'PENDING',
       reviewStatus: 'published',
       dataOrigin: 'seed_reference',
       isSeedData: true,
@@ -702,7 +763,7 @@ export async function ensureInitialSeed(): Promise<void> {
         'Ethiopia borders Eritrea, Djibouti, Somalia, Kenya, South Sudan, and Sudan across ~1.1 million sq km. Administratively it comprises 12 regional states and 2 chartered cities (Addis Ababa and Dire Dawa). Major languages include Afaan Oromoo, Amharic, Tigrigna, Af-Somali, Sidamu Afoo, and Wolayttatto, alongside English in higher education and commerce.',
       domain: 'discovery',
       recordType: 'briefing',
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'PENDING',
       reviewStatus: 'published',
       dataOrigin: 'seed_reference',
       isSeedData: true,
@@ -730,7 +791,7 @@ export async function ensureInitialSeed(): Promise<void> {
         'Coordinated by the Ministry of Education and Education and Training Authority (ETA), public universities include Addis Ababa, Jimma, Hawassa, Bahir Dar, Mekelle, Haramaya, and Adama Science and Technology University. Verify active scholarship deadlines directly with host institutions.',
       domain: 'education',
       recordType: 'briefing',
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'PENDING',
       reviewStatus: 'published',
       dataOrigin: 'seed_reference',
       isSeedData: true,
@@ -758,7 +819,7 @@ export async function ensureInitialSeed(): Promise<void> {
         'Public healthcare delivery operates across primary, secondary, and tertiary tiers, supported by the Ethiopian Public Health Institute (EPHI) and international health partners including WHO. Content in KAKU Ethiopia is educational institutional intelligence only—never medical diagnosis or treatment.',
       domain: 'health',
       recordType: 'briefing',
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'PENDING',
       reviewStatus: 'published',
       dataOrigin: 'seed_reference',
       isSeedData: true,
@@ -786,7 +847,7 @@ export async function ensureInitialSeed(): Promise<void> {
         'Addis Ababa hosts the African Union and UNECA. International professionals require employment or investor residence permits via ICS and MoLS/EIC. Digital payments (Telebirr, CBE Birr, M-Pesa Ethiopia) are widely used across urban services.',
       domain: 'living',
       recordType: 'guide',
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'PENDING',
       reviewStatus: 'published',
       dataOrigin: 'seed_reference',
       isSeedData: true,
@@ -814,7 +875,7 @@ export async function ensureInitialSeed(): Promise<void> {
         'Alongside state-owned Ethio Telecom (4G/5G and Telebirr), Safaricom Ethiopia operates commercial mobile services and M-Pesa financial services under Ethiopian Communications Authority and NBE licensing.',
       domain: 'news',
       recordType: 'analysis',
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'PENDING',
       reviewStatus: 'published',
       dataOrigin: 'seed_reference',
       isSeedData: true,

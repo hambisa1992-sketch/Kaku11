@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/api';
 import { useEffect, useState } from 'react';
 import {
   Activity,
@@ -149,7 +150,7 @@ export function NationalIntelligenceView({
     if (memClassification !== 'all') params.set('classification', memClassification);
     if (memImplStatus !== 'all') params.set('implementationStatus', memImplStatus);
     if (memQuery.trim()) params.set('q', memQuery.trim());
-    const res = await fetch(`/api/memory?${params.toString()}`);
+    const res = await apiFetch(`/api/memory?${params.toString()}`);
     if (res.ok) {
       const data = await res.json();
       setMemoryRecords(data.records || []);
@@ -161,7 +162,7 @@ export function NationalIntelligenceView({
     const params = new URLSearchParams();
     if (assetStatusFilter !== 'all') params.set('status', assetStatusFilter);
     if (assetCategoryFilter !== 'all') params.set('category', assetCategoryFilter);
-    const res = await fetch(`/api/assets?${params.toString()}`);
+    const res = await apiFetch(`/api/assets?${params.toString()}`);
     if (res.ok) {
       const data = await res.json();
       setAssets(data.assets || []);
@@ -173,7 +174,7 @@ export function NationalIntelligenceView({
     const params = new URLSearchParams();
     if (benchmarkTopic !== 'all') params.set('topic', benchmarkTopic);
     params.set('countries', selectedCountries.join(','));
-    const res = await fetch(`/api/benchmarks?${params.toString()}`);
+    const res = await apiFetch(`/api/benchmarks?${params.toString()}`);
     if (res.ok) {
       const data = await res.json();
       setBenchmarks(data.comparisons || []);
@@ -186,15 +187,15 @@ export function NationalIntelligenceView({
       try {
         setLoading(true);
         const [memRes, covRes, cityRes, assetRes, benchRes, obsRes, jobsRes, svcRes, cliRes] = await Promise.all([
-          fetch('/api/memory'),
-          fetch('/api/coverage/national'),
-          fetch('/api/cities'),
-          fetch('/api/assets'),
-          fetch('/api/benchmarks'),
-          fetch('/api/observatory'),
-          fetch('/api/jobs-skills'),
-          fetch('/api/public-services'),
-          fetch('/api/climate-resilience'),
+          apiFetch('/api/memory'),
+          apiFetch('/api/coverage/national'),
+          apiFetch('/api/cities'),
+          apiFetch('/api/assets'),
+          apiFetch('/api/benchmarks'),
+          apiFetch('/api/observatory'),
+          apiFetch('/api/jobs-skills'),
+          apiFetch('/api/public-services'),
+          apiFetch('/api/climate-resilience'),
         ]);
         if (!active) return;
         if (memRes.ok) {
@@ -266,7 +267,7 @@ export function NationalIntelligenceView({
 
   useEffect(() => {
     if (!selectedCitySlug) return;
-    fetch(`/api/cities/${selectedCitySlug}`)
+    apiFetch(`/api/cities/${selectedCitySlug}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d) {
@@ -281,7 +282,7 @@ export function NationalIntelligenceView({
   }, [selectedCitySlug]);
 
   const inspectRecordHistory = async (recordId: number) => {
-    const res = await fetch(`/api/memory/${recordId}/history`);
+    const res = await apiFetch(`/api/memory/${recordId}/history`);
     if (res.ok) {
       const data = await res.json();
       setSelectedHistory({ record: data.record, versions: data.versions || [] });
@@ -289,7 +290,7 @@ export function NationalIntelligenceView({
   };
 
   const inspectObservatoryHistory = async (projectId: number) => {
-    const res = await fetch(`/api/observatory/${projectId}/history`);
+    const res = await apiFetch(`/api/observatory/${projectId}/history`);
     if (res.ok) {
       const data = await res.json();
       setSelectedObservatoryHistory({ project: data.project, history: data.history || [] });

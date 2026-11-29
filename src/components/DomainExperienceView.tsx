@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/api';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -109,7 +110,7 @@ export function DomainExperienceView({
   }, [initialDomain]);
 
   useEffect(() => {
-    fetch('/api/domains')
+    apiFetch('/api/domains')
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { domains?: DomainDefinitionItem[] } | null) => {
         if (json?.domains && json.domains.length > 0) {
@@ -130,7 +131,7 @@ export function DomainExperienceView({
       setRegionFilter('all');
       setSearchQuery('');
       try {
-        const res = await fetch(`/api/domains/${encodeURIComponent(activeDomain)}`);
+        const res = await apiFetch(`/api/domains/${encodeURIComponent(activeDomain)}`);
         if (!res.ok) {
           throw new Error('Failed to load domain intelligence bundle.');
         }
@@ -158,7 +159,7 @@ export function DomainExperienceView({
     setRegionLoading(true);
     setRegionDetail(null);
     try {
-      const res = await fetch(`/api/regions/${encodeURIComponent(slug)}`);
+      const res = await apiFetch(`/api/regions/${encodeURIComponent(slug)}`);
       if (res.ok) {
         setRegionDetail((await res.json()) as RegionDetailPayload);
       }
@@ -173,7 +174,7 @@ export function DomainExperienceView({
     setRecordDetail(null);
     setRecordEvidence([]);
     try {
-      const res = await fetch(`/api/knowledge/${encodeURIComponent(slug)}`);
+      const res = await apiFetch(`/api/knowledge/${encodeURIComponent(slug)}`);
       if (res.ok) {
         const json = (await res.json()) as {
           record: KnowledgeRecordItem;
@@ -192,7 +193,7 @@ export function DomainExperienceView({
     setSubmitting(true);
     setSubmissionResult(null);
     try {
-      const res = await fetch('/api/submissions', {
+      const res = await apiFetch('/api/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(submissionForm),

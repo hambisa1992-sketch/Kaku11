@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/api';
 import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, 
@@ -128,14 +129,14 @@ export function MarketplaceIntelligenceHub() {
   const fetchActiveData = async () => {
     try {
       if (activeTab === 'market') {
-        const res = await fetch('/api/market-intelligence');
+        const res = await apiFetch('/api/market-intelligence');
         const data = await res.json();
         setPrices(data.prices || []);
         setMarketWarning(data.nationalAverageWarning || '');
       } else if (activeTab === 'radar') {
         const [radarRes, graphRes] = await Promise.all([
-          fetch('/api/opportunity-radar'),
-          fetch('/api/opportunity-graph'),
+          apiFetch('/api/opportunity-radar'),
+          apiFetch('/api/opportunity-graph'),
         ]);
         if (radarRes.ok) {
           const data = await radarRes.json();
@@ -145,30 +146,30 @@ export function MarketplaceIntelligenceHub() {
           setOpportunityGraph(await graphRes.json());
         }
       } else if (activeTab === 'rfq') {
-        const res = await fetch('/api/rfqs');
+        const res = await apiFetch('/api/rfqs');
         const data = await res.json();
         setRfqs(data.rfqs || []);
       } else if (activeTab === 'copilot') {
         loadCopilotData(copilotBizId);
       } else if (activeTab === 'travel') {
-        const res = await fetch('/api/travel/destinations');
+        const res = await apiFetch('/api/travel/destinations');
         const data = await res.json();
         setDestinationsData(data);
       } else if (activeTab === 'trust') {
         loadVerificationDimensions(selectedBizId);
       } else if (activeTab === 'contribute') {
-        const res = await fetch('/api/knowledge-contributions');
+        const res = await apiFetch('/api/knowledge-contributions');
         const data = await res.json();
         setContributions(data.contributions || []);
       } else if (activeTab === 'coverage') {
         const [covRes, payRes] = await Promise.all([
-          fetch('/api/coverage/analytics'),
-          fetch('/api/coverage/payment-providers')
+          apiFetch('/api/coverage/analytics'),
+          apiFetch('/api/coverage/payment-providers')
         ]);
         if (covRes.ok) setCoverageData((await covRes.json()).analytics);
         if (payRes.ok) setPaymentData(await payRes.json());
       } else if (activeTab === 'matrix') {
-        const res = await fetch('/api/competitive-matrix');
+        const res = await apiFetch('/api/competitive-matrix');
         const data = await res.json();
         setMatrix(data.matrix || []);
       }
@@ -179,7 +180,7 @@ export function MarketplaceIntelligenceHub() {
 
   const loadCopilotData = async (bizId: number) => {
     try {
-      const res = await fetch(`/api/businesses/${bizId}/workspace`);
+      const res = await apiFetch(`/api/businesses/${bizId}/workspace`);
       if (res.ok) {
         setCopilotData(await res.json());
       }
@@ -190,7 +191,7 @@ export function MarketplaceIntelligenceHub() {
 
   const loadVerificationDimensions = async (bizId: number) => {
     try {
-      const res = await fetch(`/api/businesses/${bizId}/dimensions`);
+      const res = await apiFetch(`/api/businesses/${bizId}/dimensions`);
       if (res.ok) {
         const data = await res.json();
         setDimensions(data.dimensions || []);
@@ -203,7 +204,7 @@ export function MarketplaceIntelligenceHub() {
   const handleGenerateItinerary = async () => {
     setGeneratingTravel(true);
     try {
-      const res = await fetch('/api/travel/itinerary', {
+      const res = await apiFetch('/api/travel/itinerary', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -226,7 +227,7 @@ export function MarketplaceIntelligenceHub() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch(`/api/businesses/${copilotBizId}/leads`, {
+      const res = await apiFetch(`/api/businesses/${copilotBizId}/leads`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newLeadForm)
@@ -253,7 +254,7 @@ export function MarketplaceIntelligenceHub() {
 
   const handleUpdateLeadStage = async (leadId: number, stage: any) => {
     try {
-      const res = await fetch(`/api/business-leads/${leadId}/stage`, {
+      const res = await apiFetch(`/api/business-leads/${leadId}/stage`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ stage, note: `Stage transitioned to ${stage}`, actor: 'Manager' })
@@ -270,7 +271,7 @@ export function MarketplaceIntelligenceHub() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch('/api/rfqs', {
+      const res = await apiFetch('/api/rfqs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(rfqForm)
@@ -302,7 +303,7 @@ export function MarketplaceIntelligenceHub() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch('/api/fraud-reports', {
+      const res = await apiFetch('/api/fraud-reports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(fraudForm)
@@ -331,7 +332,7 @@ export function MarketplaceIntelligenceHub() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch('/api/business-appeals', {
+      const res = await apiFetch('/api/business-appeals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -356,7 +357,7 @@ export function MarketplaceIntelligenceHub() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch('/api/knowledge-contributions', {
+      const res = await apiFetch('/api/knowledge-contributions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(contributeForm)

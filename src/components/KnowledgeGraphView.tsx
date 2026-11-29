@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/api';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -58,9 +59,9 @@ export function KnowledgeGraphView({
       setLoading(true);
       try {
         const [entRes, corrRes, commRes] = await Promise.all([
-          fetch('/api/entities'),
-          fetch('/api/corroboration'),
-          fetch('/api/commercial/listings'),
+          apiFetch('/api/entities'),
+          apiFetch('/api/corroboration'),
+          apiFetch('/api/commercial/listings'),
         ]);
         if (!active) return;
 
@@ -100,7 +101,7 @@ export function KnowledgeGraphView({
     if (!selectedSlug) return;
     let active = true;
     setDetailLoading(true);
-    fetch(`/api/entities/${encodeURIComponent(selectedSlug)}`)
+    apiFetch(`/api/entities/${encodeURIComponent(selectedSlug)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (active && data) setDetail(data);
