@@ -35,19 +35,19 @@ const WDI_SERIES = [
     code: 'NY.GDP.MKTP.KD.ZG',
     label: 'Real GDP growth',
     unit: '% annual change',
-    method: 'Recent five-year mean blended with a capped linear trend.',
+    method: 'Mean annualized change across the latest five observations, with a volatility-based scenario band.',
   },
   {
     code: 'FP.CPI.TOTL.ZG',
     label: 'Consumer price inflation',
     unit: '% annual change',
-    method: 'Recent five-year mean blended with a capped linear trend.',
+    method: 'Mean annualized change across the latest five observations, with a volatility-based scenario band.',
   },
   {
     code: 'NE.EXP.GNFS.KD.ZG',
     label: 'Real exports growth',
     unit: '% annual change',
-    method: 'Recent five-year mean blended with a capped linear trend.',
+    method: 'Mean annualized change across the latest five observations, with a volatility-based scenario band.',
   },
 ] as const;
 
@@ -207,9 +207,9 @@ export async function getEthiopiaEconomicOutlook(options?: {
     indicators,
     methodology: [
       'Use annual historical WDI observations for Ethiopia, with up to 20 years retrieved.',
-      'Calculate the recent five-year mean and a linear trend fitted to those five observations.',
-      'Blend the recent mean (70%) with the capped trend path (30%) for the central scenario.',
-      'Construct downside/upside sensitivity paths using recent five-year volatility and a square-root horizon adjustment.',
+      'Calculate annualized changes between the latest five valid observations using their actual reporting-year gaps.',
+      'Extend the mean annualized change from the latest actual observation to form the baseline scenario.',
+      'Construct downside/upside sensitivity paths using the standard deviation of annualized changes and a square-root horizon adjustment. Missing years are not interpolated.',
     ],
     limitations: [
       'This is an exploratory statistical scenario tool, not a structural macroeconomic model or a professional consensus forecast.',
