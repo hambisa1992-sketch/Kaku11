@@ -2445,9 +2445,13 @@ app.get('/api/assets', async (req, res) => {
   }
 });
 
-app.get('/api/economy/outlook', async (_req, res) => {
+app.get('/api/economy/outlook', async (req, res) => {
   try {
-    const outlook = await getEthiopiaEconomicOutlook();
+    const requestedHorizon = typeof req.query.horizon === 'string' ? Number(req.query.horizon) : 3;
+    const horizon = Number.isInteger(requestedHorizon) && requestedHorizon >= 1 && requestedHorizon <= 5
+      ? requestedHorizon
+      : 3;
+    const outlook = await getEthiopiaEconomicOutlook({ horizon });
     res.setHeader('Cache-Control', 'public, max-age=900, stale-while-revalidate=3600');
     res.json(outlook);
   } catch (error) {
