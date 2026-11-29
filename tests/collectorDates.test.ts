@@ -3,7 +3,7 @@ import test from 'node:test';
 import { buildEconomicScenarios } from '../src/services/economicOutlook.ts';
 import { extractEssCpiReleaseLinks, parseNbeRates } from '../src/services/ethiopiaPrimaryData.ts';
 import { hasTraceableEvidence } from '../src/services/opportunityRadar.ts';
-import { isProjectVerificationStale } from '../src/services/projectFreshness.ts';
+import { getProjectEvidenceDateLabel } from '../src/services/projectFreshness.ts';
 import { extractEssCpiSummaryMetrics } from '../src/services/ethiopiaPrimaryData.ts';
 import {
   extractRssItems,
@@ -161,12 +161,11 @@ test('opportunity radar requires at least one valid HTTPS evidence URL', () => {
   assert.equal(hasTraceableEvidence(['Broken link: https://']), false);
 });
 
-test('national project verification is flagged stale after one year or when date is invalid', () => {
-  const now = Date.parse('2026-11-29T00:00:00Z');
-  assert.equal(isProjectVerificationStale('2025-02-15', now), true);
-  assert.equal(isProjectVerificationStale('2026-01-01', now), false);
-  assert.equal(isProjectVerificationStale('not-a-date', now), true);
-  assert.equal(isProjectVerificationStale('2025-11-29', now), false);
+test('project evidence dates are displayed without expiring historical records', () => {
+  assert.equal(getProjectEvidenceDateLabel('2023-04-12'), 'Evidence checked 2023-04-12');
+  assert.equal(getProjectEvidenceDateLabel('2026-11-29'), 'Evidence checked 2026-11-29');
+  assert.equal(getProjectEvidenceDateLabel('not-a-date'), 'Evidence date not recorded');
+  assert.equal(getProjectEvidenceDateLabel(null), 'Evidence date not recorded');
 });
 
 test('NBE exchange-rate parser validates date, currency code and positive numeric rates', async () => {
