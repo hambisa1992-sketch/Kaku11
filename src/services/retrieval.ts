@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   benchmarkIndicators,
@@ -105,6 +105,24 @@ export async function retrieveCrossDomainEvidence(
     };
   }
 
+  const graphCtx = await findGraphContextForQuery(query);
+  const recordSearchConditions = tokens.slice(0, 24).flatMap((token) => {
+    const pattern = `%${token}%`;
+    return [
+      ilike(knowledgeRecords.title, pattern),
+      ilike(knowledgeRecords.summary, pattern),
+      ilike(knowledgeRecords.content, pattern),
+      ilike(knowledgeRecords.region, pattern),
+    ];
+  });
+  if (graphCtx.linkedRecordIds.length > 0) {
+    recordSearchConditions.push(inArray(knowledgeRecords.id, graphCtx.linkedRecordIds));
+  }
+  const recordFilter = and(
+    eq(knowledgeRecords.reviewStatus, 'published'),
+    recordSearchConditions.length > 0 ? or(...recordSearchConditions) : undefined
+  );
+
   const [
     records,
     projects,
@@ -120,14 +138,13 @@ export async function retrieveCrossDomainEvidence(
     services,
     climateRows,
     marketRows,
-    graphCtx,
   ] = await Promise.all([
     db
       .select()
       .from(knowledgeRecords)
-      .where(eq(knowledgeRecords.reviewStatus, 'published'))
+      .where(recordFilter)
       .orderBy(desc(knowledgeRecords.collectedAt))
-      .limit(200),
+      .limit(tokens.length > 0 ? 500 : 200),
     db.select().from(nationalProjects).limit(50),
     db.select().from(economicIndicators).limit(40),
     db.select().from(domainProfiles).limit(150),
@@ -141,7 +158,6 @@ export async function retrieveCrossDomainEvidence(
     db.select().from(publicServices).limit(40),
     db.select().from(climateResilienceIntel).limit(40),
     db.select().from(marketIntelligencePrices).limit(40),
-    findGraphContextForQuery(query),
   ]);
 
   const graphRecordSet = new Set(graphCtx.linkedRecordIds);
