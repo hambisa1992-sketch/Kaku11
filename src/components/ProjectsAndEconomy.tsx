@@ -79,7 +79,12 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
   );
 }
 
-export function NationalProjectsTracker({ projects }: { projects: NationalProjectItem[] }) {
+export function isProjectVerificationStale(project: NationalProjectItem): boolean {
+  const verifiedAt = Date.parse(project.lastVerifiedAt);
+  return !Number.isFinite(verifiedAt) || Date.now() - verifiedAt > 365 * 24 * 60 * 60 * 1000;
+}
+
+function NationalProjectsTracker({ projects }: { projects: NationalProjectItem[] }) {
   const [sector, setSector] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
@@ -156,9 +161,9 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
           >
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <VerificationLabel status={project.verificationStatus} />
-                <span className="font-mono tabular-nums text-slate-500">
-                  {project.status} · Verified {project.lastVerifiedAt}
+                <VerificationLabel status={isProjectVerificationStale(project) ? 'PUBLISHED' : project.verificationStatus} />
+                <span className={`font-mono tabular-nums ${isProjectVerificationStale(project) ? 'text-amber-800' : 'text-slate-500'}`}>
+                  {project.status} · {isProjectVerificationStale(project) ? 'Historical status · review required' : `Last checked ${project.lastVerifiedAt}`}
                 </span>
               </div>
 
@@ -183,6 +188,11 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
                 </p>
               </div>
 
+              {isProjectVerificationStale(project) && (
+                <p className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-950">
+                  <strong>Historical reference only:</strong> this project status has not been rechecked within the last 12 months. Do not treat it as a current delivery update. The listed sources may be institutional landing pages rather than direct, dated project-status evidence.
+                </p>
+              )}
               <p className="text-sm text-slate-700 leading-relaxed">{project.description}</p>
 
               <div className="grid grid-cols-2 gap-3 text-xs bg-[#F8FAFB] p-3.5 rounded-lg border border-slate-100">
