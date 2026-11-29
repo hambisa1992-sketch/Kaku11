@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildEconomicScenarios } from '../src/services/economicOutlook.ts';
 import { extractEssCpiReleaseLinks, parseNbeRates } from '../src/services/ethiopiaPrimaryData.ts';
+import { extractEssCpiSummaryMetrics } from '../src/services/ethiopiaPrimaryData.ts';
 import {
   extractRssItems,
   extractPublisherPublicationDate,
@@ -161,4 +162,31 @@ test('ESS CPI release discovery only returns same-origin CPI download links', as
   assert.equal(links.length, 1);
   assert.equal(links[0].url, 'https://ess.gov.et/wp-content/uploads/2026/11/download/cpi-report.pdf');
   assert.match(links[0].title, /Consumer Price Index/);
+});
+
+
+test('ESS CPI summary extraction requires explicit metric labels and bounded percentages', () => {
+  const metrics = extractEssCpiSummaryMetrics(`
+    <p>The year-on-year general inflation rate stood at 18.4%.</p>
+    <p>Month-on-month inflation rate increased to 1.7%.</p>
+    <p>Food inflation was 22.1%.</p>
+    <p>Non-food inflation stood at 13.6%.</p>
+    <p>12-month moving average general inflation rate was 17.2%.</p>
+    <p>Unrelated GDP growth was 9.2%.</p>
+  `);
+  assert.deepEqual(metrics, {
+    headlineInflationYoy: 18.4,
+    inflationMom: 1.7,
+    foodInflationYoy: 22.1,
+    nonFoodInflationYoy: 13.6,
+    twelveMonthAverageInflation: 17.2,
+  });
+  const unlabelled = extractEssCpiSummaryMetrics('<p>Inflation was 900% and growth was 8%.</p>');
+  assert.deepEqual(unlabelled, {
+    headlineInflationYoy: null,
+    inflationMom: null,
+    foodInflationYoy: null,
+    nonFoodInflationYoy: null,
+    twelveMonthAverageInflation: null,
+  });
 });
