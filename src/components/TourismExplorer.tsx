@@ -219,7 +219,7 @@ export function TourismExplorer() {
     });
   }, [destinations, query, region, category, settlement]);
 
-  const selected = filtered.find((place) => place.slug === selectedSlug) || filtered[0] || null;
+  const selected = selectedSlug ? (filtered.find((place) => place.slug === selectedSlug) || filtered[0] || null) : null;
   const heroPhoto = destinations.find((place) => place.details?.photos?.[0]?.url)?.details?.photos?.[0];
 
   return (
@@ -279,7 +279,7 @@ export function TourismExplorer() {
       )}
 
       {!loading && destinations.length > 0 && (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)]">
+        <div className="grid gap-6">
           <div className="space-y-3">
             {filtered.map((place) => (
               <button key={place.slug} type="button" onClick={() => setSelectedSlug(place.slug)} className={`w-full rounded-2xl border p-5 text-left transition-colors ${selected?.slug === place.slug ? 'border-[#2592B1] bg-[#F0F8FA]' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
@@ -288,7 +288,7 @@ export function TourismExplorer() {
                   <span className="text-[10px] text-slate-500">{place.verificationStatus}</span>
                 </div>
                 {place.details?.photos?.[0]?.url ? (
-                  <img src={place.details.photos[0].url} alt={place.details.photos[0].alt || place.title} loading="lazy" className="mt-3 h-40 w-full rounded-xl object-cover" />
+                  <img src={place.details.photos[0].url} alt={place.details.photos[0].alt || place.title} loading="lazy" className="mt-0 h-52 w-full rounded-none object-cover" />
                 ) : (
                   <div className="mt-3 flex h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 text-center text-xs text-slate-500">Destination photograph needed · awaiting a sourced image</div>
                 )}
@@ -296,17 +296,17 @@ export function TourismExplorer() {
                 <p className="mt-1 text-xs text-slate-500">{[place.village, place.kebele, place.locality, place.woreda, place.zoneOrCity, place.region].filter(Boolean).join(' · ')}</p>
                 {place.settlementType && <span className="mt-2 inline-flex rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{place.settlementType === 'rural' ? 'Rural destination' : place.settlementType === 'urban' ? 'City / town destination' : 'Area-wide destination'}</span>}
                 <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{place.summary}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Explore destination <ArrowUpRight className="h-3.5 w-3.5" /></span>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">View destination details <ArrowUpRight className="h-3.5 w-3.5" /></span>
               </button>
             ))}
             {filtered.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">No stored destination matches these filters. Try another search or region.</div>}
           </div>
 
-          <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-5"><button type="button" aria-label="Close destination details" onClick={() => setSelectedSlug("")} className="absolute inset-0 bg-[#061F2B]/70 backdrop-blur-sm" /><aside role="dialog" aria-modal="true" aria-label="Destination details" className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:max-w-3xl sm:rounded-3xl sm:p-7">
+          {selected && <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-5"><button type="button" aria-label="Close destination details" onClick={() => setSelectedSlug("")} className="absolute inset-0 bg-[#061F2B]/70 backdrop-blur-sm" /><aside role="dialog" aria-modal="true" aria-label="Destination details" className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:max-w-3xl sm:rounded-3xl sm:p-7">
             {selected ? (
               <div className="space-y-5">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#2592B1]">Destination dossier</p>
+                  <div className="sticky top-0 z-20 -mx-5 -mt-5 flex items-center justify-between border-b border-slate-100 bg-white/95 px-5 py-3 backdrop-blur sm:-mx-7 sm:-mt-7 sm:px-7"><span className="text-xs font-semibold uppercase tracking-wider text-[#267D98]">Destination details</span><button type="button" onClick={() => setSelectedSlug("")} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600" aria-label="Close details"><X className="h-4 w-4" /></button></div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#2592B1]">Destination dossier</p>
                   {selected.details?.photos?.length ? (
                     <div className="grid grid-cols-2 gap-2">
                       {selected.details.photos.slice(0, 2).map((photo, index) => (
@@ -380,7 +380,7 @@ export function TourismExplorer() {
             ) : (
               <div className="py-10 text-center text-sm text-slate-500">Choose a destination to inspect its profile.</div>
             )}
-          </aside>
+          </aside></div>}
         </div>
       )}
 
