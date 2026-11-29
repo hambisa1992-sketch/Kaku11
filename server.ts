@@ -131,7 +131,7 @@ const allowedCorsOrigins = new Set([
 // This avoids adding every generated branch-preview hostname to Render manually.
 const isAllowedCorsOrigin = (origin: string) =>
   allowedCorsOrigins.has(origin) ||
-  /^https:\/\/[a-z0-9-]+\\.kaku-ethiopia\\.pages\\.dev$/i.test(origin);
+  /^https:\/\/[a-z0-9-]+\.kaku-ethiopia\.pages\.dev$/i.test(origin);
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
