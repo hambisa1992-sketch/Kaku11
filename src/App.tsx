@@ -17,6 +17,7 @@ import { ResearchAssistant } from './components/ResearchAssistant';
 import { AboutAndCommercialView, SourceRegistryView } from './components/SourcesAndAbout';
 import { NationalIntelligenceView } from './components/NationalIntelligenceView';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import type { KnowledgeRecordItem } from './types/kaku';
 import {
   CommercialTierItem,
   EconomicIndicatorItem,
@@ -380,6 +381,8 @@ function KakuPlatform() {
               </div>
             </section>
 
+            <LatestNewsVisuals />
+
             {/* Explore the platform */}
             <section aria-label="Explore KAKU" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
@@ -640,6 +643,54 @@ function KakuPlatform() {
         </div>
       </footer>
     </div>
+  );
+}
+
+function LatestNewsVisuals() {
+  const [records, setRecords] = useState<KnowledgeRecordItem[]>([]);
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/domains/news')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { records?: KnowledgeRecordItem[] } | null) => {
+        if (active) setRecords((data?.records || []).slice(0, 6));
+      })
+      .catch(() => {
+        if (active) setRecords([]);
+      });
+    return () => { active = false; };
+  }, []);
+
+  if (records.length === 0) return null;
+  return (
+    <section className="space-y-5" aria-labelledby="kaku-latest-news">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-4">
+        <div>
+          <p className="text-xs font-semibold tracking-widest uppercase text-[#2592B1]">Continuously collected · Source-linked</p>
+          <h2 id="kaku-latest-news" className="text-2xl sm:text-3xl font-semibold text-slate-900">Latest from Ethiopia</h2>
+          <p className="mt-1 text-sm text-slate-600">Live-collected reporting and official updates. AI research remains clearly marked pending editorial review.</p>
+        </div>
+        <a href="/domains/news" className="text-xs font-semibold text-[#084868] hover:text-[#2592B1]">Open news desk →</a>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {records.slice(0, 3).map((record) => (
+          <article key={record.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {record.imageUrl ? (
+              <img src={record.imageUrl} alt={`Publisher image for ${record.title}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[16/9] w-full object-cover bg-slate-100" />
+            ) : (
+              <div className="flex aspect-[16/9] items-center justify-center bg-slate-100 px-5 text-center text-xs text-slate-500">No publisher image supplied for this story</div>
+            )}
+            <div className="space-y-2 p-4">
+              <p className="text-[11px] text-slate-500">{record.sourceName} · {record.publishedAt}</p>
+              <h3 className="text-base font-semibold leading-snug text-slate-900">{record.title}</h3>
+              <p className="text-xs leading-5 text-slate-600 line-clamp-3">{record.summary}</p>
+              {record.imageAttribution && <p className="text-[10px] text-slate-500">Image: {record.imageAttribution}</p>}
+              <a href={record.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex text-xs font-semibold text-[#084868] hover:text-[#2592B1]">Original source →</a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 
