@@ -967,9 +967,9 @@ export async function runSourceCollection(
           .values({
             slug: `${slugify(item.title) || 'ethiopia-update'}-${contentHash.slice(0, 8)}`,
             title: item.title,
-            summary: hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title,
+            summary: recordSummary,
             content: hasUsableExcerpt
-              ? `${classified.evidenceSummary || usableExcerpt}\n\nSource-reported excerpt from ${source.publisher}. Full article: ${item.link}`
+              ? `KAKU research summary (AI-assisted; editorial review pending):\n${recordSummary}\n\nOriginal source: ${source.publisher} — ${item.link}\n\nAdditional sources discovered during research:\n${researchSourceText}\n\nResearch timestamp: ${research?.researchedAt || 'Not completed'}; this is not a publisher publication date.`
               : `Headline-only discovery reference. The publisher feed supplied no usable article excerpt, so KAKU has not established the underlying claims. Consult the original publisher before relying on this item: ${item.link}`,
             domain: classified.domain,
             recordType: rssRecType,
