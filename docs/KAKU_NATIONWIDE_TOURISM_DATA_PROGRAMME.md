@@ -70,6 +70,15 @@ A listing is not an endorsement. Never fabricate providers, phone numbers, price
 - Show route provider and route date; warn that road conditions, seasonal closures and security can change.
 - If a route cannot be verified, show directions link or “route data not recorded”, not a guessed number.
 
+## Destination photography and rights
+
+- Every published physical destination must have at least one destination-matched documentary photograph; two distinct views are preferred.
+- A profile without a reusable, suitable image remains visibly photo-needed and must not borrow an unrelated image from the same region.
+- Record caption, alt text, photographer or rights holder, original file/source page, exact licence or written permission, licence URL, and date checked.
+- Verify commercial reuse rights before KAKU uses an image in partner marketing, paid itinerary packages or advertising. A Creative Commons licence is not a blanket endorsement.
+- Partner-contributed imagery requires written commercial-use permission and is labelled as contributed or promotional content; it is not independent evidence of a destination claim.
+- Do not use AI-generated images, generic stock imagery, or an image of a different site as documentary proof.
+
 ## Evidence and safety
 
 Prioritize UNESCO and other recognized heritage/protected-area authorities for designation; federal and regional tourism bureaus, city/woreda administrations and park authorities for local visitor information; transport operators for schedules; and provider-owned channels for current contacts/prices. Cross-check claims where feasible.
@@ -96,6 +105,12 @@ Travel advisories must be dated, geographically specific and attributed to the i
 - South Ethiopia Tourism Bureau: https://setourismbureau.gov.et/
 - Central Ethiopia Region Culture and Tourism Bureau: https://www.cerboct.gov.et/
 - East Hararghe Zone Culture & Tourism Office: https://ehzculture.gov.et/
+- Oromia Tourism Commission: https://oromiatourismcommission.et/destinations/
+- Southwest Ethiopia Peoples Regional State Government Communication Affairs Bureau: https://southwestcommunications.gov.et/
+- Ethiopian Wildlife Conservation Authority: https://ewca.gov.et/
+- Visit Ethiopia · Kafa Biosphere Reserve: https://www.visitethiopia.et/space/kafa-biosphere-reserve
+- Visit Ethiopia · Blue Nile Falls and Gorge: https://www.visitethiopia.et/space/the-blue-nile-falls
+- Visit Ethiopia · Melka Kunture and Balchit: https://www.visitethiopia.et/space/melka-kunture-and-balchit
 - Bahir Dar City Culture, Tourism and Sport: https://visitbahirdartourism.et/
 - UNIDO Ethiopia agro-tourism report: https://www.unido.org/sites/default/files/files/2024-11/Agro-tourism-ETH-FINAL-compressed.pdf
 - UNESCO World Heritage Centre: https://whc.unesco.org/en/statesparties/et
