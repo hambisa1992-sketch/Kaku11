@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildEconomicScenarios } from '../src/services/economicOutlook.ts';
 import { extractEssCpiReleaseLinks, parseNbeRates } from '../src/services/ethiopiaPrimaryData.ts';
+import { hasTraceableEvidence } from '../src/services/opportunityRadar.ts';
 import { extractEssCpiSummaryMetrics } from '../src/services/ethiopiaPrimaryData.ts';
 import {
   extractRssItems,
@@ -149,6 +150,14 @@ test('economic scenario horizon is bounded to one through five years', () => {
   assert.equal(buildEconomicScenarios(history, -3).length, 1);
   assert.equal(buildEconomicScenarios(history, 3.9).length, 3);
   assert.equal(buildEconomicScenarios(history, 9).length, 5);
+});
+
+test('opportunity radar requires at least one valid HTTPS evidence URL', () => {
+  assert.equal(hasTraceableEvidence([]), false);
+  assert.equal(hasTraceableEvidence(['Regional production increased by 10%.']), false);
+  assert.equal(hasTraceableEvidence(['http://example.org/report']), false);
+  assert.equal(hasTraceableEvidence(['Official report: https://example.org/report.pdf']), true);
+  assert.equal(hasTraceableEvidence(['Broken link: https://']), false);
 });
 
 test('NBE exchange-rate parser validates date, currency code and positive numeric rates', async () => {
