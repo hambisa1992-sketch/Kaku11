@@ -15,11 +15,20 @@ export interface NbeFxDay {
   date: string;
   rates: NbeRate[];
 }
+export interface EssCpiMetrics {
+  headlineInflationYoy: number | null;
+  inflationMom: number | null;
+  foodInflationYoy: number | null;
+  nonFoodInflationYoy: number | null;
+  twelveMonthAverageInflation: number | null;
+}
 export interface EssRelease {
   title: string;
   url: string;
   reportingPeriod: string | null;
   publicationDate: string | null;
+  metrics: EssCpiMetrics | null;
+  extractionNote: string;
 }
 export interface EthiopiaPrimaryEconomicData {
   generatedAt: string;
@@ -37,6 +46,17 @@ export interface EthiopiaPrimaryEconomicData {
     sourceUrl: string;
     status: 'release_index_available' | 'unavailable';
     releases: EssRelease[];
+    monthlyObservations: Array<{
+      reportingPeriod: string;
+      publicationDate: string | null;
+      headlineInflationYoy: number | null;
+      inflationMom: number | null;
+      foodInflationYoy: number | null;
+      nonFoodInflationYoy: number | null;
+      twelveMonthAverageInflation: number | null;
+      sourceUrl: string;
+      extractionNote: string;
+    }>;
     note: string;
   };
   otherOfficialSources: Array<{ name: string; url: string; coverage: string; integrationStatus: string }>;
@@ -139,9 +159,33 @@ function extractEssPublicationDate(html: string): string | null {
 }
 
 function extractEssReportingPeriod(title: string): string | null {
-  const match = title.match(/Consumer Price Index[,\s]+(.+)$/i);
+  const match = title.match(/Consumer Price Index[,\\s]+(.+)$/i);
   return match?.[1]?.trim() || null;
 }
+
+function extractPercent(text: string, pattern: RegExp): number | null {
+  const match = text.match(pattern);
+  if (!match) return null;
+  const value = Number(match[1]);
+  return Number.isFinite(value) && value >= 0 && value <= 250 ? value : null;
+}
+
+/** Extract only explicitly labelled percentages from the ESS release-page summary. */
+export function extractEssCpiSummaryMetrics(html: string): EssCpiMetrics {
+  const text = stripHtml(html);
+  return {
+    headlineInflationYoy: extractPercent(text, /year[- ]on[- ]year\s+(?:general\s+)?inflation rate\s+(?:(?:rose|fell|increased|decreased|reached|stood|was|is)\s+)?(?:at\s+|to\s+)?(\d+(?:\.\d+)?)\s*%/i),
+    inflationMom: extractPercent(text, /month[- ]on[- ]month\s+inflation(?: rate)?\s+(?:(?:rose|fell|increased|decreased|reached|stood|was|is)\s+)?(?:to\s+)?(\d+(?:\.\d+)?)\s*%/i),
+    foodInflationYoy: extractPercent(text, /food(?: and non[- ]alcoholic beverages)?\s+inflation\s+(?:(?:stood|reached|was|is|rose|fell)\s+)?(?:at\s+|to\s+)?(\d+(?:\.\d+)?)\s*%/i),
+    nonFoodInflationYoy: extractPercent(text, /non[- ]food\s+inflation\s+(?:(?:stood|reached|was|is|rose|fell)\s+)?(?:at\s+|to\s+)?(\d+(?:\.\d+)?)\s*%/i),
+    twelveMonthAverageInflation: extractPercent(text, /12[- ]month moving average (?:general )?inflation rate\s+(?:(?:stood|reached|was|is)\s+)?(?:at\s+|to\s+)?(\d+(?:\.\d+)?)\s*%/i),
+  };
+}
+
+function hasEssCpiMetrics(metrics: EssCpiMetrics): boolean {
+  return Object.values(metrics).some((value) => value !== null);
+}
+
 
 async function fetchText(url: string, timeoutMs = 10000): Promise<string> {
   const response = await fetch(url, {
@@ -165,15 +209,20 @@ async function fetchNbeDay(date: string): Promise<NbeFxDay | null> {
 
 async function getNbeFx(): Promise<EthiopiaPrimaryEconomicData['nbe']> {
   const today = ethiopiaCalendarDate(new Date());
-  const days = Array.from({ length: 10 }, (_, index) => shiftIsoDate(today, -index));
-  const results = await Promise.all(days.map(async (date) => {
-    try {
-      const day = await fetchNbeDay(date);
-      return day?.rates.some((rate) => rate.currencyCode === 'USD') ? day : null;
-    } catch {
-      return null;
-    }
-  }));
+  const days = Array.from({ length: 30 }, (_, index) => shiftIsoDate(today, -index));
+  const results: Array<NbeFxDay | null> = [];
+  // Keep upstream traffic bounded: five NBE date lookups at a time.
+  for (let index = 0; index < days.length; index += 5) {
+    const batch = await Promise.all(days.slice(index, index + 5).map(async (date) => {
+      try {
+        const day = await fetchNbeDay(date);
+        return day?.rates.some((rate) => rate.currencyCode === 'USD') ? day : null;
+      } catch {
+        return null;
+      }
+    }));
+    results.push(...batch);
+  }
   const history = results
     .filter((day): day is NbeFxDay => Boolean(day))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -201,23 +250,39 @@ async function getEssReleases(): Promise<EthiopiaPrimaryEconomicData['ess']> {
     const links = extractEssCpiReleaseLinks(html);
     const releases = await Promise.all(links.slice(0, 5).map(async (item) => {
       let publicationDate: string | null = null;
+      let metrics: EssCpiMetrics | null = null;
       try {
-        publicationDate = extractEssPublicationDate(await fetchText(item.url));
+        const reportPage = await fetchText(item.url);
+        publicationDate = extractEssPublicationDate(reportPage);
+        const extracted = extractEssCpiSummaryMetrics(reportPage);
+        metrics = hasEssCpiMetrics(extracted) ? extracted : null;
       } catch {
-        // The official release remains listed; publication date stays unknown.
+        // The official release remains listed; date and metrics stay unknown.
       }
       return {
         ...item,
         reportingPeriod: extractEssReportingPeriod(item.title),
         publicationDate,
+        metrics,
+        extractionNote: metrics
+          ? 'Percentages are extracted from the ESS release-page summary, not independently re-keyed from the PDF tables.'
+          : 'No clearly labelled CPI percentages were found in the ESS release-page summary. Open the official report for its tables.',
       };
     }));
+    const monthlyObservations = releases.flatMap((release) => release.metrics && release.reportingPeriod ? [{
+      reportingPeriod: release.reportingPeriod,
+      publicationDate: release.publicationDate,
+      ...release.metrics,
+      sourceUrl: release.url,
+      extractionNote: release.extractionNote,
+    }] : []);
     return {
       sourceName: 'Ethiopian Statistics Service — Consumer Price Statistics',
       sourceUrl,
       status: 'release_index_available',
       releases,
-      note: 'These are official release records, not extracted CPI observations. Numerical values are not inferred from report titles; the source report must be opened for its tables.',
+      monthlyObservations,
+      note: 'Monthly percentages are extracted only when the ESS release page explicitly labels the metric. These are publisher-page summaries, not a machine-read PDF table or a harmonized CPI time series.',
     };
   } catch {
     return {
@@ -225,6 +290,7 @@ async function getEssReleases(): Promise<EthiopiaPrimaryEconomicData['ess']> {
       sourceUrl,
       status: 'unavailable',
       releases: [],
+      monthlyObservations: [],
       note: 'The ESS release index could not be reached. No CPI value is being substituted.',
     };
   }
