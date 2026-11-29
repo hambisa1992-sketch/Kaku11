@@ -79,12 +79,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
   );
 }
 
-export function isProjectVerificationStale(project: NationalProjectItem): boolean {
-  const verifiedAt = Date.parse(project.lastVerifiedAt);
-  return !Number.isFinite(verifiedAt) || Date.now() - verifiedAt > 365 * 24 * 60 * 60 * 1000;
-}
-
-function NationalProjectsTracker({ projects }: { projects: NationalProjectItem[] }) {
+export function NationalProjectsTracker({ projects }: { projects: NationalProjectItem[] }) {
   const [sector, setSector] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
@@ -161,7 +156,7 @@ function NationalProjectsTracker({ projects }: { projects: NationalProjectItem[]
           >
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <VerificationLabel status={isProjectVerificationStale(project) ? 'PUBLISHED' : project.verificationStatus} />
+                <VerificationLabel status={isProjectVerificationStale(project.lastVerifiedAt) ? 'PUBLISHED' : project.verificationStatus} />
                 <span className={`font-mono tabular-nums ${isProjectVerificationStale(project) ? 'text-amber-800' : 'text-slate-500'}`}>
                   {project.status} · {isProjectVerificationStale(project) ? 'Historical status · review required' : `Last checked ${project.lastVerifiedAt}`}
                 </span>
