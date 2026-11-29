@@ -210,6 +210,7 @@ async function fetchPinnedPublicResponse(
       });
 
       response.on('error', reject);
+      response.on('aborted', () => reject(new Error('Source response was aborted.')));
     });
 
     request.setTimeout(11000, () => {
