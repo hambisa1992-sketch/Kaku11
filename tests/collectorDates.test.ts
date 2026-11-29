@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildEconomicScenarios } from '../src/services/economicOutlook.ts';
+import { extractEssCpiReleaseLinks, parseNbeRates } from '../src/services/ethiopiaPrimaryData.ts';
 import {
   extractRssItems,
   extractPublisherPublicationDate,
@@ -133,4 +134,31 @@ test('economic scenario engine requires enough history and returns ordered bound
   ], 1);
   assert.equal(withReportingGap[0].year, 2027);
   assert.equal(withReportingGap[0].baseline, 8.75);
+});
+
+
+test('NBE exchange-rate parser validates date, currency code and positive numeric rates', async () => {
+  const parsed = parseNbeRates({ data: [
+    { date: '2026-11-27', currency: { code: 'USD' }, weighted_average: '150.25', buying: '149.8', selling: '150.7' },
+    { date: '2026-11-27', currency: { code: 'EUR' }, weighted_average: 170.5, buying: 169, selling: 172 },
+    { date: '2026-11-27', currency: { code: 'bad' }, weighted_average: 4 },
+    { date: '2026-11-27', currency: { code: 'GBP' }, weighted_average: 0 },
+    { date: '2099-11-27', currency: { code: 'JPY' }, weighted_average: 1 },
+  ] });
+  assert.equal(parsed?.date, '2026-11-27');
+  assert.deepEqual(parsed?.rates.map((rate) => rate.currencyCode), ['EUR', 'USD']);
+  assert.equal(parsed?.rates.find((rate) => rate.currencyCode === 'USD')?.weightedAverage, 150.25);
+  assert.equal(parseNbeRates({ data: [] }), null);
+  assert.equal(parseNbeRates({ invalid: true }), null);
+});
+
+test('ESS CPI release discovery only returns same-origin CPI download links', async () => {
+  const links = extractEssCpiReleaseLinks(`
+    <a href="/wp-content/uploads/2026/11/download/cpi-report.pdf">Consumer Price Index, October 2026</a>
+    <a href="https://evil.example/download/cpi.pdf">Consumer Price Index, fake source</a>
+    <a href="/download/other.pdf">National accounts report</a>
+  `);
+  assert.equal(links.length, 1);
+  assert.equal(links[0].url, 'https://ess.gov.et/wp-content/uploads/2026/11/download/cpi-report.pdf');
+  assert.match(links[0].title, /Consumer Price Index/);
 });
