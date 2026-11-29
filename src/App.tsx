@@ -28,6 +28,34 @@ import {
 
 type ActiveView = 'intelligence' | 'national' | 'graph' | 'domains' | 'marketplace' | 'intelligence-hub' | 'projects' | 'sources' | 'about' | 'admin';
 
+const VIEW_PATHS: Record<ActiveView, string> = {
+  intelligence: '/intelligence',
+  national: '/national-memory',
+  graph: '/knowledge-graph',
+  domains: '/domains',
+  marketplace: '/marketplace',
+  'intelligence-hub': '/intelligence-hub',
+  projects: '/projects',
+  sources: '/sources',
+  about: '/about',
+  admin: '/admin',
+};
+
+function resolveAppRoute(pathname: string): { view: ActiveView; domain: string } {
+  const path = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
+  if (path.startsWith('/domains/')) {
+    const rawDomain = path.slice('/domains/'.length);
+    try {
+      return { view: 'domains', domain: decodeURIComponent(rawDomain) || 'all' };
+    } catch {
+      return { view: 'domains', domain: 'all' };
+    }
+  }
+  const route = (Object.entries(VIEW_PATHS) as [ActiveView, string][])
+    .find(([, routePath]) => routePath === path);
+  return { view: route?.[0] || 'intelligence', domain: 'all' };
+}
+
 function ImageWithFallback({
   src,
   alt,
@@ -71,8 +99,8 @@ function ImageWithFallback({
 
 function KakuPlatform() {
   const { firebaseUser, profile, signInWithGoogle, logout, authError } = useAuth();
-  const [view, setView] = useState<ActiveView>('intelligence');
-  const [selectedDomain, setSelectedDomain] = useState<string>('all');
+  const [view, setView] = useState<ActiveView>(() => resolveAppRoute(window.location.pathname).view);
+  const [selectedDomain, setSelectedDomain] = useState<string>(() => resolveAppRoute(window.location.pathname).domain);
   const [aiPromptTrigger, setAiPromptTrigger] = useState<{ text: string; key: number } | null>(
     null
   );
@@ -86,6 +114,29 @@ function KakuPlatform() {
   const [tiers, setTiers] = useState<CommercialTierItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const navigateToView = (nextView: ActiveView, domain = selectedDomain, replace = false) => {
+    setView(nextView);
+    if (nextView === 'domains') setSelectedDomain(domain);
+    const path = nextView === 'domains'
+      ? `${VIEW_PATHS.domains}/${encodeURIComponent(domain || 'all')}`
+      : VIEW_PATHS[nextView];
+    if (window.location.pathname !== path) {
+      const method = replace ? 'replaceState' : 'pushState';
+      window.history[method]({}, '', path);
+    }
+    window.scrollTo(0, 0);
+  };
+
+  useEffect(() => {
+    const syncRouteFromLocation = () => {
+      const route = resolveAppRoute(window.location.pathname);
+      setView(route.view);
+      setSelectedDomain(route.domain);
+    };
+    window.addEventListener('popstate', syncRouteFromLocation);
+    return () => window.removeEventListener('popstate', syncRouteFromLocation);
+  }, []);
+
 
   const loadPlatformData = async () => {
     try {
@@ -131,13 +182,12 @@ function KakuPlatform() {
   }, []);
 
   const openDomain = (domain: string) => {
-    setSelectedDomain(domain);
-    setView('domains');
+    navigateToView('domains', domain);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const askAssistant = (promptText: string) => {
-    setView('intelligence');
+    navigateToView('intelligence');
     setAiPromptTrigger({ text: promptText, key: Date.now() });
     setTimeout(() => {
       document.getElementById('ai-research-workspace')?.scrollIntoView({ behavior: 'smooth' });
@@ -154,7 +204,7 @@ function KakuPlatform() {
           {/* Zone 1: Single text element wordmark */}
           <button
             type="button"
-            onClick={() => setView('intelligence')}
+            onClick={() => navigateToView('intelligence')}
             className="text-lg font-bold tracking-tight text-[#084868] font-editorial whitespace-nowrap shrink-0 cursor-pointer"
           >
             KAKU Ethiopia
@@ -180,7 +230,7 @@ function KakuPlatform() {
               <button
                 key={nav.id}
                 type="button"
-                onClick={() => setView(nav.id)}
+                onClick={() => navigateToView(nav.id)}
                 className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   view === nav.id
                     ? 'border-[#084868] text-[#084868] font-semibold'
@@ -199,7 +249,7 @@ function KakuPlatform() {
                 {isEditorialUser ? (
                   <button
                     type="button"
-                    onClick={() => setView(view === 'admin' ? 'intelligence' : 'admin')}
+                    onClick={() => navigateToView(view === 'admin' ? 'intelligence' : 'admin')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#084868] rounded-lg hover:bg-[#06364F] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
@@ -251,7 +301,7 @@ function KakuPlatform() {
             <button
               key={nav.id}
               type="button"
-              onClick={() => setView(nav.id)}
+              onClick={() => navigateToView(nav.id)}
               className={`whitespace-nowrap shrink-0 ${
                 view === nav.id ? 'text-[#084868] font-semibold' : ''
               }`}
@@ -327,9 +377,9 @@ function KakuPlatform() {
             <section aria-label="Explore KAKU" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 { label: 'Research & evidence', detail: 'Ask better questions', action: () => askAssistant('Help me research Ethiopia using credible sources.') },
-                { label: 'National memory', detail: 'Understand what changed', action: () => setView('national') },
-                { label: 'Places & projects', detail: 'Explore across Ethiopia', action: () => setView('projects') },
-                { label: 'Business opportunities', detail: 'Find markets and signals', action: () => setView('marketplace') },
+                { label: 'National memory', detail: 'Understand what changed', action: () => navigateToView('national') },
+                { label: 'Places & projects', detail: 'Explore across Ethiopia', action: () => navigateToView('projects') },
+                { label: 'Business opportunities', detail: 'Find markets and signals', action: () => navigateToView('marketplace') },
               ].map((item) => (
                 <button key={item.label} type="button" onClick={item.action} className="kaku-tile group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-[0_8px_30px_-24px_rgba(8,72,104,0.5)] transition duration-300 hover:-translate-y-1 hover:border-[#2592B1]/50 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#084868]">
                   <span className="block text-sm font-bold text-[#084868] transition-colors group-hover:text-[#2592B1]">{item.label}</span>
@@ -466,7 +516,7 @@ function KakuPlatform() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setView('projects')}
+                      onClick={() => navigateToView('projects')}
                       className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
                     >
                       Open Live Ethiopia Map →
@@ -522,31 +572,31 @@ function KakuPlatform() {
           </div>
 
           <div className="flex flex-wrap items-center gap-5 font-medium text-slate-600">
-            <button type="button" onClick={() => setView('intelligence')} className="hover:text-[#084868] cursor-pointer">
+            <button type="button" onClick={() => navigateToView('intelligence')} className="hover:text-[#084868] cursor-pointer">
               AI Research
             </button>
-            <button type="button" onClick={() => setView('national')} className="hover:text-[#084868] cursor-pointer">
+            <button type="button" onClick={() => navigateToView('national')} className="hover:text-[#084868] cursor-pointer">
               National Memory
             </button>
-            <button type="button" onClick={() => setView('graph')} className="hover:text-[#084868] cursor-pointer">
+            <button type="button" onClick={() => navigateToView('graph')} className="hover:text-[#084868] cursor-pointer">
               Knowledge Graph
             </button>
-            <button type="button" onClick={() => setView('domains')} className="hover:text-[#084868] cursor-pointer">
+            <button type="button" onClick={() => navigateToView('domains')} className="hover:text-[#084868] cursor-pointer">
               Domains
             </button>
-            <button type="button" onClick={() => setView('marketplace')} className="hover:text-[#084868] cursor-pointer">
+            <button type="button" onClick={() => navigateToView('marketplace')} className="hover:text-[#084868] cursor-pointer">
               Marketplace
             </button>
-            <button type="button" onClick={() => setView('intelligence-hub')} className="hover:text-[#084868] cursor-pointer">
+            <button type="button" onClick={() => navigateToView('intelligence-hub')} className="hover:text-[#084868] cursor-pointer">
               Intelligence Hub
             </button>
-            <button type="button" onClick={() => setView('projects')} className="hover:text-[#084868] cursor-pointer">
+            <button type="button" onClick={() => navigateToView('projects')} className="hover:text-[#084868] cursor-pointer">
               Projects & Map
             </button>
-            <button type="button" onClick={() => setView('sources')} className="hover:text-[#084868] cursor-pointer">
+            <button type="button" onClick={() => navigateToView('sources')} className="hover:text-[#084868] cursor-pointer">
               Sources
             </button>
-            <button type="button" onClick={() => setView('about')} className="hover:text-[#084868] cursor-pointer">
+            <button type="button" onClick={() => navigateToView('about')} className="hover:text-[#084868] cursor-pointer">
               About & Tiers
             </button>
           </div>
