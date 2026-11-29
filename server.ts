@@ -118,7 +118,7 @@ app.use((_req, res, next) => {
 // Never use wildcard CORS for this authenticated API.
 const configuredCorsOrigins = (process.env.CORS_ORIGINS || '')
   .split(',')
-  .map((origin) => origin.trim().replace(/\\/$/, ''))
+  .map((origin) => origin.trim().replace(/\/$/, ''))
   .filter(Boolean);
 const allowedCorsOrigins = new Set([
   ...configuredCorsOrigins,
