@@ -289,7 +289,7 @@ test('Project evidence audit: seed_reference projects do not claim VERIFIED curr
 test('RAG retrieval returns real evidence across English, Amharic, and Afaan Oromoo queries', async () => {
   const enExports = await retrieveEthiopianEvidence("What are Ethiopia's major exports?", null, 4);
   assert.equal(enExports.length > 0, true);
-  assert.equal(enExports.some((e) => e.sourceUrl.startsWith('https://')), true);
+  assert.equal(enExports.some((e) => e.sourceUrl?.startsWith('https://') === true), true);
 
   const gerd = await retrieveEthiopianEvidence(
     'What is the current status of the Grand Ethiopian Renaissance Dam?',
