@@ -13,7 +13,8 @@ This register records the first documentary image references added to the Touris
 | Lalibela | Rock-Hewn Churches, Lalibela | Radosław Botev | CC BY 3.0 Poland | https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches,_Lalibela_Ethiopia_(1).jpg |
 | Lalibela | Lalibela Rock-Hewn Churches (second view) | Philip Kromer | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Lalibela_Rock-Hewn_Churches.jpg |
 | Lake Tana | Lake Tana, Ethiopia | Giustino (Flickr attribution on Commons) | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Lake_Tana,_Ethiopia.jpg |
-| Aksum | King Ezana's obelisk at Aksum | Pzbinden7 | GNU Free Documentation License 1.2 | https://commons.wikimedia.org/wiki/File:Stela_aksum.jpg |
+| Aksum | Aksum main stelae | Jnyssen | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Aksum_main_stelae.jpg |
+| Aksum | Stelae in the Main Stelae Field (second view) | Adam Jones | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Stelae_in_Main_Stelae_Field_-_Axum_(Aksum)_-_Ethiopia_-_01_(8701101193).jpg |
 | Addis Ababa | Addis Ababa skyline | Simfan34 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg |
 | Harar Jugol | Harar Jugol, Ethiopia | Rod Waddington | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Harar_Jugol,_Ethiopia_(14419898066).jpg |
 | Danakil Depression | Dallol satellite image (Sentinel-2) | Yonas Kidane / Sentinel-2 imagery | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Dallol,_Ethiopia.png |
@@ -24,7 +25,8 @@ This register records the first documentary image references added to the Touris
 | Konso Cultural Landscape | Traditional houses in a Konso village | JosepMGracia | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Konso_village_in_the_Cultural_Landscape_of_Konso.jpg |
 | Nechisar National Park | Amaro Mountains between Lake Abaya and Lake Chamo | Yin Myo Aung | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Nechisar_National_Park,_Ethiopia.jpg |
 | Gambela / Baro River | Baro River in Gambela | T U R K A I R O | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Baro_river_Gambela.jpg |
-| Simien Mountains | Simien Mountains, Ethiopia | Barrowbob | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Simien_Mountains,_Ethiopia.jpg |
+| Simien Mountains | Simien Mountains National Park, Ethiopia | Bernard Gagnon | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Simien_Mountains_National_Park_01.jpg |
+| Simien Mountains | Horses grazing in the lower hills (second view) | Barrowbob | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:The_Simien_Mountains,_Ethiopia.jpg |
 | Gheralta | Monk at Abuna Yemata Guh rock-hewn church | Charliefleurene | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Ethiopia_Gheralta_MonkStanding.JPG |
 | Lake Hawassa | Hawassa Lake, Ethiopia | Tamirat hussen | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Hawassa_lake,_Ethiopia.jpg |
 | Gedeo Cultural Landscape | Tutu Fela stelae tumulus | Arminius1000 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Tutu_Fela_Phallic_Stele_2.jpg |
