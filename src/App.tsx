@@ -16,6 +16,7 @@ import { EconomicSnapshot, NationalProjectsTracker } from './components/Projects
 import { ResearchAssistant } from './components/ResearchAssistant';
 import { AboutAndCommercialView, SourceRegistryView } from './components/SourcesAndAbout';
 import { NationalIntelligenceView } from './components/NationalIntelligenceView';
+import { TourismExplorer } from './components/TourismExplorer';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   CommercialTierItem,
@@ -27,7 +28,7 @@ import {
   SourceRegistryItem,
 } from './types/kaku';
 
-type ActiveView = 'intelligence' | 'national' | 'graph' | 'domains' | 'marketplace' | 'intelligence-hub' | 'projects' | 'sources' | 'about' | 'admin';
+type ActiveView = 'intelligence' | 'national' | 'graph' | 'domains' | 'marketplace' | 'intelligence-hub' | 'projects' | 'tourism' | 'sources' | 'about' | 'admin';
 
 const VIEW_PATHS: Record<ActiveView, string> = {
   intelligence: '/intelligence',
@@ -37,6 +38,7 @@ const VIEW_PATHS: Record<ActiveView, string> = {
   marketplace: '/marketplace',
   'intelligence-hub': '/intelligence-hub',
   projects: '/projects',
+  tourism: '/tourism',
   sources: '/sources',
   about: '/about',
   admin: '/admin',
@@ -225,6 +227,7 @@ function KakuPlatform() {
                 { id: 'marketplace', label: 'Marketplace' },
                 { id: 'intelligence-hub', label: 'Intelligence Hub' },
                 { id: 'projects', label: 'Projects & Map' },
+                { id: 'tourism', label: 'Tourism' },
                 { id: 'sources', label: 'Sources' },
               ] as const
             ).map((nav) => (
@@ -295,6 +298,7 @@ function KakuPlatform() {
               { id: 'marketplace', label: 'Marketplace' },
               { id: 'intelligence-hub', label: 'Intelligence Hub' },
               { id: 'projects', label: 'Projects & Map' },
+              { id: 'tourism', label: 'Tourism' },
               { id: 'sources', label: 'Sources' },
               { id: 'about', label: 'About' },
             ] as const
@@ -545,13 +549,22 @@ function KakuPlatform() {
                         practical travel intelligence.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => navigateToView('projects')}
-                      className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
-                    >
-                      Open Live Ethiopia Map →
-                    </button>
+                    <div className="flex flex-wrap gap-4">
+                      <button
+                        type="button"
+                        onClick={() => navigateToView('tourism')}
+                        className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
+                      >
+                        Explore Tourism →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateToView('projects')}
+                        className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
+                      >
+                        Open Live Ethiopia Map →
+                      </button>
+                    </div>
                   </div>
                 </article>
               </div>
@@ -573,6 +586,8 @@ function KakuPlatform() {
         {view === 'marketplace' && <BusinessMarketplaceView />}
 
         {view === 'intelligence-hub' && <MarketplaceIntelligenceHub />}
+
+        {view === 'tourism' && <TourismExplorer />}
 
         {view === 'projects' && (
           <div className="space-y-14">
@@ -624,6 +639,7 @@ function KakuPlatform() {
             <button type="button" onClick={() => navigateToView('projects')} className="hover:text-[#084868] cursor-pointer">
               Projects & Map
             </button>
+            <button type="button" onClick={() => navigateToView('tourism')} className="hover:text-[#084868] cursor-pointer">Tourism</button>
             <button type="button" onClick={() => navigateToView('sources')} className="hover:text-[#084868] cursor-pointer">
               Sources
             </button>
