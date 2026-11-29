@@ -1519,7 +1519,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'Ethiopia’s diplomatic capital blends paleoanthropological heritage (Dinkinesh / Lucy at the National Museum), imperial palace archives at Unity Park, the Ethnological Museum at AAU, and forested Entoto Park ridges.',
     details: {
       photos: [
-        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Addis%20Ababa%20skyline.jpg?width=1200",caption:"Skyline of Addis Ababa, Ethiopia",alt:"Skyline of Addis Ababa, Ethiopia",photographer:"Simfan34",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg",license:"CC BY-SA 3.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/",verifiedAt:"2026-11-30"}
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Abenezer%20shewag%20addis%20001.jpg?width=1800",caption:"Addis Ababa at night, with the CBE headquarters in the modern skyline",alt:"Wide night photograph of Addis Ababa and the Commercial Bank of Ethiopia headquarters",photographer:"Abshewaga",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Abenezer_shewag_addis_001.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"},
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/CBE%20Headquarters.jpg?width=1400",caption:"Commercial Bank of Ethiopia headquarters tower",alt:"The Commercial Bank of Ethiopia headquarters tower in Addis Ababa",photographer:"Varavour",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:CBE_Headquarters.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
       ],
       
       thingsToDo: ['National Museum of Ethiopia', 'Unity Park (Menelik Palace)', 'Ethnological Museum at AAU', 'Entoto Park eucalyptus trails', 'Shiromeda weaving & Tomoca coffee'],
@@ -1547,7 +1548,8 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
       'UNESCO-listed 16th-century walled town of 368 narrow alleys, 82 mosques, vibrant Harari gey gar houses, spice markets, and centuries-old coffee culture in eastern Ethiopia.',
     details: {
       photos: [
-        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Harar%20Jugol%2C%20Ethiopia%20(14419898066).jpg?width=1200",caption:"Harar Jugol, Ethiopia",alt:"Harar Jugol, Ethiopia",photographer:"Rod Waddington",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Harar_Jugol,_Ethiopia_(14419898066).jpg",license:"CC BY-SA 2.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/2.0/",verifiedAt:"2026-11-30"}
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Harar%20Jugol%2C.jpg?width=1600",caption:"Historic House of Amir Abdulahi in Harar Jugol",alt:"Historic Harari architecture in the fortified old town of Harar",photographer:"Naif Mohamed",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Harar_Jugol%2C.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"},
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Harar%2C%20Ethiopia%20-%2052016721525.jpg?width=1600",caption:"Bazaar life in Harar Jugol",alt:"Historic bazaar street in Harar Jugol",photographer:"Ninara31",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Harar,_Ethiopia_-_52016721525.jpg",license:"CC BY 2.0",licenseUrl:"https://creativecommons.org/licenses/by/2.0/",verifiedAt:"2026-11-30"}
       ],
       
       historicalSignificance: 'Considered a major historic center of Islamic scholarship in the Horn of Africa; walled in the 16th century under Emir Nur ibn Mujahid.',
