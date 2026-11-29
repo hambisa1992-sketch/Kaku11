@@ -122,6 +122,9 @@ const configuredCorsOrigins = (process.env.CORS_ORIGINS || '')
   .filter(Boolean);
 const allowedCorsOrigins = new Set([
   ...configuredCorsOrigins,
+  // Canonical public Cloudflare Pages production origin. Keep exact-match
+  // allowlisting; preview hosts are handled by the narrowly scoped regex below.
+  'https://kaku-ethiopia.pages.dev',
   ...(process.env.NODE_ENV === 'production'
     ? []
     : ['http://localhost:5173', 'http://127.0.0.1:5173']),
