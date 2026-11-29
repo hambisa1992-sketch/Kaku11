@@ -81,6 +81,10 @@ type Destination = {
   alternativeNames?: string[];
   region: string;
   zoneOrCity?: string | null;
+  woreda?: string | null;
+  locality?: string | null;
+  kebele?: string | null;
+  village?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   summary: string;
@@ -164,7 +168,12 @@ export function TourismExplorer() {
       const categoryMatch = category === 'all' || place.category === category;
       const haystack = [
         place.title, place.summary, place.region, place.zoneOrCity || '',
+        place.woreda || '', place.locality || '', place.kebele || '', place.village || '',
         place.category, place.subcategory, ...(place.alternativeNames || []),
+        ...(place.details?.localServices?.transport || []).map((service) => service.name),
+        ...(place.details?.localServices?.accommodation || []).map((service) => service.name),
+        ...(place.details?.localServices?.guides || []).map((service) => service.name),
+        ...(place.details?.localServices?.visitorSupport || []).map((service) => service.name),
         ...(place.details?.naturalAttractions || []),
         ...(place.details?.thingsToDo || []),
         ...(place.details?.nearbyDestinations || []),
@@ -235,7 +244,7 @@ export function TourismExplorer() {
                   <span className="text-[10px] text-slate-500">{place.verificationStatus}</span>
                 </div>
                 <h2 className="mt-2 font-editorial text-lg font-semibold text-slate-900">{place.title}</h2>
-                <p className="mt-1 text-xs text-slate-500">{place.zoneOrCity ? `${place.zoneOrCity} · ` : ''}{place.region}</p>
+                <p className="mt-1 text-xs text-slate-500">{[place.village, place.kebele, place.locality, place.woreda, place.zoneOrCity, place.region].filter(Boolean).join(' · ')}</p>
                 <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{place.summary}</p>
                 <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Explore destination <ArrowUpRight className="h-3.5 w-3.5" /></span>
               </button>
@@ -254,6 +263,8 @@ export function TourismExplorer() {
                 <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F6F9FA] p-4 text-xs">
                   <div><span className="block text-slate-500">Region</span><strong className="mt-1 block text-slate-900">{selected.region}</strong></div>
                   <div><span className="block text-slate-500">Zone / nearest town</span><strong className="mt-1 block text-slate-900">{textValue(selected.zoneOrCity) || 'Not recorded'}</strong></div>
+                  <div><span className="block text-slate-500">Woreda</span><strong className="mt-1 block text-slate-900">{textValue(selected.woreda) || 'Not recorded'}</strong></div>
+                  <div><span className="block text-slate-500">Locality / kebele / village</span><strong className="mt-1 block text-slate-900">{[selected.locality, selected.kebele, selected.village].filter(Boolean).join(' · ') || 'Not recorded'}</strong></div>
                   <div className="col-span-2"><span className="block text-slate-500">GPS coordinates</span><strong className="mt-1 block font-mono text-slate-900">{hasCoordinates(selected) ? `${selected.latitude!.toFixed(5)}, ${selected.longitude!.toFixed(5)}` : 'Not recorded'}</strong></div>
                 </div>
 
