@@ -20,6 +20,12 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
         </p>
       </div>
 
+      {indicators.length === 0 ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+          <h3 className="font-semibold">Economic indicators are not available yet</h3>
+          <p className="mt-1 leading-6">KAKU is unable to display a sourced snapshot right now. No figures are being estimated or invented. Please check again after the data service is restored.</p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {indicators.map((ind) => (
           <div
@@ -67,6 +73,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
           </div>
         ))}
       </div>
+      )}
     </section>
   );
 }
