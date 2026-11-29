@@ -28,7 +28,7 @@ function isBlockedIpAddress(address: string): boolean {
 }
 
 export function isPublicIpAddress(address: string): boolean {
-  const normalized = address.replace(/^\\[|\\]$/g, '').split('%')[0];
+  const normalized = (address.startsWith('[') && address.endsWith(']') ? address.slice(1, -1) : address).split('%')[0].toLowerCase();
   return net.isIP(normalized) !== 0 && !isBlockedIpAddress(normalized);
 }
 
