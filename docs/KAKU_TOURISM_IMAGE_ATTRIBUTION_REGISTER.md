@@ -33,6 +33,15 @@ This register records the first documentary image references added to the Touris
 | Gedeo Cultural Landscape | Tutu Fela stelae tumulus | Arminius1000 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Tutu_Fela_Phallic_Stele_2.jpg |
 | Dire Dawa | Passenger access at Dire Dawa Train Station | Qchasserieau | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Passenger_Acces_of_Dire_Dawa_Train_Station.jpg |
 
+| Tiya | Tiya stelae | Philip Kromer (mrflip) | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Tiya_stelae.jpg |
+| Tiya | Tiya stele · second view | Philip Kromer (mrflip) | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Tiya_stele.jpg |
+| Melka Kunture | Melka Kunture Prehistoric Site | Richard Mortel | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Melka_Kunture_Prehistoric_Site_(29125411875).jpg |
+| Melka Kunture | Excavation site · second view | Richard Mortel | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Excavation_site_at_Melka_Kunture_Prehistoric_Site,_roughly_800,000_years_before_the_present_(1)_(29125984985).jpg |
+| Debre Libanos | Debre Libanos Monastery | Laika ac | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Debre_Libanos_Monastery_(16267556266).jpg |
+| Dirre Sheikh Hussein | Dirre Sheikh Hussein sacred site | Nadphotos | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Dirre_Sheikh_Hussein.jpg |
+| Kafa Biosphere Reserve | Village life in Kafa, Ethiopia | Rod Waddington | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Village_Life,_Kafa,_Ethiopia_(11267503786).jpg |
+| Blue Nile Gorge | Blue Nile Gorge north of Addis Ababa | Adam Jones | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Blue_Nile_Gorge_-_North_of_Addis_Ababa_-_Ethiopia_(8678191724).jpg |
+
 ## Reuse rules
 
 - Retain creator credit, the exact licence name and a link to the licence.
