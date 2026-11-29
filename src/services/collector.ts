@@ -809,7 +809,14 @@ async function syncPublicHtmlHeadlines(
         eventDate: pubDate,
         versionNumber: 1,
         entities: classified.entities,
-        metadata: { collectedByJobId: jobId, collectionMethod: 'html_headlines', sourceCategory: source.category, publicationDateStatus: 'missing' },
+        metadata: {
+          collectedByJobId: jobId,
+          collectionMethod: 'html_headlines',
+          sourceCategory: source.category,
+          publicationDateStatus: 'missing',
+          researchStatus: 'research_not_completed',
+          claimVerification: 'not_independently_verified',
+        },
       })
       .onConflictDoNothing({ target: knowledgeRecords.slug })
       .returning({ id: knowledgeRecords.id, title: knowledgeRecords.title, summary: knowledgeRecords.summary, content: knowledgeRecords.content, domain: knowledgeRecords.domain, region: knowledgeRecords.region, sourceId: knowledgeRecords.sourceId, verificationStatus: knowledgeRecords.verificationStatus, evidenceClassification: knowledgeRecords.evidenceClassification, implementationStatus: knowledgeRecords.implementationStatus, publishedAt: knowledgeRecords.publishedAt, eventDate: knowledgeRecords.eventDate, sourceUrl: knowledgeRecords.sourceUrl });
