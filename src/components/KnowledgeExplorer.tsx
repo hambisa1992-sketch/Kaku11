@@ -33,6 +33,7 @@ export function KnowledgeExplorer({
   const [query, setQuery] = useState('');
   const [records, setRecords] = useState<KnowledgeRecordItem[]>(initialRecords);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [detailRecord, setDetailRecord] = useState<KnowledgeRecordItem | null>(null);
@@ -47,6 +48,7 @@ export function KnowledgeExplorer({
     const controller = new AbortController();
     const fetchFiltered = async () => {
       setLoading(true);
+      setLoadError(null);
       try {
         const params = new URLSearchParams();
         if (domain !== 'all') params.set('domain', domain);
@@ -57,12 +59,13 @@ export function KnowledgeExplorer({
         const res = await apiFetch(`/api/knowledge?${params.toString()}`, {
           signal: controller.signal,
         });
-        if (res.ok) {
-          const data = (await res.json()) as { records: KnowledgeRecordItem[] };
-          setRecords(data.records);
+        if (!res.ok) throw new Error('The knowledge service could not retrieve records.');
+        const data = (await res.json()) as { records: KnowledgeRecordItem[] };
+        setRecords(data.records || []);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setLoadError(err instanceof Error ? err.message : 'Unable to load knowledge records.');
         }
-      } catch {
-        // Ignore aborted requests
       } finally {
         setLoading(false);
       }
@@ -165,15 +168,22 @@ export function KnowledgeExplorer({
         ))}
       </div>
 
-      {loading && records.length === 0 ? (
+      {loadError ? (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+          <h3 className="font-semibold">Knowledge records could not be loaded</h3>
+          <p className="mt-1 leading-6">{loadError} The rest of KAKU remains available where its data services are working.</p>
+        </div>
+      ) : loading && records.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-52 bg-white border border-slate-200 rounded-xl p-6 animate-pulse" />
           ))}
         </div>
       ) : records.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-500">
-          No published knowledge records match your current domain or search filters.
+        <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-10 text-center">
+          <h3 className="text-base font-semibold text-slate-900">No published records in this view yet</h3>
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-600">There are no records matching the selected filters. Try another domain or clear the search. KAKU will not fill gaps with unsupported or invented information.</p>
+          <button type="button" onClick={() => { setDomain('all'); setStatusFilter('all'); setOriginFilter('all'); setQuery(''); }} className="mt-4 rounded-lg bg-[#084868] px-4 py-2 text-xs font-semibold text-white hover:bg-[#06364F]">Clear all filters</button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
