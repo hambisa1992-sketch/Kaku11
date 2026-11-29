@@ -537,7 +537,7 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
         eventDate: pubDate,
         versionNumber: 1,
         entities: classified.entities,
-        metadata: { collectedByJobId: jobId, doi: work.DOI },
+        metadata: { collectedByJobId: jobId, doi: work.DOI, publicationDateStatus: pubDate ? 'publisher_provided' : 'missing' },
       })
       .onConflictDoNothing({ target: knowledgeRecords.slug })
       .returning({ id: knowledgeRecords.id, title: knowledgeRecords.title, summary: knowledgeRecords.summary, content: knowledgeRecords.content, domain: knowledgeRecords.domain, region: knowledgeRecords.region, sourceId: knowledgeRecords.sourceId, verificationStatus: knowledgeRecords.verificationStatus, evidenceClassification: knowledgeRecords.evidenceClassification, implementationStatus: knowledgeRecords.implementationStatus, publishedAt: knowledgeRecords.publishedAt, eventDate: knowledgeRecords.eventDate, sourceUrl: knowledgeRecords.sourceUrl });
@@ -667,7 +667,7 @@ async function syncPublicHtmlHeadlines(
         eventDate: pubDate,
         versionNumber: 1,
         entities: classified.entities,
-        metadata: { collectedByJobId: jobId, collectionMethod: 'html_headlines', sourceCategory: source.category },
+        metadata: { collectedByJobId: jobId, collectionMethod: 'html_headlines', sourceCategory: source.category, publicationDateStatus: 'missing' },
       })
       .onConflictDoNothing({ target: knowledgeRecords.slug })
       .returning({ id: knowledgeRecords.id, title: knowledgeRecords.title, summary: knowledgeRecords.summary, content: knowledgeRecords.content, domain: knowledgeRecords.domain, region: knowledgeRecords.region, sourceId: knowledgeRecords.sourceId, verificationStatus: knowledgeRecords.verificationStatus, evidenceClassification: knowledgeRecords.evidenceClassification, implementationStatus: knowledgeRecords.implementationStatus, publishedAt: knowledgeRecords.publishedAt, eventDate: knowledgeRecords.eventDate, sourceUrl: knowledgeRecords.sourceUrl });
@@ -849,6 +849,7 @@ export async function runSourceCollection(
             metadata: {
               collectedByJobId: job.id,
               sourceCategory: source.category,
+              publicationDateStatus: parsedDate ? 'publisher_provided' : 'missing',
             },
           })
           .onConflictDoNothing({ target: knowledgeRecords.slug })
