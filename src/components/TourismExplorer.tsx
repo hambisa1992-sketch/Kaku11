@@ -18,6 +18,18 @@ type LocalService = {
   lastVerifiedAt?: string;
 };
 
+type DestinationPhoto = {
+  url: string;
+  caption?: string;
+  alt?: string;
+  photographer?: string;
+  sourceName?: string;
+  sourceUrl?: string;
+  license?: string;
+  licenseUrl?: string;
+  verifiedAt?: string;
+};
+
 type DestinationDetails = {
   historicalSignificance?: string;
   culturalSignificance?: string;
@@ -33,6 +45,7 @@ type DestinationDetails = {
   kebele?: string;
   village?: string;
   settlementType?: 'urban' | 'rural' | 'mixed';
+  photos?: DestinationPhoto[];
   localServices?: {
     transport?: LocalService[];
     accommodation?: LocalService[];
@@ -270,6 +283,11 @@ export function TourismExplorer() {
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-[#267D98]">{place.category.replaceAll('_', ' ')} · {place.subcategory.replaceAll('_', ' ')}</span>
                   <span className="text-[10px] text-slate-500">{place.verificationStatus}</span>
                 </div>
+                {place.details?.photos?.[0]?.url ? (
+                  <img src={place.details.photos[0].url} alt={place.details.photos[0].alt || place.title} loading="lazy" className="mt-3 h-40 w-full rounded-xl object-cover" />
+                ) : (
+                  <div className="mt-3 flex h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 text-center text-xs text-slate-500">Destination photograph needed · awaiting a sourced image</div>
+                )}
                 <h2 className="mt-2 font-editorial text-lg font-semibold text-slate-900">{place.title}</h2>
                 <p className="mt-1 text-xs text-slate-500">{[place.village, place.kebele, place.locality, place.woreda, place.zoneOrCity, place.region].filter(Boolean).join(' · ')}</p>
                 {place.settlementType && <span className="mt-2 inline-flex rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{place.settlementType === 'rural' ? 'Rural destination' : place.settlementType === 'urban' ? 'City / town destination' : 'Area-wide destination'}</span>}
@@ -285,6 +303,22 @@ export function TourismExplorer() {
               <div className="space-y-5">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#2592B1]">Destination dossier</p>
+                  {selected.details?.photos?.length ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      {selected.details.photos.slice(0, 2).map((photo, index) => (
+                        <figure key={photo.url} className="min-w-0">
+                          <img src={photo.url} alt={photo.alt || selected.title} loading="lazy" className="h-36 w-full rounded-xl object-cover" />
+                          <figcaption className="mt-1 text-[10px] leading-4 text-slate-500">
+                            {photo.caption || ("View " + (index + 1))}{photo.photographer ? " · " + photo.photographer : ""}{photo.license ? " · " + photo.license : ""}
+                            {photo.sourceUrl && <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="ml-1 font-semibold text-[#084868]">Image source ↗</a>}
+                            {photo.licenseUrl && <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer" className="ml-1 font-semibold text-[#084868]">License ↗</a>}
+                          </figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs leading-5 text-slate-600">No documentary photograph has been added yet. KAKU requires at least one genuine, destination-matched image (two preferred), with photographer/source and reuse-license information recorded before publication.</div>
+                  )}
                   <h2 className="mt-2 font-editorial text-2xl font-semibold text-slate-900">{selected.title}</h2>
                   <p className="mt-2 text-sm leading-6 text-slate-600">{selected.summary}</p>
                 </div>
