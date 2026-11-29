@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   commercialListings,
@@ -646,6 +646,7 @@ export interface DomainProfileSeed {
     accommodationNote?: string;
     bestSeason?: string;
     travelAdvisory?: string;
+    photos?: Array<{ url: string; caption?: string; alt?: string; photographer?: string; sourceName?: string; sourceUrl?: string; license?: string; licenseUrl?: string; verifiedAt?: string }>;
     languageFamily?: string;
     writingSystem?: string;
     regionalUse?: string;
@@ -654,6 +655,17 @@ export interface DomainProfileSeed {
     sectorScope?: string;
     regulatoryBasis?: string;
     dataAvailabilityNote?: string;
+    woreda?: string;
+    locality?: string;
+    kebele?: string;
+    village?: string;
+    settlementType?: 'urban' | 'rural' | 'mixed';
+    localServices?: {
+      transport?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+      accommodation?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+      guides?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+      visitorSupport?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
+    };
   };
   sourceName: string;
   sourceUrl: string;
@@ -1023,6 +1035,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Inscribed on the UNESCO World Heritage List in 2023, Bale Mountains National Park protects Africa’s largest Afro-alpine plateau (Sanetti above 4,000m) alongside the cloud-draped Harenna wild coffee forest.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Harenna%20Forest%20and%20Bale%20Mountains.jpg?width=1200",caption:"Harenna Forest with Bale Mountains rising behind",alt:"Harenna Forest with Bale Mountains rising behind",photographer:"Sabine's Sunbird",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Harenna_Forest_and_Bale_Mountains.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       historicalSignificance: 'Protected since 1970 and formally inscribed by UNESCO in September 2023 for outstanding biodiversity conservation.',
       culturalSignificance: 'Surrounding Bale communities maintain highland horse-trekking traditions, wild forest honey harvesting, and indigenous agroforestry.',
       naturalAttractions: ['Tullu Dimtu peak (4,377m)', 'Sanetti Afro-alpine plateau', 'Harenna Forest', 'Ethiopian wolf & Mountain Nyala habitats'],
@@ -1052,6 +1068,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'One of Africa’s most extensive underground limestone cavern systems (~15 km of documented passages), carved by the Weyib River and revered historically as an Islamic pilgrimage and heritage site.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Sof%20Omar%20Cave%2C%20Ethiopia%20(10116690765).jpg?width=1200",caption:"Sof Omar Cave, Ethiopia",alt:"Sof Omar Cave, Ethiopia",photographer:"Rod Waddington",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Sof_Omar_Cave,_Ethiopia_(10116690765).jpg",license:"CC BY-SA 2.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/2.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       historicalSignificance: 'Named after the 12th-century Muslim saint Sheikh Sof Omar Ahmed, serving as a historic sanctuary and regional heritage landmark.',
       culturalSignificance: 'Combines dramatic subterranean limestone pillars ("Chamber of Columns") with living local pilgrimage traditions.',
       naturalAttractions: ['Weyib River underground canyon', 'Limestone arches and vaulted chambers', 'Dry-season cavern crossings'],
@@ -1080,6 +1100,11 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Cluster of deep volcanic maar crater lakes ~45 km southeast of Addis Ababa, known for weekend lakefront relaxation, birdlife, and Lake Hora Arsadi—the annual site of the Oromo Irreechaa festival.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Bishoftu%20Lake%2C%20Ethiopia%20(51644767671).jpg?width=1200",caption:"Bishoftu Crater Lake, Debre Zeit, Ethiopia",alt:"Bishoftu Crater Lake, Debre Zeit, Ethiopia",photographer:"Ninara (Flickr username: Ninara31)",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Bishoftu_Lake,_Ethiopia_(51644767671).jpg",license:"CC BY 2.0",licenseUrl:"https://creativecommons.org/licenses/by/2.0/",verifiedAt:"2026-11-30"},
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Bishoftu%20Lake%2C%20Ethiopia%20(51645667400).jpg?width=1200",caption:"Bishoftu Lake, Ethiopia — second view",alt:"Bishoftu Lake, Ethiopia — second view",photographer:"Nina R from Africa (Flickr username: Ninara31)",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Bishoftu_Lake,_Ethiopia_(51645667400).jpg",license:"CC BY 2.0",licenseUrl:"https://creativecommons.org/licenses/by/2.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       culturalSignificance: 'Lake Hora Arsadi hosts major Irreechaa Birraa gatherings each September/October celebrating renewal and thanksgiving.',
       naturalAttractions: ['Lake Hora Arsadi', 'Lake Babogaya', 'Lake Bishoftu', 'Lake Kuriftu', 'Crater-rim birdlife'],
       thingsToDo: ['Crater-rim walking & birdwatching', 'Lakeside kayaking/boating', 'Cultural festival observation'],
@@ -1107,6 +1132,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Popular mineral-rich Rift Valley lake ~200 km south of Addis Ababa offering clear beaches and direct access to neighboring Abijatta-Shalla Lakes National Park and Rift escarpment birdlife.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20Langano%20in%20Ethiopia.jpg?width=1200",caption:"Lake Langano in Oromia, Ethiopia",alt:"Lake Langano in Oromia, Ethiopia",photographer:"Ninaras",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Lake_Langano_in_Ethiopia.jpg",license:"CC BY 4.0",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       naturalAttractions: ['Copper-hued Lake Langano', 'Shalla hot springs & crater rim', 'Flamingo & pelican wetlands (seasonal)'],
       thingsToDo: ['Swimming (commonly noted for low bilharzia risk due to water chemistry)', 'Birding at Abijatta-Shalla', 'Rift Valley sunset viewpoints'],
       nearbyDestinations: ['Lake Ziway', 'Hawassa', 'Bale Mountains corridor'],
@@ -1132,6 +1161,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Historic 19th-century hilltop wooden-and-masonry palace of King Aba Jifar II overlooking Jimma, paired with southwestern forest coffee cooperatives and agricultural heritage.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Aba%20Jifar%20Palace%2C%20Jimma%2C%20Ethiopia%20(17362840816).jpg?width=1200",caption:"Aba Jifar Palace, Jimma, Ethiopia",alt:"Aba Jifar Palace, Jimma, Ethiopia",photographer:"Rod Waddington",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Aba_Jifar_Palace,_Jimma,_Ethiopia_(17362840816).jpg",license:"CC BY-SA 2.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/2.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       historicalSignificance: 'Center of the historic Kingdom of Jimma, a major 19th-century coffee, ivory, and regional caravan state in southwestern Ethiopia.',
       culturalSignificance: 'Preserves Jimma royal architecture, traditional coffee roasting heritage, and nearby Kaffa/Jimma coffee landscapes.',
       thingsToDo: ['Tour Aba Jifar Palace & museum artifacts', 'Visit Jimma coffee washing/cupping stations', 'Explore Jimma University Museum'],
@@ -1158,6 +1191,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'High-altitude volcanic crater lake (~2,900m) ~155 km west of Addis Ababa featuring hot springs, terraced valleys, island monastery access, and community-managed horse/boat excursions.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20wenchi%20crater.jpg?width=1200",caption:"Lake view in the Wenchi Crater, Ethiopia",alt:"Lake view in the Wenchi Crater, Ethiopia",photographer:"DeDuijn",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Lake_wenchi_crater.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       culturalSignificance: 'Model community-based tourism enterprise where local Wenchi associations manage guiding, boat transfers, and horse rentals.',
       naturalAttractions: ['Caldera rim panoramas', 'Natural mineral hot springs', 'Cherkos island monastery'],
       thingsToDo: ['Caldera descent hike or horseback ride', 'Wooden boat crossing to Cherkos island', 'Hot spring valley walk'],
@@ -1184,6 +1221,11 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Eleven medieval monolithic cave churches carved downward out of solid red volcanic tuff during the Zagwe Dynasty (12th–13th centuries), inscribed as one of UNESCO’s earliest World Heritage sites.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn%20Churches%2C%20Lalibela%20Ethiopia%20(1).jpg?width=1200",caption:"Rock-Hewn Churches, Lalibela, Ethiopia",alt:"Rock-Hewn Churches, Lalibela, Ethiopia",photographer:"Radosław Botev",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches,_Lalibela_Ethiopia_(1).jpg",license:"CC BY 3.0 Poland",licenseUrl:"https://creativecommons.org/licenses/by/3.0/pl/",verifiedAt:"2026-11-30"},
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Lalibela%20Rock-Hewn%20Churches.jpg?width=1200",caption:"Lalibela Rock-Hewn Churches — second view",alt:"Lalibela Rock-Hewn Churches — second view",photographer:"Philip Kromer",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Lalibela_Rock-Hewn_Churches.jpg",license:"CC BY-SA 2.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/2.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       historicalSignificance: 'Commissioned under King Gebre Mesqel Lalibela as a sacred New Jerusalem pilgrimage complex.',
       culturalSignificance: 'Living center of Ethiopian Orthodox liturgy, particularly during Genna (Ethiopian Christmas, Jan 7) and Timket.',
       thingsToDo: ['Explore Bete Giyorgis (cross-shaped monolith)', 'Northern & Eastern church trench complexes', 'Asheten Maryam & Yemrehanna Kristos day excursions'],
@@ -1211,6 +1253,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       '17th- and 18th-century walled royal compound of castles, banquet halls, and Fasilides’ Bath—the heart of Gondar’s Solomonic imperial capital—alongside the painted ceiling of Debre Berhan Selassie Church.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/ET%20Gondar%20asv2018-02%20img02%20Fasil%20Ghebbi.jpg?width=1200",caption:"Fasil Ghebbi fortress in Gondar, Ethiopia",alt:"Fasil Ghebbi fortress in Gondar, Ethiopia",photographer:"A.Savin, Wikipedia",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:ET_Gondar_asv2018-02_img02_Fasil_Ghebbi.jpg",license:"Free Art License",licenseUrl:"https://artlibre.org/licence/lal/en/",verifiedAt:"2026-11-30"}
+      ],
+      
       historicalSignificance: 'Founded by Emperor Fasilides in 1636, fusing Nubian, Aksumite, Arab, and Baroque architectural influences.',
       culturalSignificance: 'Famous nationwide for elaborate Timket (Epiphany) celebrations centered around Fasilides’ Bath.',
       thingsToDo: ['Fasil Ghebbi castles', 'Fasilides’ Bath', 'Debre Berhan Selassie painted angel ceiling', 'Kuskuam complex'],
@@ -1238,6 +1284,11 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Dramatic jagged Afro-alpine escarpments carved over millions of years, protecting the endangered Walia ibex, Gelada monkeys, Ethiopian wolf, and Ethiopia’s highest peak Ras Dashen (4,550m).',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Simien%20Mountains%20National%20Park%2001.jpg?width=1200",caption:"Simien Mountains National Park, Ethiopia",alt:"Simien Mountains National Park, Ethiopia",photographer:"Bernard Gagnon",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Simien_Mountains_National_Park_01.jpg",license:"CC BY-SA 3.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/",verifiedAt:"2026-11-30"},
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/The%20Simien%20Mountains%2C%20Ethiopia.jpg?width=1200",caption:"Horses grazing in the lower hills of the Simien Mountains — second view",alt:"Horses grazing in the lower hills of the Simien Mountains — second view",photographer:"Barrowbob",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:The_Simien_Mountains,_Ethiopia.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       naturalAttractions: ['Sankaber, Geech & Chenek escarpments', 'Jinbar Waterfall', 'Ras Dashen (4,550m)', 'Endemic Walia ibex & Gelada troops'],
       thingsToDo: ['Escarpment day walks', 'Multi-day guided highland trekking', 'Wildlife photography'],
       nearbyDestinations: ['Gondar', 'Axum'],
@@ -1264,6 +1315,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Ethiopia’s largest lake and UNESCO Biosphere Reserve harboring 14th–17th century painted round island churches (Ura Kidane Mihret, Kebran Gabriel) and the source outlet of the Blue Nile at Tis Abay.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Lake%20Tana%2C%20Ethiopia.jpg?width=1200",caption:"Lake Tana, Ethiopia",alt:"Lake Tana, Ethiopia",photographer:"Giustino",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Lake_Tana,_Ethiopia.jpg",license:"CC BY 2.0",licenseUrl:"https://creativecommons.org/licenses/by/2.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       naturalAttractions: ['Lake Tana wetlands & papyrus boats (tankwa)', 'Blue Nile (Abay) River outlet', 'Tis Abay waterfall gorge'],
       thingsToDo: ['Boat excursion to Zege Peninsula & Ura Kidane Mihret', 'Blue Nile Falls hike', 'Bezawit Hill viewpoint'],
       nearbyDestinations: ['Gondar', 'Lalibela'],
@@ -1289,6 +1344,11 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Ancient capital of the Aksumite Empire featuring monumental carved granite stelae, royal tombs, Ezana’s trilingual inscriptions, and the historic sanctuary of Church of Our Lady Mary of Zion.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Aksum%20main%20stelae.jpg?width=1200",caption:"Aksum main stelae",alt:"Aksum main stelae",photographer:"Jnyssen",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Aksum_main_stelae.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"},
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Stelae%20in%20Main%20Stelae%20Field%20-%20Axum%20(Aksum)%20-%20Ethiopia%20-%2001%20(8701101193).jpg?width=1200",caption:"Stelae in the Main Stelae Field, Aksum — second view",alt:"Stelae in the Main Stelae Field, Aksum — second view",photographer:"Adam Jones",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Stelae_in_Main_Stelae_Field_-_Axum_(Aksum)_-_Ethiopia_-_01_(8701101193).jpg",license:"CC BY-SA 2.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/2.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       historicalSignificance: 'UNESCO World Heritage site preserving 1st–13th century royal funerary stelae and monumental pre-medieval stone engineering.',
       thingsToDo: ['Northern Stelae Park', 'Axum Archaeological Museum', 'King Ezana Inscription & Dongur Palace ruins'],
       nearbyDestinations: ['Yeha Temple', 'Adwa', 'Gheralta'],
@@ -1315,6 +1375,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Towering red sandstone pinnacles hiding ancient rock-hewn sanctuaries like Abuna Yemata Guh and Mariam Korkor, paired nearby with Al-Nejashi Mosque in Negash—honoring the 7th-century First Hijrah refuge.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Ethiopia%20Gheralta%20MonkStanding.JPG?width=1200",caption:"Monk at Abuna Yemata Guh rock-hewn church, Gheralta",alt:"Monk at Abuna Yemata Guh rock-hewn church, Gheralta",photographer:"Charliefleurene",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Ethiopia_Gheralta_MonkStanding.JPG",license:"CC BY 4.0",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       culturalSignificance: 'Together symbolize Ethiopia’s long-standing Christian and Islamic sacred architectural heritage within one regional corridor.',
       thingsToDo: ['Guided sandstone trek to Abuna Yemata Guh or Daniel Korkor', 'Visit Al-Nejashi Mosque & museum in Negash', 'Wukro Cherkos church'],
       nearbyDestinations: ['Mekelle', 'Axum'],
@@ -1340,6 +1404,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Scenic Rift Valley freshwater lakefront offering morning fish-market scenes at Amora Gedel, hippopotamus boat sightings, Tabor Hill panoramas, and easy access to Sidama highland coffee zones.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Hawassa%20lake%2C%20Ethiopia.jpg?width=1200",caption:"Lake Hawassa, Ethiopia",alt:"Lake Hawassa, Ethiopia",photographer:"Tamirat hussen",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Hawassa_lake,_Ethiopia.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       culturalSignificance: 'Hawassa hosts the Sidama Fichee-Chambalaalla New Year celebrations (UNESCO) and vibrant lakeside hospitality.',
       thingsToDo: ['Morning fish market & birding at Amora Gedel', 'Lake Hawassa boat trip', 'Tabor Hill hike', 'Day trip to Wondo Genet hot springs'],
       nearbyDestinations: ['Yirgacheffe', 'Lake Langano', 'Wondo Genet'],
@@ -1365,6 +1433,9 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Inscribed by UNESCO in 2023, Gedeo’s lush multi-layered indigenous agroforestry slopes combine shade-grown Yirgacheffe Arabica coffee, enset, sacred forests, and ancient megalithic stelae (Tuto Fela).',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Tutu%20Fela%20Phallic%20Stele%202.jpg?width=1200",caption:"Tutu Fela stelae tumulus, Gedeo Cultural Landscape",alt:"Tutu Fela stelae tumulus, Gedeo Cultural Landscape",photographer:"Arminius1000",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Tutu_Fela_Phallic_Stele_2.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
+      ],
       historicalSignificance: 'Contains thousands of carved anthropomorphic megalithic stelae sites alongside centuries-old sustainable highland cultivation.',
       thingsToDo: ['Specialty coffee washing-station & agroforestry walks', 'Tuto Fela megalithic stelae', 'Traditional Gedeo coffee ceremonies'],
       nearbyDestinations: ['Hawassa', 'Konso', 'Arba Minch'],
@@ -1390,6 +1461,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'UNESCO-inscribed arid highlands featuring over 400 years of precision dry-stone retaining walls, fortified hilltop walled towns (paletas), and carved wooden waka memorial statues.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Konso%20village%20in%20the%20Cultural%20Landscape%20of%20Konso.jpg?width=1200",caption:"Traditional houses in a Konso village",alt:"Traditional houses in a Konso village",photographer:"JosepMGracia",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Konso_village_in_the_Cultural_Landscape_of_Konso.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       culturalSignificance: 'Showcases community water-harvesting ponds (harda), age-grade social organization, and living stone engineering.',
       thingsToDo: ['Guided walk through Mechelo or Dekatto walled village', 'Konso museum & waka carvings', 'Natural "New York" eroded canyon formations'],
       nearbyDestinations: ['Arba Minch / Nechisar', 'Lower Omo Valley (Jinka)'],
@@ -1415,6 +1490,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Dramatic "Bridge of God" ridge separating Lakes Abaya and Chamo (crocodile & hippo boat routes) in Arba Minch, gateway to Dorze highland weavers and the UNESCO Lower Omo Basin.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Nechisar%20National%20Park%2C%20Ethiopia.jpg?width=1200",caption:"Amaro Mountains in Nechisar National Park between Lake Abaya and Lake Chamo",alt:"Amaro Mountains in Nechisar National Park between Lake Abaya and Lake Chamo",photographer:"Yin Myo Aung",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Nechisar_National_Park,_Ethiopia.jpg",license:"CC BY-SA 3.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       naturalAttractions: ['Lake Chamo & Lake Abaya', 'Nechisar savannah plains', 'Forty Springs forest'],
       thingsToDo: ['Lake Chamo wildlife boat cruise', 'Dorze village bamboo-architecture & cotton weaving', 'Respectful community-led visits in South Omo'],
       nearbyDestinations: ['Konso', 'Yirgacheffe'],
@@ -1439,6 +1518,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Ethiopia’s diplomatic capital blends paleoanthropological heritage (Dinkinesh / Lucy at the National Museum), imperial palace archives at Unity Park, the Ethnological Museum at AAU, and forested Entoto Park ridges.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Addis%20Ababa%20skyline.jpg?width=1200",caption:"Skyline of Addis Ababa, Ethiopia",alt:"Skyline of Addis Ababa, Ethiopia",photographer:"Simfan34",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg",license:"CC BY-SA 3.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       thingsToDo: ['National Museum of Ethiopia', 'Unity Park (Menelik Palace)', 'Ethnological Museum at AAU', 'Entoto Park eucalyptus trails', 'Shiromeda weaving & Tomoca coffee'],
       nearbyDestinations: ['Bishoftu Crater Lakes', 'Wenchi Crater Lake', 'Tiya Stelae'],
       transportAccess: 'Served by Addis Ababa Bole International Airport (ADD), Africa’s leading aviation hub.',
@@ -1463,6 +1546,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'UNESCO-listed 16th-century walled town of 368 narrow alleys, 82 mosques, vibrant Harari gey gar houses, spice markets, and centuries-old coffee culture in eastern Ethiopia.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Harar%20Jugol%2C%20Ethiopia%20(14419898066).jpg?width=1200",caption:"Harar Jugol, Ethiopia",alt:"Harar Jugol, Ethiopia",photographer:"Rod Waddington",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Harar_Jugol,_Ethiopia_(14419898066).jpg",license:"CC BY-SA 2.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/2.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       historicalSignificance: 'Considered a major historic center of Islamic scholarship in the Horn of Africa; walled in the 16th century under Emir Nur ibn Mujahid.',
       thingsToDo: ['Walk Jugol’s five historic gates', 'Arthur Rimbaud House & Sherif Harar Museum', 'Evening hyena-feeding tradition', 'Harar coffee roasteries'],
       nearbyDestinations: ['Dire Dawa', 'Babile Elephant Sanctuary (check local access)'],
@@ -1487,6 +1574,11 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Extraordinary geological landscapes spanning Dallol’s hydrothermal salt-mineral terraces, Erta Ale’s volcanic shield, Lake Afdera salt flats, and Awash National Park’s canyon waterfalls.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/The%20volcano%20Erta%20Ale%20at%20the%20Danakil%20depression%20in%20Ethiopia.jpg?width=1200",caption:"Erta Ale eruption in the Danakil Depression",alt:"Erta Ale eruption in the Danakil Depression",photographer:"Iany 1958",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:The_volcano_Erta_Ale_at_the_Danakil_depression_in_Ethiopia.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"},
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Dallol%2C%20Danakil%20Depression.jpg?width=1200",caption:"Sulfur pond in Dallol, Danakil Depression",alt:"Sulfur pond in Dallol, Danakil Depression",photographer:"Barrowbob",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Dallol,_Danakil_Depression.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       naturalAttractions: ['Dallol sulfur/potash springs', 'Erta Ale volcano', 'Awash River canyon falls & oryx/kudu wildlife'],
       thingsToDo: ['Licensed 4x4 geological expedition to Danakil', 'Awash National Park game drive & Filwoha hot springs'],
       nearbyDestinations: ['Semera', 'Dire Dawa', 'Harar'],
@@ -1513,6 +1605,10 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Planned early-20th-century railway town founded along the Chemin de Fer Franco-Éthiopien, blending tree-lined Kezira boulevards, historic train workshops, Megala spice markets, and nearby Legoda rock art.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Passenger%20Acces%20of%20Dire%20Dawa%20Train%20Station.jpg?width=1200",caption:"Passenger access at Dire Dawa Train Station",alt:"Passenger access at Dire Dawa Train Station",photographer:"Qchasserieau",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Passenger_Acces_of_Dire_Dawa_Train_Station.jpg",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",verifiedAt:"2026-11-30"}
+      ],
+      
       thingsToDo: ['1902 Historic Railway Station Museum', 'Kezira architectural walk', 'Kafira spice & textile market', 'Base for Harar day trips'],
       nearbyDestinations: ['Harar Jugol (1 hr)', 'Awash National Park'],
       transportAccess: 'Ethiopian Airlines flights to Dire Dawa Airport (DIR) or Addis–Djibouti passenger rail.',
@@ -1536,6 +1632,12 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     summary:
       'Ethiopia’s largest lowland wetland-savannah park, famous for seasonal migrations of white-eared kob alongside shoebill stork habitats and Baro River floodplain ecology.',
     details: {
+      photos: [
+        {url:"https://commons.wikimedia.org/wiki/Special:FilePath/Baro%20river%20Gambela.jpg?width=1200",caption:"Baro River in Gambela, Ethiopia",alt:"Baro River in Gambela, Ethiopia",photographer:"T U R K A I R O",sourceName:"Wikimedia Commons",sourceUrl:"https://commons.wikimedia.org/wiki/File:Baro_river_Gambela.jpg",license:"CC BY 2.0",licenseUrl:"https://creativecommons.org/licenses/by/2.0/",verifiedAt:"2026-11-30"}
+      ],
+      
+
+      
       naturalAttractions: ['Baro & Akobo river floodplains', 'White-eared kob wildlife corridor', 'Wetland birdlife'],
       thingsToDo: ['Dry-season wildlife expedition with park rangers', 'Baro river sunset views in Gambela town'],
       transportAccess: 'Ethiopian Airlines flights to Gambela Airport.',
@@ -1546,6 +1648,190 @@ export const DOMAIN_PROFILES_DATA: DomainProfileSeed[] = [
     sourceUrl: 'https://www.ena.et/web/eng',
     verificationStatus: 'PUBLISHED',
     lastVerifiedAt: '2026-11-20',
+  },
+  {
+    slug: 'tourism-central-tiya-stelae',
+    domain: 'tourism',
+    category: 'historical_cultural',
+    subcategory: 'UNESCO World Heritage Archaeological Site',
+    title: 'Tiya Stelae Archaeological Site',
+    alternativeNames: ['Tiya', 'Tiya World Heritage Site', 'Tiya Standing Stones'],
+    region: 'Central Ethiopia',
+    zoneOrCity: 'Gurage Zone · Sodo area',
+    latitude: 8.43491,
+    longitude: 38.6121,
+    summary: 'A rural archaeological landscape south of Addis Ababa, recognized by UNESCO for its carved stone monuments. UNESCO describes 36 monuments at the site, including 32 carved stelae bearing symbols whose meaning and chronology are not fully established.',
+    details: {
+      locality: "Tiya",
+      settlementType: 'rural',
+      photos: [
+        { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tiya%20stelae.jpg?width=1200', caption: 'Carved stelae at Tiya', alt: 'Carved stone stelae at the Tiya archaeological site', photographer: 'Philip Kromer (mrflip)', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Tiya_stelae.jpg', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', verifiedAt: '2026-11-30' },
+        { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tiya%20stele.jpg?width=1200', caption: 'Individual carved stele at Tiya · second view', alt: 'A single carved stele at Tiya', photographer: 'Philip Kromer (mrflip)', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Tiya_stele.jpg', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', verifiedAt: '2026-11-30' },
+      ],
+      historicalSignificance: 'UNESCO records 36 monuments at Tiya, including 32 carved stelae decorated with symbols. The age and precise meaning of this archaeological culture have not been conclusively established; KAKU preserves that uncertainty rather than presenting speculation as fact.',
+      thingsToDo: ['Explore the carved-stelae field respectfully', 'Read the site interpretation and UNESCO description before visiting', 'Combine the visit with other documented places in the Gurage area after checking current access'],
+      transportAccess: 'UNESCO places Tiya south of Addis Ababa. KAKU has not yet recorded a verified current road distance, route condition or public-transport timetable for this profile; use live navigation and confirm local access before departure.',
+      bestSeason: 'No destination-specific seasonal recommendation is currently documented by the cited source.',
+      travelAdvisory: 'Confirm local access, opening arrangements and any site rules before travel.',
+    },
+    sourceName: 'UNESCO World Heritage Centre · Tiya',
+    sourceUrl: 'https://whc.unesco.org/en/list/12/',
+    verificationStatus: 'PUBLISHED',
+    lastVerifiedAt: '2026-11-30',
+  },
+  {
+    slug: 'tourism-oromia-melka-kunture-balchit',
+    domain: 'tourism',
+    category: 'historical_cultural',
+    subcategory: 'UNESCO World Heritage Archaeology',
+    title: 'Melka Kunture and Balchit Prehistoric Archaeological Sites',
+    alternativeNames: ['Melka Kunture', 'Balchit', 'Melka Kunture Prehistoric Site'],
+    region: 'Oromia',
+    zoneOrCity: 'Upper Awash Valley · south of Addis Ababa',
+    latitude: 8.7025,
+    longitude: 38.60833,
+    summary: 'A serial archaeological and palaeontological property in the Upper Awash Valley, inscribed on the UNESCO World Heritage List in 2024. The sites preserve evidence of human occupation from around two million years ago and a long sequence of stone-tool cultures.',
+    details: {
+      locality: "Melka Kunture",
+      settlementType: 'rural',
+      photos: [
+        { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Melka%20Kunture%20Prehistoric%20Site%20%2829125411875%29.jpg?width=1200', caption: 'Melka Kunture prehistoric site', alt: 'Excavated prehistoric archaeological site at Melka Kunture', photographer: 'Richard Mortel', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Melka_Kunture_Prehistoric_Site_(29125411875).jpg', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0/', verifiedAt: '2026-11-30' },
+        { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Excavation%20site%20at%20Melka%20Kunture%20Prehistoric%20Site%2C%20roughly%20800%2C000%20years%20before%20the%20present%20%281%29%20%2829125984985%29.jpg?width=1200', caption: 'Excavation area at Melka Kunture · second view', alt: 'Archaeological excavation at Melka Kunture', photographer: 'Richard Mortel', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Excavation_site_at_Melka_Kunture_Prehistoric_Site,_roughly_800,000_years_before_the_present_(1)_(29125984985).jpg', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0/', verifiedAt: '2026-11-30' },
+      ],
+      historicalSignificance: 'UNESCO describes a long archaeological sequence spanning the Oldowan, Acheulean, Middle Stone Age and Late Stone Age, with evidence of hominin occupation from around two million years ago.',
+      thingsToDo: ['Visit the open-air prehistoric museum and excavated areas', 'Explore the site museum and interpretive displays', 'Follow the marked walking paths and educational trails'],
+      transportAccess: 'Visit Ethiopia reports the site is approximately 50 km south of Addis Ababa, with a journey of about 1.5 hours via the Addis–Butajira road. The same official tourism page mentions private cars and minibuses travelling toward Butajira. Treat these as published guidance, not a live route estimate; confirm current services and access.',
+      bestSeason: 'No site-specific best-season advice is stated in the cited official tourism profile.',
+      travelAdvisory: 'Confirm museum opening arrangements, site access and guide availability before setting out.',
+    },
+    sourceName: 'Visit Ethiopia · Ministry of Tourism; UNESCO World Heritage Centre',
+    sourceUrl: 'https://www.visitethiopia.et/space/melka-kunture-and-balchit',
+    verificationStatus: 'PUBLISHED',
+    lastVerifiedAt: '2026-11-30',
+  },
+  {
+    slug: 'tourism-oromia-debre-libanos-monastery',
+    domain: 'tourism',
+    category: 'historical_cultural',
+    subcategory: 'Monastery · Gorge & Landscape',
+    title: 'Debre Libanos Monastery and Jemma Gorge',
+    alternativeNames: ['Debre Libanos', 'Portuguese Bridge', 'Jemma River Gorge'],
+    region: 'Oromia',
+    zoneOrCity: 'North Shewa Zone · Debre Libanos area',
+    latitude: 9.730714,
+    longitude: 38.80371,
+    summary: 'A historic Ethiopian Orthodox monastic centre set beside the Jemma River gorge. The surrounding landscape includes the Portuguese Bridge and seasonal waterfall views; the official tourism guide describes the monastery as a pilgrimage destination and a place for hiking and birdwatching.',
+    details: {
+      locality: "Debre Libanos",
+      settlementType: 'rural',
+      photos: [
+        { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Debre%20Libanos%20Monastery%20%2816267556266%29.jpg?width=1200', caption: 'Debre Libanos Monastery', alt: 'Debre Libanos Monastery in the Jemma Gorge landscape', photographer: 'Laika ac', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Debre_Libanos_Monastery_(16267556266).jpg', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', verifiedAt: '2026-11-30' },
+      ],
+      historicalSignificance: 'Visit Ethiopia describes Debre Libanos as a 13th-century monastery founded by Saint Tekle Haymanot. The same source documents the destruction of the original church and killings during the Italian occupation in 1937.',
+      naturalAttractions: ['Jemma River Gorge', 'Portuguese Bridge', 'Seasonal waterfall below the bridge', 'Birdlife in the surrounding gorge'],
+      thingsToDo: ['Visit the monastery while observing religious-site protocols', 'Walk to the Portuguese Bridge', 'Enjoy gorge viewpoints and birdwatching'],
+      transportAccess: 'Visit Ethiopia reports Debre Libanos is about 130 km from Addis Ababa, 4.2 km from the Addis Ababa–Bahir Dar highway, and reachable by regular minibuses. It reports a typical journey of more than two hours; confirm current departures and road conditions.',
+      accommodationNote: 'The official tourism guide says most visitors make a day trip and that nearby lodging options are limited. Confirm availability directly before planning an overnight stay.',
+      bestSeason: 'The waterfall below Portuguese Bridge is described as especially impressive in the rainy season; check weather and walking conditions.',
+      travelAdvisory: 'This is an active religious site. Respect worship, dress and photography guidance; check access arrangements locally.',
+    },
+    sourceName: 'Visit Ethiopia · Ministry of Tourism',
+    sourceUrl: 'https://visitethiopia.et/space/debre-libanos',
+    verificationStatus: 'PUBLISHED',
+    lastVerifiedAt: '2026-11-30',
+  },
+  {
+    slug: 'tourism-oromia-dirre-sheikh-hussein',
+    domain: 'tourism',
+    category: 'historical_cultural',
+    subcategory: 'Rural Sacred Heritage & Pilgrimage',
+    title: 'Dirre Sheikh Hussein Sacred Heritage Landscape',
+    alternativeNames: ['Dire Sheikh Hussein', 'Sheikh Hussein Shrine', 'Anajina'],
+    region: 'Oromia',
+    zoneOrCity: 'East Bale Zone · Gololcha area',
+    latitude: 7.74939,
+    longitude: 40.70431,
+    summary: 'A rural sacred landscape in southeastern Oromia centred on the shrine of Sheikh Nur Hussein. The heritage portal describes a centuries-old centre of Islamic devotion and scholarship, with white-domed shrines, historic water features and biannual pilgrimage gatherings. The site is on Ethiopia’s UNESCO Tentative List, not the inscribed World Heritage List.',
+    details: {
+      locality: "Dirre Sheikh Hussein",
+      settlementType: 'rural',
+      photos: [
+        { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dirre%20Sheikh%20Hussein.jpg?width=1200', caption: 'Dirre Sheikh Hussein sacred site', alt: 'Historic shrine complex at Dirre Sheikh Hussein', photographer: 'Nadphotos', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Dirre_Sheikh_Hussein.jpg', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/', verifiedAt: '2026-11-30' },
+      ],
+      historicalSignificance: 'The site is included on UNESCO’s Tentative List (submitted in 2011). Its living religious significance and community practices should be understood through local custodians and respectful engagement.',
+      culturalSignificance: 'The heritage portal describes white, conical-domed shrines, pilgrimage traditions and sacred landmarks. Visitors should seek local guidance and follow community protocols, especially during religious gatherings.',
+      naturalAttractions: ['Wabi Shebelle valley landscape', 'Seasonal rivers and surrounding rural plains'],
+      thingsToDo: ['Learn about the shrine and its heritage with local guidance', 'Observe pilgrimage traditions respectfully', 'Visit only areas where community custodians permit access'],
+      transportAccess: 'The destination is in a remote rural area. KAKU has not yet verified a current road route, public-transport schedule, road surface or travel time. Plan with a locally informed operator and confirm conditions before departure.',
+      bestSeason: 'No reliable destination-specific seasonal recommendation is recorded yet.',
+      travelAdvisory: 'This is a living sacred place. Coordinate with local custodians, respect religious practice and obtain permission before photographing people or ceremonies.',
+    },
+    sourceName: 'Dire Sheikh Hussein Heritage Portal · UNESCO Tentative List',
+    sourceUrl: 'https://www.diresheikhussein.et/',
+    verificationStatus: 'PUBLISHED',
+    lastVerifiedAt: '2026-11-30',
+  },
+  {
+    slug: 'tourism-southwest-kafa-biosphere-reserve',
+    domain: 'tourism',
+    category: 'nature_wildlife',
+    subcategory: 'UNESCO Biosphere Reserve · Forest & Coffee Heritage',
+    title: 'Kafa Biosphere Reserve and Bonga Forest Landscapes',
+    alternativeNames: ['Kaffa Biosphere Reserve', 'Kafa Forest', 'Bonga Forest'],
+    region: 'Southwest Ethiopia Peoples’ Region',
+    zoneOrCity: 'Kafa Zone · Bonga',
+    latitude: 7.503639,
+    longitude: 35.795222,
+    summary: 'A large UNESCO-recognized biosphere reserve in Ethiopia’s southwestern highlands, known for wild Coffea arabica, montane rainforest, biodiversity and forest-based livelihoods. Bonga is the main visitor gateway, with locally based guides and community knowledge central to responsible visits.',
+    details: {
+      locality: "Bonga and Kafa forest settlements",
+      settlementType: 'mixed',
+      photos: [
+        { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Village%20Life%2C%20Kafa%2C%20Ethiopia%20%2811267503786%29.jpg?width=1200', caption: 'Village life in Kafa, Ethiopia', alt: 'Village life in the Kafa area of southwestern Ethiopia', photographer: 'Rod Waddington', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Village_Life,_Kafa,_Ethiopia_(11267503786).jpg', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', verifiedAt: '2026-11-30' },
+      ],
+      historicalSignificance: 'Kafa is widely associated with the origin and genetic diversity of wild Arabica coffee. UNESCO’s Man and the Biosphere Programme recognizes the reserve for its ecological and human landscape.',
+      culturalSignificance: 'The Bonga visitor area offers coffee heritage interpretation and community-led forest experiences. Visitors should book through locally based guides and follow community access and conservation protocols.',
+      naturalAttractions: ['Montane rainforest and wild coffee forests', 'God’s Bridge natural rock formation', 'Mother Coffee Tree area', 'Forest birds and black-and-white colobus habitat'],
+      thingsToDo: ['Arrange a guided forest walk from Bonga', 'Visit the Coffee Museum in Bonga', 'Explore God’s Bridge with a local guide', 'Learn about wild coffee and forest conservation'],
+      transportAccess: 'The Ministry of Tourism’s Visit Ethiopia guide says the reserve is best accessed via Jimma, about 325 km from Addis Ababa, followed by a 120 km asphalt road from Jimma to Bonga. It also describes scheduled flights to Jimma and locally based guides in Bonga. These are published guide figures, not live route calculations.',
+      accommodationNote: 'Bonga is the main visitor base. Confirm accommodation availability and the current status of locally guided walks before travelling.',
+      bestSeason: 'No single best-season window is stated in the cited visitor guide; confirm rainfall, forest trail conditions and guide availability locally.',
+      travelAdvisory: 'Use locally based guides and check current road and regional travel advice before departure.',
+    },
+    sourceName: 'UNESCO Man and the Biosphere Programme; Visit Ethiopia · Ministry of Tourism',
+    sourceUrl: 'https://www.visitethiopia.et/space/kafa-biosphere-reserve',
+    verificationStatus: 'PUBLISHED',
+    lastVerifiedAt: '2026-11-30',
+  },
+  {
+    slug: 'tourism-amhara-blue-nile-gorge',
+    domain: 'tourism',
+    category: 'nature_wildlife',
+    subcategory: 'River Gorge · Scenic Landscape',
+    title: 'Blue Nile Gorge (Abay Gorge)',
+    alternativeNames: ['Abay Gorge', 'Gorge of the Nile', 'Blue Nile Canyon'],
+    region: 'Amhara',
+    zoneOrCity: 'North Shewa · Dejen–Gohatsion corridor',
+    latitude: 10.06489,
+    longitude: 38.20415,
+    summary: 'A dramatic section of the Blue Nile valley where the river cuts through the Ethiopian Plateau. The gorge is a major geological landscape and a scenic stop on the Addis Ababa–Debre Markos road corridor. Viewpoints and road access should be assessed locally before stopping.',
+    details: {
+      locality: "Blue Nile Gorge viewpoint area",
+      settlementType: 'rural',
+      photos: [
+        { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Blue%20Nile%20Gorge%20-%20North%20of%20Addis%20Ababa%20-%20Ethiopia%20%288678191724%29.jpg?width=1200', caption: 'Blue Nile Gorge north of Addis Ababa', alt: 'View across the Blue Nile Gorge in Ethiopia', photographer: 'Adam Jones', sourceName: 'Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Blue_Nile_Gorge_-_North_of_Addis_Ababa_-_Ethiopia_(8678191724).jpg', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', verifiedAt: '2026-11-30' },
+      ],
+      historicalSignificance: 'The gorge exposes a deep geological sequence across the Ethiopian Plateau. A Nature paper describes the Addis Ababa–Debre Markos road crossing near 10°05′N, 38°10′E and discusses the region’s exposed basalt and sedimentary formations.',
+      naturalAttractions: ['Deep Blue Nile river valley', 'Steep escarpments and highland viewpoints', 'Geological formations along the gorge'],
+      thingsToDo: ['View the gorge from safe, established stopping points', 'Combine with a planned journey toward Debre Markos after checking road conditions', 'Use a local guide for walks away from the main road'],
+      transportAccess: 'Visit Ethiopia describes the gorge as around 200 km from Addis Ababa; the Embassy of Ethiopia has published a figure of 225 km. These are differing published estimates, not a live route measurement. Use current navigation and confirm safe stopping points; do not stop on the carriageway.',
+      bestSeason: 'No destination-specific seasonal recommendation is recorded in the cited sources.',
+      travelAdvisory: 'Use only safe pull-offs and established viewpoints. Avoid roadside stops where visibility, traffic or security conditions are unsuitable.',
+    },
+    sourceName: 'Visit Ethiopia · Ministry of Tourism; Embassy of Ethiopia; Nature',
+    sourceUrl: 'https://www.visitethiopia.et/space/the-blue-nile-falls',
+    verificationStatus: 'PUBLISHED',
+    lastVerifiedAt: '2026-11-30',
   },
   {
     slug: 'tourism-routes-northern-and-southern-circuits',
@@ -2244,33 +2530,81 @@ export async function ensurePhase3BDomainData(): Promise<void> {
     'agriculture-arabica-coffee-national-value-chain': 'eth:commodity:arabica-coffee',
   };
 
+  const tourismSettlementTypes: Record<string, 'urban' | 'rural' | 'mixed'> = {
+    'tourism-oromia-bale-mountains': 'rural',
+    'tourism-oromia-sof-omar-caves': 'rural',
+    'tourism-oromia-bishoftu-crater-lakes': 'mixed',
+    'tourism-oromia-lake-langano': 'rural',
+    'tourism-oromia-jimma-aba-jifar': 'urban',
+    'tourism-oromia-wenchi-crater-lake': 'rural',
+    'tourism-amhara-lalibela': 'urban',
+    'tourism-amhara-gondar-fasil-ghebbi': 'urban',
+    'tourism-amhara-simien-mountains': 'rural',
+    'tourism-amhara-lake-tana-tis-abay': 'mixed',
+    'tourism-tigray-axum-obelisk': 'urban',
+    'tourism-tigray-gheralta-al-nejashi': 'rural',
+    'tourism-sidama-lake-hawassa': 'urban',
+    'tourism-south-yirgacheffe-gedeo': 'rural',
+    'tourism-south-konso-cultural-landscape': 'rural',
+    'tourism-south-nechisar-and-lower-omo': 'mixed',
+    'tourism-addis-ababa-cultural-circuit': 'urban',
+    'tourism-harari-harar-jugol': 'urban',
+    'tourism-afar-danakil-erta-ale-awash': 'rural',
+    'tourism-dire-dawa-heritage-rail': 'urban',
+    'tourism-gambela-wetland-wildlife': 'rural',
+    'tourism-central-tiya-stelae': 'rural',
+    'tourism-oromia-melka-kunture-balchit': 'rural',
+    'tourism-oromia-debre-libanos-monastery': 'rural',
+    'tourism-oromia-dirre-sheikh-hussein': 'rural',
+    'tourism-southwest-kafa-biosphere-reserve': 'mixed',
+    'tourism-amhara-blue-nile-gorge': 'rural',
+  };
+
   for (const prof of DOMAIN_PROFILES_DATA) {
+    const settlementType = prof.domain === 'tourism' ? tourismSettlementTypes[prof.slug] : undefined;
+    const seededDetails = settlementType
+      ? { ...prof.details, settlementType }
+      : prof.details;
     const linkedCanonical = slugToCanonicalEntity[prof.slug];
     const linkedEntityId = linkedCanonical ? (entityMap.get(linkedCanonical) ?? null) : null;
+    const profileValues = {
+      slug: prof.slug,
+      domain: prof.domain,
+      category: prof.category,
+      subcategory: prof.subcategory,
+      title: prof.title,
+      alternativeNames: prof.alternativeNames || [],
+      region: prof.region,
+      zoneOrCity: prof.zoneOrCity || null,
+      latitude: prof.latitude ?? null,
+      longitude: prof.longitude ?? null,
+      summary: prof.summary,
+      details: seededDetails,
+      sourceName: prof.sourceName,
+      sourceUrl: prof.sourceUrl,
+      verificationStatus: prof.verificationStatus,
+      dataOrigin: 'seed_reference',
+      linkedEntityId,
+      lastVerifiedAt: prof.lastVerifiedAt,
+    };
+    const profileInsert = db.insert(domainProfiles).values(profileValues);
 
-    await db
-      .insert(domainProfiles)
-      .values({
-        slug: prof.slug,
-        domain: prof.domain,
-        category: prof.category,
-        subcategory: prof.subcategory,
-        title: prof.title,
-        alternativeNames: prof.alternativeNames || [],
-        region: prof.region,
-        zoneOrCity: prof.zoneOrCity || null,
-        latitude: prof.latitude ?? null,
-        longitude: prof.longitude ?? null,
-        summary: prof.summary,
-        details: prof.details,
-        sourceName: prof.sourceName,
-        sourceUrl: prof.sourceUrl,
-        verificationStatus: prof.verificationStatus,
-        dataOrigin: 'seed_reference',
-        linkedEntityId,
-        lastVerifiedAt: prof.lastVerifiedAt,
-      })
-      .onConflictDoNothing({ target: domainProfiles.slug });
+    if (prof.domain === 'tourism') {
+      // Merge only seed-managed fields into existing JSON. Preserve all
+      // locality/service enrichments and any other curator-added detail.
+      const tourismPatch = {
+        ...(prof.details.photos?.length ? { photos: prof.details.photos } : {}),
+        ...(settlementType ? { settlementType } : {}),
+      };
+      await profileInsert.onConflictDoUpdate({
+        target: domainProfiles.slug,
+        set: {
+          details: sql`COALESCE(${domainProfiles.details}, '{}'::jsonb) || ${JSON.stringify(tourismPatch)}::jsonb`,
+        },
+      });
+    } else {
+      await profileInsert.onConflictDoNothing({ target: domainProfiles.slug });
+    }
   }
 
   phase3bSeededOnce = true;

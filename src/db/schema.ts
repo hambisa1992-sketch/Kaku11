@@ -416,6 +416,7 @@ export const domainProfiles = pgTable('domain_profiles', {
     kebele?: string;
     village?: string;
     settlementType?: 'urban' | 'rural' | 'mixed';
+    photos?: Array<{ url: string; caption?: string; alt?: string; photographer?: string; sourceName?: string; sourceUrl?: string; license?: string; licenseUrl?: string; verifiedAt?: string }>;
     localServices?: {
       transport?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
       accommodation?: Array<{ name: string; serviceType?: string; address?: string; phone?: string; website?: string; bookingUrl?: string; priceNote?: string; hoursNote?: string; description?: string; sourceName?: string; sourceUrl?: string; verificationStatus?: string; lastVerifiedAt?: string }>;
