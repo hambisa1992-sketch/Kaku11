@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   extractRssItems,
   normalizeFeedExcerpt,
+  normalizeHeadlineTitle,
   normalizeCrossrefDateParts,
   normalizePublicationDate,
 } from '../src/services/collector.ts';
@@ -65,4 +66,19 @@ test('RSS publisher image enclosures retain only HTTPS image URLs', () => {
   </item></channel></rss>`;
   const item = extractRssItems(rss)[0];
   assert.equal(item?.imageUrl, 'https://cdn.publisher.example/project.jpg');
+});
+
+test('publisher headlines remove duplicated card text and publication prefixes', () => {
+  assert.equal(
+    normalizeHeadlineTitle('Publication Livelihoods as a Stabilisation Instrument Together, local authorities and UNDP'),
+    'Livelihoods as a Stabilisation Instrument Together, local authorities and UNDP'
+  );
+  assert.equal(
+    normalizeHeadlineTitle('Ethiopia-South Africa Deepen Academic TiesEthiopia-South Africa Deepen Academic Ties'),
+    'Ethiopia-South Africa Deepen Academic Ties'
+  );
+});
+
+test('future publication dates are rejected rather than presented as published facts', () => {
+  assert.equal(normalizeCrossrefDateParts([[2099, 1, 1]]), null);
 });
