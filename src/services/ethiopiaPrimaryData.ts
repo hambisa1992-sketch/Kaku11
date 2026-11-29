@@ -189,7 +189,7 @@ async function fetchNbeDay(date: string): Promise<NbeFxDay | null> {
 
 async function getNbeFx(): Promise<EthiopiaPrimaryEconomicData['nbe']> {
   const today = ethiopiaCalendarDate(new Date());
-  const days = Array.from({ length: 10 }, (_, index) => shiftIsoDate(today, -index));
+  const days = Array.from({ length: 30 }, (_, index) => shiftIsoDate(today, -index));
   const results = await Promise.all(days.map(async (date) => {
     try {
       const day = await fetchNbeDay(date);
