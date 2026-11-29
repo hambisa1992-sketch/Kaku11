@@ -377,12 +377,13 @@ function HistoricalSeriesChart({ points, label, unit }: { points: OutlookPoint[]
 
 export function EconomicOutlook() {
   const [data, setData] = useState<OutlookPayload | null>(null);
+  const [horizon, setHorizon] = useState(3);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    apiFetch('/api/economy/outlook')
+    apiFetch(`/api/economy/outlook?horizon=${horizon}`)
       .then(async (response) => {
         if (!response.ok) throw new Error('Historical World Bank data is temporarily unavailable.');
         return response.json() as Promise<OutlookPayload>;
@@ -391,7 +392,7 @@ export function EconomicOutlook() {
       .catch((err) => { if (active) setError(err instanceof Error ? err.message : 'Economic outlook unavailable.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [horizon]);
 
   return (
     <section className="space-y-6">
@@ -400,6 +401,12 @@ export function EconomicOutlook() {
           <p className="text-xs font-semibold tracking-widest uppercase text-[#BB9445] mb-1">Evidence-led analysis · Scenario modelling</p>
           <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900">KAKU Economic Outlook</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">What might happen next? Explore baseline, downside and upside scenarios built from Ethiopia’s historical economic data. These are not official forecasts.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <label htmlFor="kaku-outlook-horizon" className="text-xs text-slate-600">Scenario horizon</label>
+          <select id="kaku-outlook-horizon" value={horizon} onChange={(event) => { setHorizon(Number(event.target.value)); setLoading(true); setError(''); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
+            {[1, 2, 3, 4, 5].map((years) => <option key={years} value={years}>{years} {years === 1 ? 'year' : 'years'}</option>)}
+          </select>
         </div>
         {data && <span className="text-xs text-slate-500">Retrieved {new Date(data.generatedAt).toLocaleString()}</span>}
       </div>
