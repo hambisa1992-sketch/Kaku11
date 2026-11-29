@@ -200,9 +200,9 @@ function KakuPlatform() {
   const isEditorialUser = profile?.role === 'admin' || profile?.role === 'editor';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFB] text-slate-900">
+    <div className="kaku-app-shell min-h-screen flex flex-col bg-[#F8FAFB] text-slate-900">
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+      <header className="kaku-global-header sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single text element wordmark */}
           <button
@@ -216,7 +216,7 @@ function KakuPlatform() {
           {/* Zone 2: 5 concise single-line navigation links */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden xl:flex items-center gap-5 text-sm font-medium text-slate-600"
+            className="kaku-primary-nav hidden xl:flex items-center gap-5 text-sm font-medium text-slate-600"
           >
             {(
               [
@@ -288,7 +288,7 @@ function KakuPlatform() {
         </div>
 
         {/* Mobile navigation row */}
-        <div className="xl:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-4 overflow-x-auto overscroll-x-contain text-xs font-medium text-slate-600">
+        <div className="kaku-mobile-nav xl:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-4 overflow-x-auto overscroll-x-contain text-xs font-medium text-slate-600">
           {(
             [
               { id: 'intelligence', label: 'Intelligence' },
@@ -333,7 +333,7 @@ function KakuPlatform() {
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-14">
+      <main className="kaku-main-content flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-14">
         {view === 'intelligence' && (
           <>
             {/* KAKU signature landing hero */}
