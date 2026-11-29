@@ -127,9 +127,15 @@ const allowedCorsOrigins = new Set([
     : ['http://localhost:5173', 'http://127.0.0.1:5173']),
 ]);
 
+// Allow HTTPS preview deployments belonging to this one Cloudflare Pages project.
+// This avoids adding every generated branch-preview hostname to Render manually.
+const isAllowedCorsOrigin = (origin: string) =>
+  allowedCorsOrigins.has(origin) ||
+  /^https:\/\/[a-z0-9-]+\\.kaku-ethiopia\\.pages\\.dev$/i.test(origin);
+
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && allowedCorsOrigins.has(origin)) {
+  if (origin && isAllowedCorsOrigin(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
@@ -138,7 +144,7 @@ app.use((req, res, next) => {
   }
 
   if (req.method === 'OPTIONS') {
-    if (origin && !allowedCorsOrigins.has(origin)) {
+    if (origin && !isAllowedCorsOrigin(origin)) {
       return res.status(403).json({ error: 'Origin is not allowed.' });
     }
     return res.status(204).end();
