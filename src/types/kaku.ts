@@ -118,7 +118,7 @@ export interface MapMarkerItem {
   longitude: number;
   summary: string;
   sourceName: string;
-  sourceUrl: string;
+  sourceUrl: string | null;
   verificationStatus: string;
 }
 
