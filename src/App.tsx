@@ -1,3 +1,4 @@
+import { apiFetch } from './lib/api';
 import { useEffect, useState } from 'react';
 import addisSkyline from './assets/images/ethiopia_addis_skyline_1795777007563.jpg';
 import coffeeHighlands from './assets/images/ethiopia_highland_coffee_1795777008651.jpg';
@@ -142,10 +143,10 @@ function KakuPlatform() {
     try {
       setLoadError(null);
       const [overviewRes, mapRes, sourcesRes, tiersRes] = await Promise.all([
-        fetch('/api/overview'),
-        fetch('/api/map'),
-        fetch('/api/sources'),
-        fetch('/api/tiers'),
+        apiFetch('/api/overview'),
+        apiFetch('/api/map'),
+        apiFetch('/api/sources'),
+        apiFetch('/api/tiers'),
       ]);
 
       if (!overviewRes.ok) {
