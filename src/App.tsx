@@ -25,6 +25,59 @@ import {
 
 type ActiveView = 'intelligence' | 'national' | 'graph' | 'domains' | 'marketplace' | 'intelligence-hub' | 'projects' | 'sources' | 'about' | 'admin';
 
+type UiLanguage = 'en' | 'am' | 'om';
+
+const UI_COPY: Record<UiLanguage, {
+  languageLabel: string; discover: string; explore: string; opportunities: string;
+  mapProjects: string; evidence: string; signIn: string; admin: string; exit: string;
+  heroLabel: string; heroFirst: string; heroSecond: string; heroDescription: string;
+  searchLabel: string; searchPlaceholder: string; research: string; exploreKaku: string;
+  exploreIntelligence: string; connectedView: string; connectedHeading: string;
+  connectedDescription: string;
+}> = {
+  en: {
+    languageLabel: 'Language', discover: 'Discover', explore: 'Explore', opportunities: 'Opportunities',
+    mapProjects: 'Map & Projects', evidence: 'Evidence', signIn: 'Sign In', admin: 'Admin Console', exit: 'Exit Console',
+    heroLabel: 'Independent intelligence for Ethiopia', heroFirst: 'See Ethiopia',
+    heroSecond: 'with greater clarity.',
+    heroDescription: 'Explore Ethiopia’s economy, markets, regions, projects and people through one independent intelligence platform — with evidence you can trace and opportunities you can investigate.',
+    searchLabel: 'Search Ethiopia intelligence',
+    searchPlaceholder: 'Search a market, region, project or question…',
+    research: 'Research with KAKU', exploreKaku: 'Explore with KAKU',
+    exploreIntelligence: 'Explore intelligence', connectedView: 'A connected view',
+    connectedHeading: 'One country. Many perspectives.',
+    connectedDescription: 'Discover context, compare evidence and explore what is changing.',
+  },
+  am: {
+    languageLabel: 'ቋንቋ', discover: 'ያስሱ', explore: 'ይመርምሩ', opportunities: 'ዕድሎች',
+    mapProjects: 'ካርታ እና ፕሮጀክቶች', evidence: 'ማስረጃ', signIn: 'ግባ',
+    admin: 'የአስተዳዳሪ መቆጣጠሪያ', exit: 'ከመቆጣጠሪያው ውጣ',
+    heroLabel: 'ለኢትዮጵያ ገለልተኛ የመረጃ ትንተና',
+    heroFirst: 'ኢትዮጵያን ይመልከቱ', heroSecond: 'በበለጠ ግልጽነት።',
+    heroDescription: 'የኢትዮጵያን ኢኮኖሚ፣ ገበያዎች፣ ክልሎች፣ ፕሮጀክቶች እና ማህበረሰቦች በአንድ ገለልተኛ የመረጃ መድረክ ያስሱ፤ ምንጮችን ይከታተሉ እና ዕድሎችን ይመርምሩ።',
+    searchLabel: 'የኢትዮጵያ መረጃ ይፈልጉ',
+    searchPlaceholder: 'ገበያ፣ ክልል፣ ፕሮጀክት ወይም ጥያቄ ይፈልጉ…',
+    research: 'ከ KAKU ጋር ይመርምሩ', exploreKaku: 'ከ KAKU ጋር ያስሱ',
+    exploreIntelligence: 'የመረጃ ትንተናን ያስሱ', connectedView: 'የተገናኘ እይታ',
+    connectedHeading: 'አንድ አገር። ብዙ አመለካከቶች።',
+    connectedDescription: 'አውድን ይረዱ፣ ማስረጃዎችን ያነጻጽሩ እና ለውጦችን ይከታተሉ።',
+  },
+  om: {
+    languageLabel: 'Afaan', discover: 'Sakatta’i', explore: 'Qoradhu', opportunities: 'Carraawwan',
+    mapProjects: 'Kaartaa fi Pirojektoota', evidence: 'Ragaa', signIn: 'Seeni',
+    admin: 'To’annoo Bulchiinsaa', exit: 'To’annoo keessaa ba’i',
+    heroLabel: 'Odeeffannoo walaba Itoophiyaaf',
+    heroFirst: 'Itoophiyaa ilaali', heroSecond: 'Ifa caaluun.',
+    heroDescription: 'Dinagdee, gabaa, naannolee, pirojektootaa fi uummata Itoophiyaa karaa waltajjii odeeffannoo walaba tokkoon qoradhu — ragaa hordofuu dandeessuu fi carraawwan qorachuu dandeessuun.',
+    searchLabel: 'Odeeffannoo Itoophiyaa barbaadi',
+    searchPlaceholder: 'Gabaa, naannoo, pirojektii ykn gaaffii barbaadi…',
+    research: 'KAKU waliin qoradhu', exploreKaku: 'KAKU waliin sakatta’i',
+    exploreIntelligence: 'Odeeffannoo qoradhu', connectedView: 'Ilaalcha walitti hidhame',
+    connectedHeading: 'Biyya tokko. Ilaalcha hedduu.',
+    connectedDescription: 'Haala hubadhu, ragaa walbira qabi, jijjiirama jiru qoradhu.',
+  },
+};
+
 const VIEW_PATHS: Record<ActiveView, string> = {
   intelligence: '/intelligence',
   national: '/national-memory',
@@ -102,6 +155,8 @@ function KakuPlatform() {
     null
   );
   const [homepageQuery, setHomepageQuery] = useState('');
+  const [uiLanguage, setUiLanguage] = useState<UiLanguage>('en');
+  const copy = UI_COPY[uiLanguage];
 
   const [records, setRecords] = useState<KnowledgeRecordItem[]>([]);
   const [indicators, setIndicators] = useState<EconomicIndicatorItem[]>([]);
@@ -124,6 +179,10 @@ function KakuPlatform() {
     }
     window.scrollTo(0, 0);
   };
+
+  useEffect(() => {
+    document.documentElement.lang = uiLanguage;
+  }, [uiLanguage]);
 
   useEffect(() => {
     const syncRouteFromLocation = () => {
@@ -218,11 +277,11 @@ function KakuPlatform() {
           >
             {(
               [
-                { id: 'intelligence', label: 'Discover' },
-                { id: 'domains', label: 'Explore' },
-                { id: 'marketplace', label: 'Opportunities' },
-                { id: 'projects', label: 'Map & Projects' },
-                { id: 'sources', label: 'Evidence' },
+                { id: 'intelligence', label: copy.discover },
+                { id: 'domains', label: copy.explore },
+                { id: 'marketplace', label: copy.opportunities },
+                { id: 'projects', label: copy.mapProjects },
+                { id: 'sources', label: copy.evidence },
               ] as const
             ).map((nav) => (
               <button
@@ -242,6 +301,12 @@ function KakuPlatform() {
 
           {/* Zone 3: 1 primary action */}
           <div className="flex items-center gap-2 shrink-0">
+            <label className="sr-only" htmlFor="kaku-interface-language">{copy.languageLabel}</label>
+            <select id="kaku-interface-language" aria-label={copy.languageLabel} value={uiLanguage} onChange={(event) => setUiLanguage(event.target.value as UiLanguage)} className="max-w-[112px] rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-medium text-slate-700">
+              <option value="en">English</option>
+              <option value="am">አማርኛ</option>
+              <option value="om">Afaan Oromoo</option>
+            </select>
             {firebaseUser ? (
               <div className="flex items-center gap-2">
                 {isEditorialUser ? (
@@ -251,7 +316,7 @@ function KakuPlatform() {
                     className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#084868] rounded-lg hover:bg-[#06364F] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>{view === 'admin' ? 'Exit Console' : 'Admin Console'}</span>
+                    <span>{view === 'admin' ? copy.exit : copy.admin}</span>
                   </button>
                 ) : (
                   <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#084868] bg-slate-100 rounded-lg whitespace-nowrap">
@@ -275,7 +340,7 @@ function KakuPlatform() {
                 onClick={signInWithGoogle}
                 className="px-4 py-2 text-xs font-semibold text-white bg-[#084868] rounded-lg hover:bg-[#06364F] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Sign In
+                {copy.signIn}
               </button>
             )}
           </div>
@@ -285,14 +350,14 @@ function KakuPlatform() {
         <div className="xl:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-4 overflow-x-auto overscroll-x-contain text-xs font-medium text-slate-600">
           {(
             [
-              { id: 'intelligence', label: 'Discover' },
-              { id: 'domains', label: 'Explore' },
-              { id: 'marketplace', label: 'Opportunities' },
-              { id: 'projects', label: 'Map & Projects' },
+              { id: 'intelligence', label: copy.discover },
+              { id: 'domains', label: copy.explore },
+              { id: 'marketplace', label: copy.opportunities },
+              { id: 'projects', label: copy.mapProjects },
               { id: 'national', label: 'National Memory' },
               { id: 'graph', label: 'Knowledge Graph' },
               { id: 'intelligence-hub', label: 'Research Hub' },
-              { id: 'sources', label: 'Evidence' },
+              { id: 'sources', label: copy.evidence },
               { id: 'about', label: 'About' },
             ] as const
           ).map((nav) => (
@@ -337,19 +402,19 @@ function KakuPlatform() {
                 <div className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
                   <div className="kaku-reveal inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#D8B66A]" />
-                    Independent intelligence for Ethiopia
+                    {copy.heroLabel}
                   </div>
                   <h1 className="kaku-reveal kaku-delay-1 mt-7 max-w-[720px] font-editorial text-[2.8rem] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl xl:text-[4.5rem]">
-                    See Ethiopia<br />
-                    <span className="text-[#D9B96F]">with greater clarity.</span>
+                    {copy.heroFirst}<br />
+                    <span className="text-[#D9B96F]">{copy.heroSecond}</span>
                   </h1>
                   <p className="kaku-reveal kaku-delay-2 mt-6 max-w-xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">
-                    Explore Ethiopia’s economy, markets, regions, projects and people through one independent intelligence platform — with evidence you can trace and opportunities you can investigate.
+                    {copy.heroDescription}
                   </p>
                   <form onSubmit={(event) => { event.preventDefault(); if (homepageQuery.trim()) askAssistant(homepageQuery.trim()); }} className="kaku-reveal kaku-delay-3 mt-7 flex flex-col gap-2 rounded-2xl border border-white/20 bg-white/[0.08] p-2 backdrop-blur sm:flex-row">
-                    <label htmlFor="kaku-home-search" className="sr-only">Search Ethiopia intelligence</label>
-                    <input id="kaku-home-search" value={homepageQuery} onChange={(event) => setHomepageQuery(event.target.value)} placeholder="Search a market, region, project or question…" className="min-h-12 min-w-0 flex-1 rounded-xl border-0 bg-white px-4 text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-[#D9B96F]" />
-                    <button type="submit" className="min-h-12 rounded-xl bg-[#D0AA5E] px-5 text-sm font-bold text-[#102F3D] transition hover:bg-[#E3C47F]">Research with KAKU →</button>
+                    <label htmlFor="kaku-home-search" className="sr-only">{copy.searchLabel}</label>
+                    <input id="kaku-home-search" value={homepageQuery} onChange={(event) => setHomepageQuery(event.target.value)} placeholder={copy.searchPlaceholder} className="min-h-12 min-w-0 flex-1 rounded-xl border-0 bg-white px-4 text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-[#D9B96F]" />
+                    <button type="submit" className="min-h-12 rounded-xl bg-[#D0AA5E] px-5 text-sm font-bold text-[#102F3D] transition hover:bg-[#E3C47F]">{copy.research} →</button>
                   </form>
                   <div className="kaku-reveal kaku-delay-3 mt-5 flex flex-col gap-3 sm:flex-row">
                     <button type="button" onClick={() => askAssistant("Give me a sourced overview of Ethiopia's most important current developments and opportunities.")} className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#D0AA5E] px-5 py-3 text-sm font-bold text-[#102F3D] shadow-lg shadow-black/20 transition duration-300 hover:-translate-y-0.5 hover:bg-[#E3C47F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
@@ -373,9 +438,9 @@ function KakuPlatform() {
                   <div className="absolute inset-0 bg-gradient-to-t from-[#062D43] via-[#062D43]/20 to-transparent lg:bg-gradient-to-r lg:from-[#062D43] lg:via-[#062D43]/20 lg:to-transparent" />
                   <div className="absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-8">
                     <div className="max-w-[260px] rounded-2xl border border-white/20 bg-[#062D43]/75 p-4 shadow-2xl backdrop-blur-md">
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">A connected view</p>
-                      <p className="mt-1 font-editorial text-xl leading-tight text-white">One country. Many perspectives.</p>
-                      <p className="mt-2 text-xs leading-5 text-slate-200">Discover context, compare evidence and explore what is changing.</p>
+                      <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">{copy.connectedView}</p>
+                      <p className="mt-1 font-editorial text-xl leading-tight text-white">{copy.connectedHeading}</p>
+                      <p className="mt-2 text-xs leading-5 text-slate-200">{copy.connectedDescription}</p>
                       <p className="mt-2 text-[9px] uppercase tracking-wider text-slate-300">Photos: <a href="https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg" target="_blank" rel="noopener noreferrer" className="underline">Addis skyline — Simfan34, CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:GERD_Dam.jpg" target="_blank" rel="noopener noreferrer" className="underline">GERD — PMO Ethiopia, public domain in Ethiopia</a> · <a href="https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches,_Lalibela-107573.jpg" target="_blank" rel="noopener noreferrer" className="underline">Lalibela — Francesco Bandarin / UNESCO, CC BY-SA 3.0 IGO</a> · <a href="https://commons.wikimedia.org/wiki/File:Simien_Mountains_National_Park_in_Ethiopia.jpg" target="_blank" rel="noopener noreferrer" className="underline">Simien — Barrowbob, CC BY-SA 4.0</a></p>
                     </div>
                   </div>
@@ -480,7 +545,7 @@ function KakuPlatform() {
             </section>
 
             {/* Central KAKU AI Research Workspace */}
-            <ResearchAssistant externalPrompt={aiPromptTrigger} />
+            <ResearchAssistant externalPrompt={aiPromptTrigger} initialLanguage={uiLanguage} />
 
             {/* Ethiopia Economic Snapshot */}
             {loading ? (

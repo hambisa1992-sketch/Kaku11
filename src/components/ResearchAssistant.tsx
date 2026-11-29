@@ -104,12 +104,18 @@ function SafeMarkdownView({ content }: { content: string }) {
 
 export function ResearchAssistant({
   externalPrompt,
+  initialLanguage = 'en',
 }: {
   externalPrompt?: { text: string; key: number } | null;
+  initialLanguage?: 'en' | 'am' | 'om';
 }) {
   const { getIdToken } = useAuth();
   const [question, setQuestion] = useState('');
-  const [language, setLanguage] = useState<'en' | 'am' | 'om'>('en');
+  const [language, setLanguage] = useState<'en' | 'am' | 'om'>(initialLanguage);
+
+  React.useEffect(() => {
+    setLanguage(initialLanguage);
+  }, [initialLanguage]);
   const [useWebGrounding, setUseWebGrounding] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
