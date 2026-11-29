@@ -1,9 +1,5 @@
 import { apiFetch } from './lib/api';
 import { useEffect, useState } from 'react';
-import addisSkyline from './assets/images/ethiopia_addis_skyline_1795777007563.jpg';
-import coffeeHighlands from './assets/images/ethiopia_highland_coffee_1795777008651.jpg';
-import lalibelaHeritage from './assets/images/ethiopia_heritage_lalibela_1795777008419.jpg';
-import simienLandscape from './assets/images/ethiopia_simien_landscape_1795777008881.jpg';
 import { LogOut, ShieldCheck, User } from 'lucide-react';
 import { AdminConsole } from './components/AdminConsole';
 import { BusinessMarketplaceView } from './components/BusinessMarketplaceView';
@@ -362,10 +358,10 @@ function KakuPlatform() {
                 </div>
                 <div className="relative min-h-[300px] overflow-hidden lg:min-h-full">
                   <div className="kaku-hero-scenes absolute inset-0" aria-label="Ethiopian places and landscapes">
-                    <img src={addisSkyline} alt="Addis Ababa skyline" className="kaku-hero-scene kaku-scene-1 absolute inset-0 h-full w-full object-cover object-center" fetchPriority="high" />
-                    <img src={lalibelaHeritage} alt="Lalibela rock-hewn heritage landscape" className="kaku-hero-scene kaku-scene-2 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
-                    <img src={coffeeHighlands} alt="Ethiopian highland coffee landscape" className="kaku-hero-scene kaku-scene-3 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
-                    <img src={simienLandscape} alt="Simien Mountains landscape" className="kaku-hero-scene kaku-scene-4 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Addis_Ababa_skyline.jpg?width=1600" alt="Addis Ababa skyline" className="kaku-hero-scene kaku-scene-1 absolute inset-0 h-full w-full object-cover object-center" fetchPriority="high" />
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/GERD_Dam.jpg?width=1600" alt="Grand Ethiopian Renaissance Dam, official PMO photograph" className="kaku-hero-scene kaku-scene-2 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn_Churches%2C_Lalibela-107573.jpg?width=1200" alt="Lalibela rock-hewn heritage landscape" className="kaku-hero-scene kaku-scene-3 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Simien_Mountains_National_Park_in_Ethiopia.jpg?width=1600" alt="Simien Mountains landscape" className="kaku-hero-scene kaku-scene-4 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-[#062D43] via-[#062D43]/20 to-transparent lg:bg-gradient-to-r lg:from-[#062D43] lg:via-[#062D43]/20 lg:to-transparent" />
                   <div className="absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-8">
@@ -373,7 +369,7 @@ function KakuPlatform() {
                       <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">A connected view</p>
                       <p className="mt-1 font-editorial text-xl leading-tight text-white">One country. Many perspectives.</p>
                       <p className="mt-2 text-xs leading-5 text-slate-200">Discover context, compare evidence and explore what is changing.</p>
-                      <p className="mt-2 text-[9px] uppercase tracking-wider text-slate-300">Ethiopia · Places & landscapes</p>
+                      <p className="mt-2 text-[9px] uppercase tracking-wider text-slate-300">Photographs: Wikimedia Commons · Addis skyline (Simfan34, CC BY-SA 3.0) · GERD (PMO Ethiopia, public domain) · Lalibela (Francesco Bandarin / UNESCO, CC BY-SA 3.0 IGO) · Simien (Barrowbob, CC BY-SA 4.0)</p>
                     </div>
                   </div>
                 </div>
