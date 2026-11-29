@@ -77,27 +77,38 @@ export function buildEconomicScenarios(
   history: EconomicSeriesPoint[],
   horizon = 3
 ): EconomicScenarioPoint[] {
-  const clean = history
-    .filter((point) => Number.isInteger(point.year) && Number.isFinite(point.value))
+  const byYear = new Map<number, number>();
+  for (const point of history) {
+    if (
+      Number.isInteger(point.year) &&
+      point.year <= new Date().getUTCFullYear() &&
+      Number.isFinite(point.value)
+    ) byYear.set(point.year, point.value);
+  }
+  const clean = Array.from(byYear, ([year, value]) => ({ year, value }))
     .sort((a, b) => a.year - b.year)
     .slice(-15);
   if (clean.length < 6) return [];
 
   const recent = clean.slice(-5);
-  const recentMean = mean(recent.map((point) => point.value));
-  const slope = linearSlope(recent);
-  const volatility = standardDeviation(recent.map((point) => point.value));
-  const uncertainty = Math.max(volatility * 0.65, 0.35);
-  const latestYear = clean[clean.length - 1].year;
-  const recentSlope = Math.max(-0.75, Math.min(0.75, slope));
-
-  return Array.from({ length: Math.max(1, Math.min(5, horizon)) }, (_, index) => {
+  // Annualize observed changes by the actual gap between reporting years.
+  // Missing years are not fabricated or interpolated.
+  const annualizedChanges = recent.slice(1).flatMap((point, index) => {
+    const prior = recent[index];
+    const elapsedYears = point.year - prior.year;
+    return elapsedYears > 0 ? [(point.value - prior.value) / elapsedYears] : [];
+  });
+  if (annualizedChanges.length < 3) return [];
+  const trend = mean(annualizedChanges);
+  const volatility = standardDeviation(annualizedChanges);
+  const latest = clean[clean.length - 1];
+  const uncertainty = Math.max(volatility, Math.abs(trend) * 0.35, 0.25);
+  return Array.from({ length: Math.max(1, Math.min(5, Math.floor(horizon))) }, (_, index) => {
     const step = index + 1;
-    const trendValue = recentMean + recentSlope * step;
-    const baseline = recentMean * 0.7 + trendValue * 0.3;
+    const baseline = latest.value + trend * step;
     const spread = uncertainty * Math.sqrt(step);
     return {
-      year: latestYear + step,
+      year: latest.year + step,
       baseline: Number(baseline.toFixed(2)),
       downside: Number((baseline - spread).toFixed(2)),
       upside: Number((baseline + spread).toFixed(2)),
