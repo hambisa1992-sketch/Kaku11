@@ -391,3 +391,119 @@ export function EconomicOutlook() {
     </section>
   );
 }
+
+
+type PrimaryEconomicPayload = {
+  generatedAt: string;
+  nbe: {
+    sourceName: string;
+    sourceUrl: string;
+    methodologyNote: string;
+    latest: null | { date: string; rates: Array<{ currencyCode: string; weightedAverage: number; buying: number | null; selling: number | null }> };
+    usdHistory: Array<{ date: string; etbPerUsd: number }>;
+    status: 'available' | 'unavailable';
+    note: string;
+  };
+  ess: {
+    sourceName: string;
+    sourceUrl: string;
+    status: string;
+    releases: Array<{ title: string; url: string; reportingPeriod: string | null; publicationDate: string | null }>;
+    note: string;
+  };
+  otherOfficialSources: Array<{ name: string; url: string; coverage: string; integrationStatus: string }>;
+};
+
+export function EthiopiaPrimaryEconomicDataPanel() {
+  const [data, setData] = useState<PrimaryEconomicPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/economy/primary-data')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Official Ethiopian data sources could not be reached.');
+        return response.json() as Promise<PrimaryEconomicPayload>;
+      })
+      .then((payload) => { if (active) setData(payload); })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : 'Primary data unavailable.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  return (
+    <section className="space-y-5">
+      <div className="border-b border-slate-200 pb-3">
+        <p className="text-xs font-semibold uppercase tracking-widest text-[#BB9445]">National primary sources</p>
+        <h2 className="mt-1 text-xl sm:text-2xl font-semibold text-slate-900">Ethiopia Official Economic Data</h2>
+        <p className="mt-1 max-w-2xl text-sm text-slate-600">National Bank of Ethiopia reference rates and Ethiopian Statistics Service CPI publication records, with source and reporting-date transparency.</p>
+      </div>
+      {loading && <p className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">Checking official Ethiopian data sources…</p>}
+      {error && <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error} KAKU will not replace missing official observations with estimates.</p>}
+      {data && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <article className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <div className="flex justify-between gap-2">
+              <div>
+                <h3 className="font-semibold text-slate-900">Exchange rates · NBE</h3>
+                <p className="text-xs text-slate-500">Indicative daily weighted averages</p>
+              </div>
+              <span className={data.nbe.status === 'available' ? 'text-xs text-emerald-700' : 'text-xs text-amber-700'}>{data.nbe.status === 'available' ? 'Source responding' : 'Unavailable'}</span>
+            </div>
+            {data.nbe.latest ? (
+              <>
+                <div className="rounded-lg bg-slate-50 p-3">
+                  <p className="text-[11px] uppercase tracking-wide text-slate-500">USD reference rate · {data.nbe.latest.date}</p>
+                  <p className="mt-1 text-2xl font-semibold font-mono text-slate-900">{data.nbe.latest.rates.find((rate) => rate.currencyCode === 'USD')?.weightedAverage.toLocaleString(undefined,{maximumFractionDigits:4}) ?? 'Not reported'} <span className="text-xs font-normal">ETB / USD</span></p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead><tr className="border-b text-slate-500"><th className="py-2 text-left">Currency</th><th className="py-2 text-right">Weighted average</th><th className="py-2 text-right">Buying</th><th className="py-2 text-right">Selling</th></tr></thead>
+                    <tbody>{data.nbe.latest.rates.map((rate) => <tr key={rate.currencyCode} className="border-b border-slate-50"><td className="py-2 font-medium">{rate.currencyCode}</td><td className="py-2 text-right font-mono">{rate.weightedAverage.toFixed(4)}</td><td className="py-2 text-right font-mono">{rate.buying?.toFixed(4) ?? '—'}</td><td className="py-2 text-right font-mono">{rate.selling?.toFixed(4) ?? '—'}</td></tr>)}</tbody>
+                  </table>
+                </div>
+                {data.nbe.usdHistory.length > 1 && <div className="flex flex-wrap gap-1.5">{data.nbe.usdHistory.map((point) => <span key={point.date} className="rounded bg-slate-50 px-2 py-1 text-[10px] font-mono text-slate-600">{point.date}: {point.etbPerUsd.toFixed(3)}</span>)}</div>}
+              </>
+            ) : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{data.nbe.note}</p>}
+            <p className="text-xs leading-relaxed text-slate-500">{data.nbe.methodologyNote}</p>
+            <a href={data.nbe.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#084868] underline underline-offset-2">NBE source and methodology</a>
+          </article>
+
+          <article className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <div>
+              <h3 className="font-semibold text-slate-900">Consumer prices · ESS</h3>
+              <p className="text-xs text-slate-500">Official CPI release register</p>
+            </div>
+            {data.ess.releases.length ? (
+              <div className="space-y-3">
+                {data.ess.releases.map((release) => (
+                  <div key={release.url} className="border-b border-slate-100 pb-3 last:border-0">
+                    <a href={release.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-[#084868] hover:underline">{release.title}</a>
+                    <p className="mt-1 text-xs text-slate-500">Reporting period: {release.reportingPeriod ?? 'Not identified'} · Publication date: {release.publicationDate ?? 'Not identified'}</p>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">No CPI release records could be retrieved. No inflation value is inferred.</p>}
+            <p className="text-xs leading-relaxed text-slate-500">{data.ess.note}</p>
+            <a href={data.ess.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#084868] underline underline-offset-2">ESS official CPI publications</a>
+          </article>
+
+          <article className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-5">
+            <h3 className="font-semibold text-slate-900">Additional official macroeconomic sources</h3>
+            <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+              {data.otherOfficialSources.map((source) => (
+                <div key={source.name} className="rounded-lg bg-slate-50 p-3">
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[#084868] underline underline-offset-2">{source.name}</a>
+                  <p className="mt-1 text-xs text-slate-600">{source.coverage}</p>
+                  <p className="mt-2 text-xs text-slate-500">{source.integrationStatus}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-[11px] text-slate-400">Checked {new Date(data.generatedAt).toLocaleString()}. Publication catalogues are not equivalent to parsed and validated statistical tables.</p>
+          </article>
+        </div>
+      )}
+    </section>
+  );
+}
