@@ -32,4 +32,7 @@ test('RSS and Atom entries without publication dates keep pubDate null', () => {
   </entry></feed>`;
   assert.equal(extractRssItems(rss)[0]?.pubDate, null);
   assert.equal(extractRssItems(atom)[0]?.pubDate, null);
+
+  const atomUpdatedOnly = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Updated only</title><link href="https://example.org/updated"/><updated>2026-11-29T10:00:00Z</updated></entry></feed>';
+  assert.equal(extractRssItems(atomUpdatedOnly)[0]?.pubDate, null);
 });
