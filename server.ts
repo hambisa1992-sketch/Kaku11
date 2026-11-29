@@ -93,6 +93,7 @@ import { getCitiesDirectory, getCityDossierBySlug } from './src/services/cityInt
 import { getNationalAssets } from './src/services/nationalAssets.ts';
 import { compareEthiopiaBenchmarks, syncBenchmarksFromWorldBank } from './src/services/internationalBenchmark.ts';
 import { getEthiopiaEconomicOutlook } from './src/services/economicOutlook.ts';
+import { getEthiopiaPrimaryEconomicData } from './src/services/ethiopiaPrimaryData.ts';
 import {
   getDevelopmentObservatory,
   getProjectObservatoryHistory,
@@ -2455,6 +2456,17 @@ app.get('/api/economy/outlook', async (_req, res) => {
       error: 'Economic outlook data is temporarily unavailable.',
       classification: 'No forecast generated because source data could not be retrieved.',
     });
+  }
+});
+
+app.get('/api/economy/primary-data', async (_req, res) => {
+  try {
+    const data = await getEthiopiaPrimaryEconomicData();
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=900');
+    res.json(data);
+  } catch (error) {
+    console.error('Ethiopian primary economic data failed:', error);
+    res.status(503).json({ error: 'Ethiopian primary-source data is temporarily unavailable.' });
   }
 });
 
