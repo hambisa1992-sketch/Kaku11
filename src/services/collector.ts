@@ -893,6 +893,7 @@ export async function runSourceCollection(
       const feedItems = extractRssItems(xml);
       fetched = feedItems.length;
 
+      let researchedItems = 0;
       for (const item of feedItems.slice(0, 12)) {
         const isEthiopianPublisher =
           source.country.toLowerCase() === 'ethiopia' || source.domain === 'allafrica.com';
@@ -918,12 +919,29 @@ export async function runSourceCollection(
 
         const usableExcerpt = normalizeFeedExcerpt(item.excerpt);
         const hasUsableExcerpt = usableExcerpt.length > 0;
-        const recordVerificationStatus = hasUsableExcerpt ? 'PUBLISHED' : 'PENDING';
+        const research = hasUsableExcerpt && researchedItems < 3
+          ? await aiProvider.researchCollectedNews({
+              title: item.title,
+              excerpt: usableExcerpt,
+              originalPublisher: source.publisher,
+              originalUrl: item.link,
+            }).catch((error) => {
+              console.warn('News research fallback; retain source excerpt only:', error);
+              return null;
+            })
+          : null;
+        if (hasUsableExcerpt && researchedItems < 3) researchedItems += 1;
+        const recordVerificationStatus = 'PENDING';
         const classified = await aiProvider.classifyCollectedItem(
           item.title,
           usableExcerpt,
           source.publisher
         );
+        const recordSummary = research?.summary || (hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title);
+        const researchSourceList = research?.citations || [];
+        const researchSourceText = researchSourceList.length
+          ? researchSourceList.map((citation, index) => `[${index + 1}] ${citation.title} — ${citation.publisher}: ${citation.url}`).join('\\n')
+          : 'No independent web-grounding citations were returned. This item remains a discovery lead and requires further source research.';
         if (!classified.isEthiopiaRelevant && !isEthiopianPublisher) continue;
 
         const parsedDate = normalizePublicationDate(item.pubDate);
@@ -980,6 +998,10 @@ export async function runSourceCollection(
               publicationDateStatus: parsedDate ? 'publisher_provided' : 'missing',
               excerptStatus: hasUsableExcerpt ? 'usable_publisher_excerpt' : 'headline_only_no_usable_excerpt',
               claimVerification: 'not_independently_verified',
+              researchStatus: research ? 'ai_researched_pending_editorial_review' : 'research_not_completed',
+              researchModel: research?.model || null,
+              researchTimestamp: research?.researchedAt || null,
+              researchCitations: researchSourceList,
             },
           })
           .onConflictDoNothing({ target: knowledgeRecords.slug })
