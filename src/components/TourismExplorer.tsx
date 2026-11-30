@@ -238,7 +238,15 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
   }, [destinations]);
   const [heroPhotoIndex, setHeroPhotoIndex] = useState(0);
   const heroPhoto = heroPhotos.length ? heroPhotos[heroPhotoIndex % heroPhotos.length] : null;
-  const regionsCovered = useMemo(() => new Set(destinations.map((place) => place.region).filter(Boolean)).size, [destinations]);
+  const regionsCovered = useMemo(() => new Set(destinations.map((place) => normalizeRegionLabel(place.region)).filter(Boolean)).size, [destinations]);
+  const regionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    destinations.forEach((place) => {
+      const key = normalizeRegionLabel(place.region);
+      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return counts;
+  }, [destinations]);
   const photoReadyCount = useMemo(() => destinations.filter((place) => Boolean(place.details?.photos?.some((photo) => photo.url))).length, [destinations]);
   const ruralCount = useMemo(() => destinations.filter((place) => place.settlementType === 'rural').length, [destinations]);
 
@@ -471,7 +479,12 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="font-editorial text-xl font-semibold text-slate-900">National coverage, built carefully</h2>
         <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-600">The region selector exposes Ethiopia’s regional states and chartered cities, including places where KAKU has not yet published a destination profile. A region appearing in the selector does not mean its attractions have already been comprehensively documented. New small and local places can be added as evidence is collected and reviewed.</p>
-        <div className="mt-4 flex flex-wrap gap-2">{ETHIOPIAN_REGIONS.map((item) => <span key={item} className="rounded-full border border-slate-200 px-3 py-1.5 text-[11px] text-slate-600">{item}</span>)}</div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{ETHIOPIAN_REGIONS.map((item) => {
+          const count = regionCounts.get(normalizeRegionLabel(item)) || 0;
+          const active = normalizeRegionLabel(region) === normalizeRegionLabel(item);
+          return <button key={item} type="button" onClick={() => { setRegion(active ? 'all' : item); document.getElementById('tourism-search')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} aria-pressed={active} className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-[11px] transition ${active ? 'border-[#0b6077] bg-[#eaf4f6] text-[#07384b]' : 'border-slate-200 bg-white text-slate-600 hover:border-[#9ccbd7] hover:bg-[#f7fbfc]'}`}><span className="truncate font-medium">{item}</span><span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] tabular-nums ${count ? 'bg-[#e7f1f3] text-[#07516a]' : 'bg-slate-100 text-slate-400'}`}>{count}</span></button>;
+        })}</div>
+        <p className="mt-3 text-[11px] text-slate-500">Numbers show destination profiles currently stored for each region. A zero means KAKU has not yet published a profile there—not that the region has no places worth visiting.</p>
       </section>
     </div>
   );
