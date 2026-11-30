@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { apiFetch } from '../lib/api';
 import { ArrowUpRight, Compass, MapPin, Route, Search, X, Sparkles } from 'lucide-react';
 
@@ -120,6 +120,17 @@ type TourismBundle = {
   definition?: { label?: string; subtitle?: string; overview?: string; disclaimer?: string };
 };
 
+const EMPTY_PARTNER_SUBMISSION = {
+  providerName: '',
+  serviceType: 'Tour operator',
+  region: '',
+  locality: '',
+  website: '',
+  description: '',
+  submitterName: '',
+  submitterEmail: '',
+};
+
 const ETHIOPIAN_REGIONS = [
   'Afar Region',
   'Amhara Region',
@@ -161,6 +172,11 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
   const [settlement, setSettlement] = useState('all');
   const [origin, setOrigin] = useState('Addis Ababa');
   const [selectedSlug, setSelectedSlug] = useState('');
+  const [partnerFormOpen, setPartnerFormOpen] = useState(false);
+  const [partnerSubmitting, setPartnerSubmitting] = useState(false);
+  const [partnerError, setPartnerError] = useState('');
+  const [partnerSuccess, setPartnerSuccess] = useState('');
+  const [partnerSubmission, setPartnerSubmission] = useState(EMPTY_PARTNER_SUBMISSION);
   const dialogRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -228,6 +244,43 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
   const filteredDestinations = useMemo(() => filtered.filter(isPlaceDestination), [filtered]);
   const filteredGuidanceProfiles = useMemo(() => filtered.filter((place) => !isPlaceDestination(place)), [filtered]);
   const selected = selectedSlug ? destinations.find((place) => place.slug === selectedSlug) || null : null;
+
+  const updatePartnerField = (field: keyof typeof EMPTY_PARTNER_SUBMISSION, value: string) => {
+    setPartnerSubmission((current) => ({ ...current, [field]: value }));
+  };
+
+  const submitPartnerSuggestion = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPartnerSubmitting(true);
+    setPartnerError('');
+    setPartnerSuccess('');
+    try {
+      const response = await apiFetch('/api/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          submissionType: 'business_listing',
+          domain: 'tourism',
+          region: partnerSubmission.region,
+          title: `${partnerSubmission.providerName.trim()} — ${partnerSubmission.serviceType}`,
+          organizationName: partnerSubmission.providerName.trim(),
+          summary: `Service type: ${partnerSubmission.serviceType}. Locality: ${partnerSubmission.locality.trim()}. ${partnerSubmission.description.trim()}`,
+          sourceUrl: partnerSubmission.website.trim(),
+          submitterName: partnerSubmission.submitterName.trim(),
+          submitterEmail: partnerSubmission.submitterEmail.trim(),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to submit this tourism partner suggestion.');
+      setPartnerSuccess(data.message || 'Your suggestion has entered KAKU’s editorial review queue.');
+      setPartnerSubmission(EMPTY_PARTNER_SUBMISSION);
+    } catch (err) {
+      setPartnerError(err instanceof Error ? err.message : 'Unable to submit this suggestion right now.');
+    } finally {
+      setPartnerSubmitting(false);
+    }
+  };
+
 
   useEffect(() => {
     if (!selectedSlug) return;
@@ -386,9 +439,26 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
               <button type="button" onClick={() => onAskAssistant('Act as KAKU Ethiopia travel intelligence assistant. Help me plan an Ethiopia trip. Ask for my dates, starting point, interests, budget range and travel constraints before proposing a source-backed itinerary. Clearly distinguish verified facts, estimates and unknowns.')} className="rounded-full bg-[#07384b] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0b536d]">Plan a trip <ArrowUpRight className="ml-1 inline h-3.5 w-3.5" /></button>
               <button type="button" onClick={() => onAskAssistant('Compare Ethiopian destinations for a visitor. Compare access, seasonality, experiences, available evidence, known limitations and safety-advisory freshness. Do not invent road distances, hotel prices or current safety conditions.')} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Compare places</button>
               <button type="button" onClick={() => onAskAssistant('Find lesser-known rural and community-based tourism places in Ethiopia. Organize by region and provide source links, location confidence, access information and clearly marked evidence gaps. Do not fabricate destinations or services.')} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Discover hidden places</button>
+              <button type="button" onClick={() => { setPartnerFormOpen((open) => !open); setPartnerError(''); setPartnerSuccess(''); }} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Suggest a local partner</button>
             </div>
           </div>
         </div>
+        {partnerFormOpen && <section className="rounded-2xl border border-[#c9dfe4] bg-white p-5 shadow-sm sm:p-6"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#1685a0]">Build the local tourism network</p><h3 className="mt-1 text-lg font-bold text-[#07384b]">Suggest a hotel, guide or travel service</h3><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600">Send a public-facing provider for editorial review. Suggestions are not published automatically, and KAKU does not imply endorsement or confirm credentials until checks are completed.</p></div><button type="button" onClick={() => setPartnerFormOpen(false)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500" aria-label="Close partner suggestion form"><X className="h-4 w-4" /></button></div>
+          {partnerSuccess && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">{partnerSuccess}</p>}
+          {partnerError && <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{partnerError}</p>}
+          <form onSubmit={submitPartnerSuggestion} className="mt-5 grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-slate-700">Provider / business name<input required minLength={4} maxLength={160} value={partnerSubmission.providerName} onChange={(event) => updatePartnerField('providerName', event.target.value)} placeholder="Name of hotel, guide or operator" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Service type<select value={partnerSubmission.serviceType} onChange={(event) => updatePartnerField('serviceType', event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option>Tour operator</option><option>Local guide</option><option>Hotel, lodge or guesthouse</option><option>Transport provider</option><option>Visitor information / support</option><option>Community tourism group</option></select></label>
+            <label className="block text-xs font-medium text-slate-700">Region / city<select required value={partnerSubmission.region} onChange={(event) => updatePartnerField('region', event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="">Choose a region or city</option>{ETHIOPIAN_REGIONS.map((item) => <option key={item} value={item}>{item}</option>)}<option value="Multi-Regional">Multi-regional</option></select></label>
+            <label className="block text-xs font-medium text-slate-700">Town / locality<input required minLength={2} maxLength={160} value={partnerSubmission.locality} onChange={(event) => updatePartnerField('locality', event.target.value)} placeholder="Town, woreda or locality" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700 sm:col-span-2">Public website or source URL (recommended)<input type="url" value={partnerSubmission.website} onChange={(event) => updatePartnerField('website', event.target.value)} placeholder="https://…" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700 sm:col-span-2">What should visitors know?<textarea required minLength={15} maxLength={1200} rows={3} value={partnerSubmission.description} onChange={(event) => updatePartnerField('description', event.target.value)} placeholder="Describe the service and any public information that can help KAKU verify it." className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Your name<input required minLength={2} maxLength={120} value={partnerSubmission.submitterName} onChange={(event) => updatePartnerField('submitterName', event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Your email<input required type="email" maxLength={160} value={partnerSubmission.submitterEmail} onChange={(event) => updatePartnerField('submitterEmail', event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="flex items-start gap-2 text-[11px] leading-5 text-slate-500 sm:col-span-2"><input required type="checkbox" className="mt-0.5" /><span>I confirm this is a public-facing service suggestion and understand it will be reviewed before publication.</span></label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button type="submit" disabled={partnerSubmitting} className="rounded-full bg-[#07384b] px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-60">{partnerSubmitting ? 'Submitting…' : 'Submit for editorial review'}</button><span className="text-[11px] text-slate-500">All submissions enter the pending-review queue.</span></div>
+          </form>
+        </section>}
       </section>
 
       {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</div>}
