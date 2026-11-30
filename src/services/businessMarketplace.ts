@@ -77,18 +77,19 @@ export async function searchBusinessesWithAI(promptText: string) {
     .limit(8);
 
   if (businesses.length === 0) {
-    // Fallback to broader keyword search across name, summary, description
+    // Broader text matching must still exclude inactive directory entries.
     const pattern = `%${promptText.split(' ').slice(0, 3).join('%')}%`;
     businesses = await db
       .select()
       .from(businessDirectory)
-      .where(
+      .where(and(
+        eq(businessDirectory.status, 'active'),
         or(
           ilike(businessDirectory.name, pattern),
           ilike(businessDirectory.summary, pattern),
           ilike(businessDirectory.description, pattern)
         )
-      )
+      ))
       .limit(6);
   }
 
@@ -117,6 +118,6 @@ export async function searchBusinessesWithAI(promptText: string) {
     locationKeyword: locationKeyword || 'All Regions',
     recommendations,
     editorialNeutralityNotice:
-      'KAKU AI business discovery presents independent verified options based on stated criteria. No single business is claimed to be universally best.',
+      'KAKU AI business discovery presents active directory entries matching the stated criteria. Provider verification status and source evidence must be checked on each listing; directory presence is not an endorsement.',
   };
 }
