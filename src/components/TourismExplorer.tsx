@@ -142,6 +142,10 @@ const textValue = (value: unknown) => (typeof value === 'string' ? value.trim() 
 const normalizeRegionLabel = (value: string) =>
   value.toLocaleLowerCase().replace(/\s+region$/i, '').replace(/[’']/g, "'").trim();
 
+function isPlaceDestination(place: Destination) {
+  return place.category !== 'travel_routes' && place.category !== 'travel_advisory';
+}
+
 function hasCoordinates(place: Destination) {
   return typeof place.latitude === 'number' && Number.isFinite(place.latitude) &&
     typeof place.longitude === 'number' && Number.isFinite(place.longitude);
@@ -220,6 +224,9 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
     });
   }, [destinations, query, region, category, settlement]);
 
+  const destinationProfiles = useMemo(() => destinations.filter(isPlaceDestination), [destinations]);
+  const filteredDestinations = useMemo(() => filtered.filter(isPlaceDestination), [filtered]);
+  const filteredGuidanceProfiles = useMemo(() => filtered.filter((place) => !isPlaceDestination(place)), [filtered]);
   const selected = selectedSlug ? destinations.find((place) => place.slug === selectedSlug) || null : null;
 
   useEffect(() => {
@@ -276,17 +283,17 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
   }, [destinations]);
   const [heroPhotoIndex, setHeroPhotoIndex] = useState(0);
   const heroPhoto = heroPhotos.length ? heroPhotos[heroPhotoIndex % heroPhotos.length] : null;
-  const regionsCovered = useMemo(() => new Set(destinations.map((place) => normalizeRegionLabel(place.region)).filter(Boolean)).size, [destinations]);
+  const regionsCovered = useMemo(() => new Set(destinationProfiles.map((place) => normalizeRegionLabel(place.region)).filter(Boolean)).size, [destinationProfiles]);
   const regionCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    destinations.forEach((place) => {
+    destinationProfiles.forEach((place) => {
       const key = normalizeRegionLabel(place.region);
       if (key) counts.set(key, (counts.get(key) || 0) + 1);
     });
     return counts;
-  }, [destinations]);
-  const photoReadyCount = useMemo(() => destinations.filter((place) => Boolean(place.details?.photos?.some((photo) => photo.url))).length, [destinations]);
-  const ruralCount = useMemo(() => destinations.filter((place) => place.settlementType === 'rural').length, [destinations]);
+  }, [destinationProfiles]);
+  const photoReadyCount = useMemo(() => destinationProfiles.filter((place) => Boolean(place.details?.photos?.some((photo) => photo.url))).length, [destinationProfiles]);
+  const ruralCount = useMemo(() => destinationProfiles.filter((place) => place.settlementType === 'rural').length, [destinationProfiles]);
 
   useEffect(() => {
     setHeroPhotoIndex(0);
@@ -331,7 +338,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
               <p className="mt-2 text-lg font-bold leading-snug">{heroPhoto?.destinationTitle || 'Ethiopia'}</p>
               <p className="mt-1 text-xs leading-5 text-white/80">{heroPhoto?.caption || 'Explore places across Ethiopia'}</p>
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/20 pt-3">
-                <div><p className="text-2xl font-extrabold">{destinations.length}</p><p className="text-[10px] text-white/75">Destinations</p></div>
+                <div><p className="text-2xl font-extrabold">{destinationProfiles.length}</p><p className="text-[10px] text-white/75">Destination places</p></div>
                 <div><p className="text-2xl font-extrabold">{regionsCovered}</p><p className="text-[10px] text-white/75">Regions represented</p></div>
               </div>
             </div>
@@ -341,7 +348,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
 
       <section className="space-y-4">
         <div className="grid gap-3 rounded-2xl border border-[#dce8eb] bg-white p-4 shadow-sm sm:grid-cols-3">
-          <div><p className="text-2xl font-extrabold text-[#07384b]">{destinations.length}</p><p className="text-xs text-slate-500">Published destination profiles</p></div>
+          <div><p className="text-2xl font-extrabold text-[#07384b]">{destinationProfiles.length}</p><p className="text-xs text-slate-500">Destination place profiles</p></div>
           <div><p className="text-2xl font-extrabold text-[#07384b]">{photoReadyCount}</p><p className="text-xs text-slate-500">Profiles with at least one image</p></div>
           <div><p className="text-2xl font-extrabold text-[#07384b]">{ruralCount}</p><p className="text-xs text-slate-500">Rural profiles currently listed</p></div>
         </div>
@@ -367,7 +374,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
           </select>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>{filtered.length} of {destinations.length} stored profiles</span>
+          <span>{filteredDestinations.length} of {destinationProfiles.length} destination places · {filteredGuidanceProfiles.length} travel guidance profiles</span>
           <span>Historical records remain searchable; age alone does not remove a destination.</span>
         </div>
         <div className="rounded-2xl border border-[#c9dfe4] bg-[#edf6f7] p-4 sm:p-5">
@@ -399,10 +406,10 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
               <h2 className="mt-1 font-editorial text-2xl font-semibold text-slate-900 sm:text-3xl">Find a journey that feels like yours</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">From iconic heritage to lesser-known rural places, explore Ethiopia at your own pace.</p>
             </div>
-            <span className="text-xs text-slate-500">{filtered.length} destinations to explore</span>
+            <span className="text-xs text-slate-500">{filteredDestinations.length} destination places to explore</span>
           </div>
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((place, index) => (
+            {filteredDestinations.map((place, index) => (
               <button
                 key={place.slug}
                 type="button"
@@ -429,7 +436,8 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
               </button>
             ))}
           </div>
-          {filtered.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">No stored destination matches these filters. Try another search or region.</div>}
+          {filteredDestinations.length === 0 && filteredGuidanceProfiles.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">No destination matches these filters. Try another search or region.</div>}
+          {filteredGuidanceProfiles.length > 0 && <section className="rounded-2xl border border-[#dce8eb] bg-white p-5 sm:p-6"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#1685a0]">Travel planning resources</p><h3 className="mt-1 text-lg font-bold text-[#07384b]">Routes, circuits & visitor guidance</h3><p className="mt-1 text-xs leading-5 text-slate-500">These are national travel-planning resources, not individual destination places.</p><div className="mt-4 grid gap-3 sm:grid-cols-2">{filteredGuidanceProfiles.map((place) => <button key={place.slug} type="button" onClick={() => setSelectedSlug(place.slug)} className="rounded-xl border border-slate-200 p-4 text-left transition hover:border-[#9ccbd7] hover:bg-[#f7fbfc]"><span className="text-[10px] font-bold uppercase tracking-wider text-[#1685a0]">{place.category.replaceAll('_', ' ')}</span><span className="mt-1 block text-sm font-semibold text-[#07384b]">{place.title}</span><span className="mt-1 block text-xs leading-5 text-slate-600">{place.summary}</span><span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Open guidance <ArrowUpRight className="h-3 w-3" /></span></button>)}</div></section>}
 
           {selected && <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-5"><button type="button" aria-label="Close destination details" onClick={() => setSelectedSlug("")} className="absolute inset-0 bg-[#061F2B]/70 backdrop-blur-sm" /><aside ref={dialogRef} role="dialog" aria-modal="true" aria-label="Destination details" tabIndex={-1} className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl outline-none sm:max-w-3xl sm:rounded-3xl sm:p-7">
             {selected ? (
