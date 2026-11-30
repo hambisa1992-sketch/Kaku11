@@ -242,10 +242,10 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialogRef.current)) {
         event.preventDefault();
         first.focus();
       }
