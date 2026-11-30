@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../lib/api';
 import { ArrowUpRight, Compass, MapPin, Route, Search, X, Sparkles } from 'lucide-react';
 
@@ -157,6 +157,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
   const [settlement, setSettlement] = useState('all');
   const [origin, setOrigin] = useState('Addis Ababa');
   const [selectedSlug, setSelectedSlug] = useState('');
+  const dialogRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -220,6 +221,43 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
   }, [destinations, query, region, category, settlement]);
 
   const selected = selectedSlug ? destinations.find((place) => place.slug === selectedSlug) || null : null;
+
+  useEffect(() => {
+    if (!selectedSlug) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.focus();
+
+    const handleDialogKeys = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSelectedSlug('');
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((element) => element.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleDialogKeys);
+    return () => {
+      window.removeEventListener('keydown', handleDialogKeys);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, [selectedSlug]);
   const heroPhotos = useMemo(() => {
     const priority = (title: string) => {
       const name = title.toLowerCase();
@@ -393,7 +431,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
           </div>
           {filtered.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">No stored destination matches these filters. Try another search or region.</div>}
 
-          {selected && <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-5"><button type="button" aria-label="Close destination details" onClick={() => setSelectedSlug("")} className="absolute inset-0 bg-[#061F2B]/70 backdrop-blur-sm" /><aside role="dialog" aria-modal="true" aria-label="Destination details" className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:max-w-3xl sm:rounded-3xl sm:p-7">
+          {selected && <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-5"><button type="button" aria-label="Close destination details" onClick={() => setSelectedSlug("")} className="absolute inset-0 bg-[#061F2B]/70 backdrop-blur-sm" /><aside ref={dialogRef} role="dialog" aria-modal="true" aria-label="Destination details" tabIndex={-1} className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl outline-none sm:max-w-3xl sm:rounded-3xl sm:p-7">
             {selected ? (
               <div className="space-y-5">
                 <div>
