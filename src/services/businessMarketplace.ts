@@ -1,7 +1,7 @@
 import { and, desc, eq, ilike, or } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { businessDirectory, businessBookings } from '../db/schema.ts';
-import { sanitizeUntrustedText, slugify } from '../lib/security.ts';
+import { sanitizeUntrustedText } from '../lib/security.ts';
 
 export const BUSINESS_CATEGORIES = [
   { id: 'hotels_lodges', label: 'Hotels, Guesthouses, Lodges & Resorts' },
