@@ -293,6 +293,8 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
     return counts;
   }, [destinationProfiles]);
   const photoReadyCount = useMemo(() => destinationProfiles.filter((place) => Boolean(place.details?.photos?.some((photo) => photo.url))).length, [destinationProfiles]);
+  const photoRecordCount = useMemo(() => destinationProfiles.reduce((total, place) => total + (place.details?.photos?.filter((photo) => Boolean(photo.url)).length || 0), 0), [destinationProfiles]);
+  const twoPhotoProfileCount = useMemo(() => destinationProfiles.filter((place) => (place.details?.photos?.filter((photo) => Boolean(photo.url)).length || 0) >= 2).length, [destinationProfiles]);
   const ruralCount = useMemo(() => destinationProfiles.filter((place) => place.settlementType === 'rural').length, [destinationProfiles]);
 
   useEffect(() => {
@@ -349,7 +351,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
       <section className="space-y-4">
         <div className="grid gap-3 rounded-2xl border border-[#dce8eb] bg-white p-4 shadow-sm sm:grid-cols-3">
           <div><p className="text-2xl font-extrabold text-[#07384b]">{destinationProfiles.length}</p><p className="text-xs text-slate-500">Destination place profiles</p></div>
-          <div><p className="text-2xl font-extrabold text-[#07384b]">{photoReadyCount}</p><p className="text-xs text-slate-500">Profiles with at least one image</p></div>
+          <div><p className="text-2xl font-extrabold text-[#07384b]">{photoReadyCount}</p><p className="text-xs text-slate-500">Profiles with at least one image</p><p className="mt-1 text-[10px] text-slate-400">{photoRecordCount} images total · {twoPhotoProfileCount} profiles have two or more</p></div>
           <div><p className="text-2xl font-extrabold text-[#07384b]">{ruralCount}</p><p className="text-xs text-slate-500">Rural profiles currently listed</p></div>
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_190px_190px_160px]">
