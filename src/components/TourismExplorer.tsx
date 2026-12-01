@@ -579,7 +579,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
                   )}
                   <h2 className="mt-2 font-editorial text-2xl font-semibold text-slate-900">{selected.title}</h2>
                   <p className="mt-2 text-sm leading-6 text-slate-600">{selected.summary}</p>
-                  <button type="button" onClick={() => onAskAssistant(`Give me a source-backed visitor briefing for ${selected.title}, ${selected.region}. Cover how to get there, road-access evidence, nearby attractions, seasonality, accommodation and local guide information if verified, practical questions a visitor should ask, and information gaps. Never invent distances, prices, businesses or current safety conditions.`)} className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#07384b] px-4 py-2.5 text-xs font-semibold text-white">Ask KAKU about this place <Sparkles className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => onAskAssistant(`Give me a source-backed visitor briefing using this KAKU destination record. Destination: ${selected.title}. Region: ${selected.region}. Zone / nearest town: ${selected.zoneOrCity || "not recorded"}. Woreda: ${selected.woreda || "not recorded"}. Locality: ${selected.locality || selected.kebele || selected.village || "not recorded"}. Summary: ${selected.summary}. Coordinates: ${hasCoordinates(selected) ? `${selected.latitude}, ${selected.longitude}` : "not recorded"}. Primary source: ${selected.sourceName} — ${selected.sourceUrl}. Cover history, access, road-route evidence, nearby attractions, seasonality, accommodation and local guides only when supported by sources. Clearly distinguish this record from new research, cite sources, and list information gaps. Never invent distances, prices, businesses or current safety conditions.`)} className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#07384b] px-4 py-2.5 text-xs font-semibold text-white">Ask KAKU about this place <Sparkles className="h-3.5 w-3.5" /></button>
                 </div>
                 <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F6F9FA] p-4 text-xs">
                   <div><span className="block text-slate-500">Region</span><strong className="mt-1 block text-slate-900">{selected.region}</strong></div>
@@ -588,6 +588,23 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
                   <div><span className="block text-slate-500">Locality / kebele / village</span><strong className="mt-1 block text-slate-900">{[selected.locality, selected.kebele, selected.village].filter(Boolean).join(' · ') || 'Not recorded'}</strong></div>
                   <div className="col-span-2"><span className="block text-slate-500">GPS coordinates</span><strong className="mt-1 block font-mono text-slate-900">{hasCoordinates(selected) ? `${selected.latitude!.toFixed(5)}, ${selected.longitude!.toFixed(5)}` : 'Not recorded'}</strong></div>
                 </div>
+
+                {hasCoordinates(selected) && (
+                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                      <h3 className="text-xs font-semibold text-slate-800">Destination map</h3>
+                      <span className="text-[10px] text-slate-500">OpenStreetMap</span>
+                    </div>
+                    <iframe
+                      title={`Map showing ${selected.title}`}
+                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${selected.longitude! - 0.035}%2C${selected.latitude! - 0.025}%2C${selected.longitude! + 0.035}%2C${selected.latitude! + 0.025}&layer=mapnik&marker=${selected.latitude}%2C${selected.longitude}`}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="h-64 w-full border-0"
+                    />
+                    <p className="px-3 py-2 text-[10px] leading-4 text-slate-500">Map pin uses the destination coordinates recorded in KAKU. Check the location with the cited source before travel.</p>
+                  </div>
+                )}
 
                 {hasCoordinates(selected) && (
                   <div className="space-y-2">
