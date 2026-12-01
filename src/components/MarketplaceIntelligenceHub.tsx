@@ -1340,7 +1340,9 @@ export function MarketplaceIntelligenceHub() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {matrix.map((m, i) => (
+                  {matrix.length === 0 ? (
+                    <tr><td colSpan={7} className="p-6 text-center text-sm text-slate-500">No source-reviewed competitor comparison records have been collected yet. KAKU will not invent provider names, features or rankings.</td></tr>
+                  ) : matrix.map((m, i) => (
                     <tr key={i} className={m.platformName?.includes('KAKU') ? 'bg-emerald-50/70 font-semibold' : 'hover:bg-slate-50'}>
                       <td className="p-4 font-bold text-slate-900">{m.platformName}</td>
                       <td className="p-4 text-slate-600">{m.coreFocus}</td>
