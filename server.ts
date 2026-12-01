@@ -68,7 +68,9 @@ import {
   updateLeadStage, 
   addBusinessTeamMember,
   hasBusinessWorkspaceAccess,
-  hasLeadWorkspaceAccess
+  hasLeadWorkspaceAccess,
+  hasBusinessWorkspaceRoleAccess,
+  hasLeadWorkspaceRoleAccess
 } from './src/services/businessCopilot.ts';
 import { 
   generateTravelItinerary, 
@@ -1840,7 +1842,7 @@ app.post('/api/rfqs/:id/quote', requireAuth, rateLimit(10, 60 * 1000), async (re
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid quotation payload.' });
   }
   try {
-    if (!req.dbUser || !(await hasBusinessWorkspaceAccess(parsed.data.supplierId, req.dbUser.uid))) {
+    if (!req.dbUser || !(await hasBusinessWorkspaceRoleAccess(parsed.data.supplierId, req.dbUser.uid, ['business_owner', 'business_manager']))) {
       return res.status(403).json({ error: 'Only an authorized member of the supplying business can submit its quotation.' });
     }
     const updated = await addQuotationToRfq(id, { ...parsed.data, verificationStatus: 'unverified' });
@@ -2115,7 +2117,7 @@ app.post('/api/businesses/:id/leads', requireAuth, async (req: AuthRequest, res)
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid lead payload.' });
   }
   try {
-    if (!req.dbUser || !(await hasBusinessWorkspaceAccess(businessId, req.dbUser.uid))) {
+    if (!req.dbUser || !(await hasBusinessWorkspaceRoleAccess(businessId, req.dbUser.uid, ['business_owner', 'business_manager', 'sales_staff']))) {
       return res.status(403).json({ error: 'You are not authorized to manage leads for this business.' });
     }
     const lead = await createBusinessLead({ businessId, ...parsed.data });
@@ -2140,7 +2142,7 @@ app.patch('/api/business-leads/:id/stage', requireAuth, async (req: AuthRequest,
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid stage payload.' });
   }
   try {
-    if (!req.dbUser || !(await hasLeadWorkspaceAccess(id, req.dbUser.uid))) {
+    if (!req.dbUser || !(await hasLeadWorkspaceRoleAccess(id, req.dbUser.uid, ['business_owner', 'business_manager', 'sales_staff']))) {
       return res.status(403).json({ error: 'You are not authorized to update this lead.' });
     }
     const updated = await updateLeadStage(id, parsed.data.stage, parsed.data.note || '', req.dbUser.email);
