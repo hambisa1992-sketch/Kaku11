@@ -698,7 +698,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
           >
             <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
               <Plus className="w-4 h-4 text-[#084868]" />
-              <span>Publish Verified Briefing</span>
+              <span>Add Evidence-Backed Knowledge Record</span>
             </h3>
             <input
               required
@@ -732,10 +732,29 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
                 onChange={(e) => setNewRecord({ ...newRecord, verificationStatus: e.target.value })}
                 className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
               >
+                <option value="PENDING">PENDING REVIEW</option>
                 <option value="VERIFIED">VERIFIED</option>
                 <option value="CORROBORATED">CORROBORATED</option>
                 <option value="PUBLISHED">PUBLISHED</option>
               </select>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                required
+                type="text"
+                placeholder="Region / geographic area"
+                value={newRecord.region}
+                onChange={(e) => setNewRecord({ ...newRecord, region: e.target.value })}
+                className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
+              />
+              <input
+                required
+                type="text"
+                placeholder="Geographic scope stated by source"
+                value={newRecord.geographicCoverage}
+                onChange={(e) => setNewRecord({ ...newRecord, geographicCoverage: e.target.value })}
+                className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
+              />
             </div>
             <textarea
               required
