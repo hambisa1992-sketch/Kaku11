@@ -569,7 +569,7 @@ export async function retrieveCrossDomainEvidence(
         verificationStatus: svc.verificationStatus,
         evidenceClassification: 'official_announcement',
         sourceName: svc.sourceName,
-        sourceUrl: svc.officialUrl,
+        sourceUrl: svc.sourceUrl,
         publishedAt: svc.sourcePublishedAt,
         region: svc.geographicScope || null,
       },
