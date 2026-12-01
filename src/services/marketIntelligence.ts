@@ -184,6 +184,7 @@ export async function getMarketIntelligencePrices(filters?: { category?: string;
   const all = await db
     .select()
     .from(marketIntelligencePrices)
+    .where(eq(marketIntelligencePrices.verificationStatus, 'VERIFIED'))
     .orderBy(desc(marketIntelligencePrices.createdAt));
 
   return all.filter((p) => {
