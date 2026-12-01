@@ -312,7 +312,6 @@ export async function getDevelopmentObservatory(filters?: {
   sector?: string;
   region?: string;
 }) {
-  await ensureNationalObservatorySeed();
 
   const conditions = [];
   if (filters?.status && filters.status !== 'all') {
@@ -371,7 +370,6 @@ export async function getDevelopmentObservatory(filters?: {
 }
 
 export async function getProjectObservatoryHistory(projectId: number) {
-  await ensureNationalObservatorySeed();
 
   const [project] = await db
     .select()
