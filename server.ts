@@ -66,7 +66,9 @@ import {
   getBusinessWorkspaceData, 
   createBusinessLead, 
   updateLeadStage, 
-  addBusinessTeamMember 
+  addBusinessTeamMember,
+  hasBusinessWorkspaceAccess,
+  hasLeadWorkspaceAccess
 } from './src/services/businessCopilot.ts';
 import { 
   generateTravelItinerary, 
@@ -2074,13 +2076,16 @@ app.get('/api/businesses/check-duplicate', async (req, res) => {
 });
 
 // Business Copilot Workspace
-app.get('/api/businesses/:id/workspace', async (req, res) => {
+app.get('/api/businesses/:id/workspace', requireAuth, async (req: AuthRequest, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid business ID.' });
   }
   try {
-    const data = await getBusinessWorkspaceData(id);
+    if (!req.dbUser || !(await hasBusinessWorkspaceAccess(id, req.dbUser.uid))) {
+      return res.status(403).json({ error: 'You are not authorized to access this business workspace.' });
+    }
+    const data = await getBusinessWorkspaceData(id, req.dbUser.uid);
     res.json(data);
   } catch (error) {
     console.error('Load workspace failed:', error);
@@ -2098,7 +2103,7 @@ const createLeadSchema = z.object({
   notes: z.string().max(500).optional(),
 });
 
-app.post('/api/businesses/:id/leads', async (req, res) => {
+app.post('/api/businesses/:id/leads', requireAuth, async (req: AuthRequest, res) => {
   const businessId = Number(req.params.id);
   if (!Number.isInteger(businessId) || businessId <= 0) {
     return res.status(400).json({ error: 'Invalid business ID.' });
@@ -2108,6 +2113,9 @@ app.post('/api/businesses/:id/leads', async (req, res) => {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid lead payload.' });
   }
   try {
+    if (!req.dbUser || !(await hasBusinessWorkspaceAccess(businessId, req.dbUser.uid))) {
+      return res.status(403).json({ error: 'You are not authorized to manage leads for this business.' });
+    }
     const lead = await createBusinessLead({ businessId, ...parsed.data });
     res.status(201).json({ lead });
   } catch (error) {
@@ -2116,7 +2124,7 @@ app.post('/api/businesses/:id/leads', async (req, res) => {
   }
 });
 
-app.patch('/api/business-leads/:id/stage', async (req, res) => {
+app.patch('/api/business-leads/:id/stage', requireAuth, async (req: AuthRequest, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid lead ID.' });
@@ -2124,14 +2132,16 @@ app.patch('/api/business-leads/:id/stage', async (req, res) => {
   const stageSchema = z.object({
     stage: z.enum(['new_lead', 'contacted', 'negotiation', 'won', 'lost']),
     note: z.string().max(300).optional(),
-    actor: z.string().max(100).default('staff'),
   });
   const parsed = stageSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid stage payload.' });
   }
   try {
-    const updated = await updateLeadStage(id, parsed.data.stage, parsed.data.note || '', parsed.data.actor);
+    if (!req.dbUser || !(await hasLeadWorkspaceAccess(id, req.dbUser.uid))) {
+      return res.status(403).json({ error: 'You are not authorized to update this lead.' });
+    }
+    const updated = await updateLeadStage(id, parsed.data.stage, parsed.data.note || '', req.dbUser.email);
     res.json({ lead: updated });
   } catch (error) {
     console.error('Update lead stage failed:', error);
