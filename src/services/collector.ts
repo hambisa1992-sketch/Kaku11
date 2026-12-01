@@ -15,6 +15,7 @@ import {
   sources,
 } from '../db/schema.ts';
 import { getSafeRedirectUrl, isPublicIpAddress, isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../lib/security.ts';
+import { normalizeGeographicScope } from '../lib/evidencePolicy.ts';
 import { aiProvider } from './aiProvider.ts';
 import { linkRecordToEntities } from './knowledgeGraph.ts';
 import { deriveEvidenceClassification, deriveImplementationStatus } from './nationalMemory.ts';
@@ -660,7 +661,7 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
         isSeedData: false,
         language: 'en',
         region: classified.entities.locations[0] || null,
-        geographicCoverage: classified.entities.locations.length ? classified.entities.locations.join(', ') : null,
+        geographicCoverage: normalizeGeographicScope(classified.entities.locations),
         issuingInstitution: journal,
         evidenceClassification: classification,
         implementationStatus: implStatus,
