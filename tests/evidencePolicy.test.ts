@@ -5,6 +5,7 @@ import {
   isCalendarDate,
   missingFactualProvenance,
   normalizeAiDiscoveryStatus,
+  normalizeGeographicScope,
 } from '../src/lib/evidencePolicy.ts';
 
 test('factual publication requires source URL, publisher, publication date and geographic scope', () => {
@@ -51,4 +52,12 @@ test('AI discoveries are always unverified and held for human review', () => {
     reviewStatus: null,
     evidenceClassification: null,
   });
+});
+
+test('unknown geographic scope stays unknown instead of being inferred', () => {
+  assert.equal(normalizeGeographicScope([]), null);
+  assert.equal(normalizeGeographicScope(undefined), null);
+  assert.equal(normalizeGeographicScope(['', '  ']), null);
+  assert.equal(normalizeGeographicScope(['Nekemte', ' Nekemte ', 'East Wollega']), 'Nekemte, East Wollega');
+  assert.equal(normalizeGeographicScope(['Oromia', 42, null]), 'Oromia');
 });
