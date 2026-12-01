@@ -722,6 +722,9 @@ export const communitySubmissionSchema = z.object({
     ])
     .optional()
     .nullable(),
+  sourcePublisher: z.string().max(180).optional().nullable(),
+  sourcePublishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date').optional().nullable(),
+  geographicScope: z.string().max(160).optional().nullable(),
   submitterName: z.string().min(2).max(120),
   submitterEmail: z.string().email().max(160),
 });
@@ -749,6 +752,9 @@ app.post('/api/submissions', rateLimit(10, 60 * 1000), async (req, res) => {
           : null,
         summary: sanitizeUntrustedText(data.summary, 1500),
         sourceUrl: data.sourceUrl && data.sourceUrl.trim() ? data.sourceUrl.trim() : null,
+        sourcePublisher: data.sourcePublisher ? sanitizeUntrustedText(data.sourcePublisher, 180) : null,
+        sourcePublishedAt: data.sourcePublishedAt || null,
+        geographicScope: data.geographicScope ? sanitizeUntrustedText(data.geographicScope, 160) : null,
         submitterName: sanitizeUntrustedText(data.submitterName, 120),
         submitterEmail: data.submitterEmail.trim().toLowerCase(),
         status: 'pending_review',
@@ -1415,11 +1421,12 @@ const createKnowledgeSchema = z.object({
     'agriculture',
   ]),
   recordType: z.enum(['briefing', 'news', 'analysis', 'official_announcement', 'dataset', 'guide']),
-  verificationStatus: z.enum(['VERIFIED', 'CORROBORATED', 'PUBLISHED', 'PENDING', 'DISPUTED']),
-  region: z.string().min(2).max(100).default('National'),
-  sourceName: z.string().min(2).max(160),
+  verificationStatus: z.enum(['PUBLISHED', 'PENDING', 'DISPUTED', 'UNVERIFIED']),
+  region: z.string().min(2).max(100),
+  geographicCoverage: z.string().min(2).max(160),
+  sourceName: z.string().min(2).max(180),
   sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public URL'),
-  publishedAt: z.string().min(4).max(32),
+  publishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date'),
 });
 
 app.post(
@@ -1433,31 +1440,34 @@ app.post(
     }
 
     try {
-      const hash = sha256(`${parsed.data.title}|${parsed.data.sourceUrl}`);
-      const slug = `${slugify(parsed.data.title)}-${hash.slice(0, 6)}`;
-
-      const [created] = await db
-        .insert(knowledgeRecords)
-        .values({
-          ...parsed.data,
-          slug,
-          contentHash: hash,
-          reviewStatus: 'published',
-          dataOrigin: 'editorial_curated',
-          isSeedData: false,
-          language: 'en',
-          verifiedAt: parsed.data.verificationStatus === 'VERIFIED' ? new Date() : null,
-        })
-        .returning();
+      const result = await createNationalMemoryRecord({
+        title: parsed.data.title,
+        summary: parsed.data.summary,
+        content: parsed.data.content,
+        domain: parsed.data.domain,
+        recordType: parsed.data.recordType,
+        verificationStatus: parsed.data.verificationStatus,
+        region: parsed.data.region,
+        geographicCoverage: parsed.data.geographicCoverage,
+        sourceName: parsed.data.sourceName,
+        sourceUrl: parsed.data.sourceUrl,
+        publishedAt: parsed.data.publishedAt,
+        dataOrigin: 'editorial_curated',
+        actorEmail: req.dbUser?.email || 'editor',
+      });
+      const created = result.record;
 
       await recordAudit(req.dbUser, 'CREATE_KNOWLEDGE', 'knowledge_record', String(created.id), {
         title: created.title,
       });
 
-      res.status(201).json({ record: created });
+      res.status(result.duplicateDetected ? 200 : 201).json({
+        record: created,
+        duplicateDetected: result.duplicateDetected,
+      });
     } catch (error) {
       console.error('Create knowledge record failed:', error);
-      res.status(500).json({ error: 'Failed to publish knowledge record.' });
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Failed to publish knowledge record.' });
     }
   }
 );
@@ -1681,6 +1691,10 @@ const createCommercialListingSchema = z.object({
   region: z.string().min(2).max(100),
   summary: z.string().min(10).max(500),
   websiteUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public URL').optional(),
+  sourcePublisher: z.string().min(2).max(180),
+  sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public URL'),
+  sourcePublishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date'),
+  geographicScope: z.string().min(2).max(160),
   isSponsored: z.boolean().default(false),
   disclosureLabel: z.string().min(4).max(160).optional(),
 });
@@ -1699,15 +1713,28 @@ app.post(
       const disclosureLabel =
         parsed.data.disclosureLabel ||
         (parsed.data.isSponsored
-          ? 'Sponsored Placement · Strictly isolated from KAKU factual rankings'
-          : 'Verified Commercial Directory Entry');
+          ? 'Sponsored Placement · Separate from factual rankings'
+          : 'Submitted Listing · Pending Evidence Review');
       const [created] = await db
         .insert(commercialListings)
         .values({
-          ...parsed.data,
+          name: parsed.data.name,
+          listingType: parsed.data.listingType,
+          tierRequired: parsed.data.tierRequired,
+          sector: parsed.data.sector,
+          region: parsed.data.region,
+          summary: parsed.data.summary,
+          websiteUrl: parsed.data.websiteUrl || null,
+          isSponsored: parsed.data.isSponsored,
+          sourceName: parsed.data.sourcePublisher,
+          sourceUrl: parsed.data.sourceUrl,
+          sourcePublishedAt: parsed.data.sourcePublishedAt,
+          geographicScope: parsed.data.geographicScope,
           slug,
           disclosureLabel,
-          status: 'active',
+          status: 'pending_review',
+          verificationStatus: 'UNVERIFIED',
+          dataOrigin: 'admin_submitted',
         })
         .returning();
       await recordAudit(req.dbUser, 'CREATE_COMMERCIAL_LISTING', 'commercial_listing', String(created.id), {
@@ -1761,6 +1788,47 @@ app.patch(
     }
 
     try {
+      const [existingSubmission] = await db.select().from(communitySubmissions)
+        .where(eq(communitySubmissions.id, id)).limit(1);
+      if (!existingSubmission) {
+        return res.status(404).json({ error: 'Submission not found.' });
+      }
+
+      if (parsed.data.status === 'approved') {
+        if (existingSubmission.submissionType === 'business_listing') {
+          return res.status(400).json({
+            error: 'Business listings must pass the dedicated business verification workflow; this contribution queue cannot publish them.',
+          });
+        }
+        const missingEvidence = [
+          !existingSubmission.sourceUrl || !isSafeHttpUrl(existingSubmission.sourceUrl) ? 'source URL' : null,
+          !existingSubmission.sourcePublisher?.trim() ? 'publisher' : null,
+          !existingSubmission.sourcePublishedAt || !isCalendarDate(existingSubmission.sourcePublishedAt) ? 'publication date' : null,
+          !existingSubmission.geographicScope?.trim() ? 'geographic scope' : null,
+        ].filter(Boolean);
+        if (missingEvidence.length) {
+          return res.status(400).json({
+            error: `Cannot approve this factual contribution: missing ${missingEvidence.join(', ')}.`,
+          });
+        }
+        await createNationalMemoryRecord({
+          title: existingSubmission.title,
+          summary: existingSubmission.summary,
+          content: existingSubmission.summary,
+          domain: existingSubmission.domain,
+          recordType: 'briefing',
+          verificationStatus: 'PUBLISHED',
+          region: existingSubmission.region,
+          geographicCoverage: existingSubmission.geographicScope!,
+          issuingInstitution: existingSubmission.sourcePublisher!,
+          sourceName: existingSubmission.sourcePublisher!,
+          sourceUrl: existingSubmission.sourceUrl!,
+          publishedAt: existingSubmission.sourcePublishedAt!,
+          dataOrigin: 'approved_contribution',
+          actorEmail: req.dbUser?.email || 'editor',
+        });
+      }
+
       const [updated] = await db
         .update(communitySubmissions)
         .set({
