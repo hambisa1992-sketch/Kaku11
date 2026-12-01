@@ -191,7 +191,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     if (!changeReason?.trim()) return;
 
     const evidence: Record<string, string> = {};
-    if (verificationStatus === 'VERIFIED' || verificationStatus === 'CORROBORATED') {
+    if (verificationStatus === 'VERIFIED' || verificationStatus === 'CORROBORATED' || verificationStatus === 'PUBLISHED') {
       const sourcePublisher = window.prompt('New corroborating source publisher:');
       if (!sourcePublisher?.trim()) return;
       const sourceUrl = window.prompt('New corroborating source URL:');
@@ -373,7 +373,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
       return;
     }
     const evidence: Record<string, string> = {};
-    const promoting = revisionStatus === 'VERIFIED' || revisionStatus === 'CORROBORATED';
+    const promoting = revisionStatus === 'VERIFIED' || revisionStatus === 'CORROBORATED' || revisionStatus === 'PUBLISHED';
     if (promoting) {
       const sourcePublisher = window.prompt('New corroborating source publisher:');
       if (!sourcePublisher?.trim()) return;
