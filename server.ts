@@ -1804,7 +1804,7 @@ const createRfqSchema = z.object({
   deadline: z.string().min(4).max(50),
 });
 
-app.post('/api/rfqs', async (req, res) => {
+app.post('/api/rfqs', rateLimit(5, 60 * 1000), async (req, res) => {
   const parsed = createRfqSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid RFQ payload.' });
@@ -1827,10 +1827,9 @@ const addQuoteSchema = z.object({
   deliveryTerms: z.string().min(2).max(200),
   warranty: z.string().min(2).max(100),
   validityPeriod: z.string().min(2).max(100),
-  verificationStatus: z.string().min(2).max(50),
 });
 
-app.post('/api/rfqs/:id/quote', async (req, res) => {
+app.post('/api/rfqs/:id/quote', requireAuth, rateLimit(10, 60 * 1000), async (req: AuthRequest, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid RFQ ID.' });
@@ -1840,8 +1839,9 @@ app.post('/api/rfqs/:id/quote', async (req, res) => {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid quotation payload.' });
   }
   try {
-    const updated = await addQuotationToRfq(id, parsed.data);
-    res.json({ rfq: updated });
+    const updated = await addQuotationToRfq(id, { ...parsed.data, verificationStatus: 'unverified' });
+    const { buyerEmail: _buyerEmail, buyerPhone: _buyerPhone, ...publicRfq } = updated;
+    res.json({ rfq: publicRfq });
   } catch (error) {
     console.error('Add quotation failed:', error);
     res.status(500).json({ error: 'Failed to submit quotation.' });
