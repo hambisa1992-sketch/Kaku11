@@ -2,6 +2,7 @@ import { and, desc, eq, ilike, or } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { businessDirectory, businessBookings } from '../db/schema.ts';
 import { sanitizeUntrustedText } from '../lib/security.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export const BUSINESS_CATEGORIES = [
   { id: 'hotels_lodges', label: 'Hotels, Guesthouses, Lodges & Resorts' },
@@ -53,10 +54,11 @@ export async function searchBusinessesWithAI(promptText: string) {
   else if (/repair|maintenance|hvac|electric|plumb/i.test(lower)) matchedCategory = 'repair_maintenance';
   else if (/agriculture|farmer|coffee cooperative|seed/i.test(lower)) matchedCategory = 'agricultural_suppliers';
 
-  const knownBusinessLocations = await db
-    .select({ cityTown: businessDirectory.cityTown, region: businessDirectory.region })
+  const knownBusinessLocations = (await db
+    .select()
     .from(businessDirectory)
-    .where(and(eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED')));
+    .where(and(eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED'))))
+    .filter(hasPublicFactualProvenance);
 
   const matchedLocation = knownBusinessLocations.find((location) =>
     lower.includes(location.cityTown.toLowerCase()) || lower.includes(location.region.toLowerCase())
@@ -82,6 +84,7 @@ export async function searchBusinessesWithAI(promptText: string) {
     .from(businessDirectory)
     .where(and(...conditions))
     .limit(8);
+  businesses = businesses.filter(hasPublicFactualProvenance);
 
   if (businesses.length === 0) {
     // Broader text matching must still exclude inactive directory entries.
@@ -99,10 +102,11 @@ export async function searchBusinessesWithAI(promptText: string) {
         )
       ))
       .limit(6);
+    businesses = businesses.filter(hasPublicFactualProvenance);
   }
 
   if (businesses.length === 0) {
-    businesses = await db.select().from(businessDirectory).where(and(eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED'))).limit(5);
+    businesses = (await db.select().from(businessDirectory).where(and(eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED'))).limit(5)).filter(hasPublicFactualProvenance);
   }
 
   const recommendations = businesses.map((b) => {
