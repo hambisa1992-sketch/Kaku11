@@ -17,7 +17,6 @@ export interface BenchmarkTopicSpec {
   compatibilityGroup: string;
   methodologyNote: string;
   sourceName: string;
-  adoptionPrerequisites: string[];
 }
 
 export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
@@ -31,8 +30,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'World Bank / WDI constant-price GDP growth rate. Direct cross-country comparison valid for identical WDI definition.',
     sourceName: 'World Bank Open Data API',
-      'Peers like Vietnam and Rwanda sustained multi-year growth through export diversification, stable macro-fiscal anchors, and predictable private-sector credit.',
-      'Ethiopia has a larger agrarian workforce (~126M+ population), landlocked Djibouti-corridor logistics dependence, and active 2024 FX/debt restructuring transitions unlike coastal Vietnam or smaller city-centered Rwanda.',
   },
   {
     topic: 'macroeconomy',
@@ -44,8 +41,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'Market-exchange-rate current USD per capita (not PPP-adjusted). FX reform episodes can shift nominal USD levels.',
     sourceName: 'World Bank Open Data API',
-      'Morocco and Vietnam raised per-capita income by shifting labor from low-productivity subsistence agriculture into higher-value manufacturing, tourism, and agro-processing.',
-      'Exchange-rate floats mechanically compress nominal USD GDP per capita in the short run without changing real domestic output; Ethiopia’s rapid demographic growth also requires higher job creation per year than smaller peers.',
   },
   {
     topic: 'energy_electricity',
@@ -57,8 +52,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'WDI / IEA / SE4ALL harmonized household electrification percentage across grid and off-grid connections.',
     sourceName: 'World Bank Open Data API',
-      'Kenya expanded household access rapidly via last-mile distribution subsidies, PAYGO off-grid solar licensing, and cost-reflective tariff stabilization.',
-      'Ethiopia possesses huge renewable generation potential (GERD/Koysha hydro) at low wholesale cost, yet faces high last-mile distribution capex across mountainous terrain and heavily subsidized retail tariffs that constrain utility reinvestment.',
   },
   {
     topic: 'digital_connectivity',
@@ -70,8 +63,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'ITU / World Bank WDI indicator measuring individuals who used the Internet from any location in the past 3 months.',
     sourceName: 'World Bank / ITU Open Data',
-      'Kenya and Morocco paired competitive telecom licensing with mobile-money interoperability and tower-sharing to accelerate rural digital inclusion.',
-      'Ethiopia maintained a telecom monopoly until 2021–2022, faces FX import constraints on network equipment and smartphones, and requires local-language digital literacy (Amharic, Afaan Oromoo, Tigrigna, Af-Somali).',
   },
   {
     topic: 'agriculture_yields',
@@ -83,8 +74,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'Measures structural transformation and sectoral composition (ISIC Rev.4 sections A) relative to industry and services.',
     sourceName: 'World Bank Open Data API',
-      'Vietnam modernized smallholder coffee, rice, and aquaculture chains through irrigation, cooperative extension, and export quality branding while moving excess labor to manufacturing.',
-      'Ethiopia’s state land-tenure rules, fragmented highland plot sizes, rain-fed Belg/Kiremt vulnerability, and foreign-exchange constraints on fertilizer/mechanization differ sharply from Vietnam’s Mekong/coastal agri-logistics model.',
   },
   {
     topic: 'trade_logistics',
@@ -96,8 +85,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'National-accounts exports share of GDP; captures trade openness and foreign-exchange earning intensity.',
     sourceName: 'World Bank Open Data API',
-      'Morocco and Vietnam embedded industrial zones directly into global automotive, electronics, and apparel supply chains through port efficiency, predictable customs, and preferential trade agreements.',
-      'Ethiopia is landlocked (relying predominantly on the Djibouti corridor), previously faced US AGOA suspension, and operates within a large domestic market that historically absorbed output under an overvalued currency.',
   },
   {
     topic: 'education_human_capital',
@@ -109,8 +96,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'Survey-year dependent UNESCO UIS / WDI literacy rate. Missing recent-year values are explicitly marked Not available rather than interpolated.',
     sourceName: 'World Bank / UNESCO UIS',
-      'Rwanda and Vietnam paired universal foundational literacy with multilingual-to-global-language progression and employer-linked TVET curricula.',
-      'Ethiopia delivers instruction across 80+ linguistic communities, manages large rural-urban schooling gaps, and lacks a harmonized post-2017 national adult literacy survey in WDI—preventing direct current numeric ranking.',
   },
 ];
 
@@ -319,12 +304,10 @@ export async function compareEthiopiaBenchmarks(options?: {
       bucket.warnings.push(`Ethiopia lacks a comparable current data point (${ethRow.missingReason || 'survey unavailable'}).`);
     }
 
-    const spec = specByCode.get(bucket.indicatorCode);
     return {
       ...bucket,
       ethiopiaBaseline: ethRow,
       comparableCount: bucket.rows.filter((r) => r.numericValue !== null).length,
-      adoptionPrerequisites: spec?.adoptionPrerequisites || [],
     };
   });
 
