@@ -1284,10 +1284,11 @@ export function MarketplaceIntelligenceHub() {
           {paymentData && (
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <DollarSign className="w-4 h-4 text-teal-600" /> Ethiopian Payment Provider Integration Readiness
+                <DollarSign className="w-4 h-4 text-teal-600" /> Payment Provider Evidence Coverage
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {paymentData.providers?.map((p: any) => (
+              {paymentData.providers?.length ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {paymentData.providers.map((p: any) => (
                   <div key={p.providerName} className="p-4 rounded-xl border border-slate-200 bg-slate-50/40 space-y-2">
                     <div className="flex justify-between items-start">
                       <h4 className="font-bold text-slate-900 text-sm">{p.providerName}</h4>
@@ -1305,7 +1306,12 @@ export function MarketplaceIntelligenceHub() {
                     </div>
                   </div>
                 ))}
-              </div>
+                </div>
+              ) : (
+                <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
+                  {paymentData.coverageNotice || 'No evidence-reviewed payment provider records have been collected yet.'}
+                </p>
+              )}
             </div>
           )}
         </div>
