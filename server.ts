@@ -801,7 +801,7 @@ const registerBusinessSchema = z.object({
   verificationTier: z.enum(['self_submitted', 'source_discovered', 'identity_verified', 'service_verified']).default('self_submitted'),
 });
 
-app.post('/api/businesses', optionalAuth, async (req: AuthRequest, res) => {
+app.post('/api/businesses', rateLimit(5, 60 * 1000), optionalAuth, async (req: AuthRequest, res) => {
   const parsed = registerBusinessSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid business registration payload.' });
@@ -1935,7 +1935,7 @@ const fraudReportSchema = z.object({
   evidenceUrl: z.string().url().optional(),
 });
 
-app.post('/api/fraud-reports', async (req, res) => {
+app.post('/api/fraud-reports', rateLimit(5, 60 * 1000), async (req, res) => {
   const parsed = fraudReportSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid fraud report payload.' });
@@ -2002,7 +2002,7 @@ const appealSchema = z.object({
   evidenceFiles: z.array(z.string()).optional(),
 });
 
-app.post('/api/business-appeals', async (req, res) => {
+app.post('/api/business-appeals', rateLimit(5, 60 * 1000), async (req, res) => {
   const parsed = appealSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid appeal payload.' });
@@ -2159,7 +2159,7 @@ const travelRequestSchema = z.object({
   preferredActivities: z.array(z.string()).optional(),
 });
 
-app.post('/api/travel/itinerary', async (req, res) => {
+app.post('/api/travel/itinerary', rateLimit(10, 60 * 1000), async (req, res) => {
   const parsed = travelRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid itinerary request.' });
