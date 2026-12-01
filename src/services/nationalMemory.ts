@@ -372,6 +372,12 @@ export async function reviseNationalMemoryRecord(
     if (!patch.sourceUrl || !patch.sourcePublisher || !patch.publishedAt || !patch.geographicCoverage) {
       throw new Error('AI discovery promotion requires new source URL, publisher, publication date, and geographic scope.');
     }
+    assertFactualProvenance({
+      sourceUrl: patch.sourceUrl,
+      sourcePublisher: patch.sourcePublisher,
+      publishedAt: patch.publishedAt,
+      geographicScope: patch.geographicCoverage,
+    });
   }
 
   const nextSourceUrl = patch.sourceUrl || existing.sourceUrl;
