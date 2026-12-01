@@ -7,7 +7,6 @@ import {
   cityTransformationMilestones,
   entities,
   entityAliases,
-  entityLocations,
   knowledgeRecords,
   nationalAssets,
   nationalProjects,
@@ -15,11 +14,10 @@ import {
 
 export async function getCitiesDirectory() {
 
-  const [profiles, allEntities, allLocations, allAliases, allMilestones] = await Promise.all([
+  const [profiles, allEntities, allAliases, allMilestones] = await Promise.all([
     db.select().from(cityProfiles).where(eq(cityProfiles.verificationStatus, 'VERIFIED')),
     
     db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference'))),
-    db.select().from(entityLocations),
     db.select().from(entityAliases),
     db.select().from(cityTransformationMilestones).where(eq(cityTransformationMilestones.verificationStatus, 'VERIFIED')).orderBy(desc(cityTransformationMilestones.currentDate)),
   ]);
@@ -30,7 +28,6 @@ export async function getCitiesDirectory() {
     .map((prof) => {
       const entity = entityMap.get(prof.entityId);
       if (!entity) return null;
-      const loc = null; // Coordinates remain unknown until their own source evidence is recorded.
       const aliases = allAliases.filter((a) => a.entityId === entity.id).map((a) => a.alias);
       const milestones = allMilestones.filter((m) => m.entityId === entity.id && hasPublicFactualProvenance(m));
       return {
@@ -39,8 +36,8 @@ export async function getCitiesDirectory() {
         slug: entity.slug,
         name: entity.name,
         aliases,
-        latitude: loc?.latitude ?? null,
-        longitude: loc?.longitude ?? null,
+        latitude: null,
+        longitude: null,
         milestonesCount: milestones.length,
         milestones,
       };
@@ -101,6 +98,12 @@ export async function getCityDossierBySlug(slug: string) {
         category: businessDirectory.category,
         cityTown: businessDirectory.cityTown,
         verificationTier: businessDirectory.verificationTier,
+        sourceName: businessDirectory.sourceName,
+        sourceUrl: businessDirectory.sourceUrl,
+        sourcePublishedAt: businessDirectory.sourcePublishedAt,
+        geographicScope: businessDirectory.geographicScope,
+        verificationStatus: businessDirectory.verificationStatus,
+        dataOrigin: businessDirectory.sourceName,
       })
       .from(businessDirectory)
       .where(ilike(businessDirectory.cityTown, cityNamePattern))
