@@ -83,11 +83,12 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     content: '',
     domain: 'economy',
     recordType: 'briefing',
-    verificationStatus: 'VERIFIED',
-    region: 'National',
+    verificationStatus: 'PENDING',
+    region: '',
+    geographicCoverage: '',
     sourceName: '',
     sourceUrl: '',
-    publishedAt: new Date().toISOString().slice(0, 10),
+    publishedAt: '',
   });
 
   const loadAdminData = async () => {
@@ -228,11 +229,12 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
         content: '',
         domain: 'economy',
         recordType: 'briefing',
-        verificationStatus: 'VERIFIED',
-        region: 'National',
+        verificationStatus: 'PENDING',
+        region: '',
+        geographicCoverage: '',
         sourceName: '',
         sourceUrl: '',
-        publishedAt: new Date().toISOString().slice(0, 10),
+        publishedAt: '',
       });
       await loadAdminData();
       onDataChanged();
@@ -244,10 +246,21 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   };
 
   const handleUpdateProjectStatus = async (project: NationalProjectItem, status: string) => {
+    const sourcePublisher = window.prompt('Source publisher / institution for this update:');
+    if (!sourcePublisher?.trim()) return;
+    const sourceUrl = window.prompt('Public source URL for this update:');
+    if (!sourceUrl?.trim()) return;
+    const sourcePublishedAt = window.prompt('Source publication date (YYYY-MM-DD):');
+    if (!sourcePublishedAt?.trim()) return;
+    const geographicScope = window.prompt('Geographic scope stated by the source:', project.region);
+    if (!geographicScope?.trim()) return;
+    const changeReason = window.prompt('What changed, according to this source?');
+    if (!changeReason?.trim()) return;
+
     setActionBusy(`proj-${project.id}`);
     try {
       const token = await getIdToken();
-      await apiFetch(`/api/admin/projects/${project.id}`, {
+      const response = await apiFetch(`/api/admin/projects/${project.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -256,10 +269,21 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
         body: JSON.stringify({
           status,
           verificationStatus: project.verificationStatus,
+          sourcePublisher: sourcePublisher.trim(),
+          sourceUrl: sourceUrl.trim(),
+          sourcePublishedAt: sourcePublishedAt.trim(),
+          geographicScope: geographicScope.trim(),
+          changeReason: changeReason.trim(),
         }),
       });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || 'Project update failed.');
+      }
       await loadAdminData();
       onDataChanged();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'Project update failed.');
     } finally {
       setActionBusy(null);
     }
