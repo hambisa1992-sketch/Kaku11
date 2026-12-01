@@ -239,7 +239,7 @@ export async function findGraphContextForQuery(query: string) {
   const links = await db
     .select()
     .from(entityLinks)
-    .where(or(inArray(entityLinks.fromEntityId, seedIds), inArray(entityLinks.toEntityId, seedIds)));
+    .where(and(eq(entityLinks.verificationStatus, 'VERIFIED'), or(inArray(entityLinks.fromEntityId, seedIds), inArray(entityLinks.toEntityId, seedIds))));
 
   const connectedSet = new Set<number>(seedIds);
   for (const l of links) {
@@ -249,7 +249,7 @@ export async function findGraphContextForQuery(query: string) {
   const connectedIds = Array.from(connectedSet);
 
   const [entityRows, evidenceRows] = await Promise.all([
-    db.select().from(entities).where(inArray(entities.id, connectedIds)),
+    db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), inArray(entities.id, connectedIds))),
     db.select().from(entitySourceEvidence).where(inArray(entitySourceEvidence.entityId, connectedIds)),
   ]);
 
