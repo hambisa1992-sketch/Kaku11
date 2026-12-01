@@ -174,6 +174,13 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
   },
 ];
 
+function formatBenchmarkValue(indicatorCode: string, value: number): string {
+  if (indicatorCode === 'NY.GDP.PCAP.CD') {
+    return `${Math.round(value).toLocaleString('en-US')}`;
+  }
+  return `${value.toFixed(1)}%`;
+}
+
 export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
 
   const topicsToSync = topicFilter && topicFilter !== 'all'
