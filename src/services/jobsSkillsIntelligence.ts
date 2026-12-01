@@ -30,6 +30,7 @@ export async function getJobsSkillsIntelligence(filters?: {
   return {
     records,
     sectors: Array.from(new Set(rows.map((row) => row.sector))),
+    integrityNotice: 'Vacancy counts are not inferred from skills records. Only evidence-reviewed information is shown.',
     coverageNotice: rows.length === 0
       ? 'No evidence-reviewed jobs and skills records have been collected yet.'
       : 'Only evidence-reviewed records are included. Missing vacancy counts are not estimated.',
