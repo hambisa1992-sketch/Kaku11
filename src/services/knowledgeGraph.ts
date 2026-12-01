@@ -1,7 +1,6 @@
 import { and, desc, eq, ilike, inArray, ne, or } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
-  commercialListings,
   economicIndicators,
   entities,
   entityAliases,
@@ -9,7 +8,6 @@ import {
   entitySourceEvidence,
   knowledgeRecords,
   nationalProjects,
-  sources,
 } from '../db/schema.ts';
 import { sanitizeUntrustedText, slugify } from '../lib/security.ts';
 import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
