@@ -25,6 +25,7 @@ import {
 import { AuthRequest, optionalAuth, requireAuth, requireRole } from './src/middleware/auth.ts';
 import { rateLimit } from './src/middleware/rateLimit.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from './src/lib/security.ts';
+import { toPublicRfq } from './src/lib/businessSecurity.ts';
 import { AiServiceError, aiProvider } from './src/services/aiProvider.ts';
 import {
   runDueSources,
@@ -1808,14 +1809,14 @@ const createRfqSchema = z.object({
   deadline: z.string().min(4).max(50),
 });
 
-app.post('/api/rfqs', rateLimit(5, 60 * 1000), async (req, res) => {
+app.post('/api/rfqs', optionalAuth, rateLimit(5, 60 * 1000, { scope: 'rfq-create-ip', identity: 'ip' }), rateLimit(3, 60 * 1000, { scope: 'rfq-create-user', identity: 'user' }), async (req, res) => {
   const parsed = createRfqSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid RFQ payload.' });
   }
   try {
     const created = await createRfq(parsed.data);
-    res.status(201).json({ rfq: created });
+    res.status(201).json({ rfq: toPublicRfq(created) });
   } catch (error) {
     console.error('Create RFQ failed:', error);
     res.status(500).json({ error: 'Failed to submit RFQ.' });
@@ -1832,7 +1833,7 @@ const addQuoteSchema = z.object({
   validityPeriod: z.string().min(2).max(100),
 });
 
-app.post('/api/rfqs/:id/quote', requireAuth, rateLimit(10, 60 * 1000), async (req: AuthRequest, res) => {
+app.post('/api/rfqs/:id/quote', requireAuth, rateLimit(20, 60 * 1000, { scope: 'rfq-quote-ip', identity: 'ip' }), rateLimit(10, 60 * 1000, { scope: 'rfq-quote-user', identity: 'user' }), async (req: AuthRequest, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid RFQ ID.' });
@@ -1845,10 +1846,25 @@ app.post('/api/rfqs/:id/quote', requireAuth, rateLimit(10, 60 * 1000), async (re
     if (!req.dbUser || !(await hasBusinessWorkspaceRoleAccess(parsed.data.supplierId, req.dbUser.uid, ['business_owner', 'business_manager']))) {
       return res.status(403).json({ error: 'Only an authorized member of the supplying business can submit its quotation.' });
     }
-    const updated = await addQuotationToRfq(id, { ...parsed.data, verificationStatus: 'unverified' });
-    const { buyerEmail: _buyerEmail, buyerPhone: _buyerPhone, ...publicRfq } = updated;
-    res.json({ rfq: publicRfq });
+    const updated = await addQuotationToRfq(id, parsed.data);
+    res.json({ rfq: toPublicRfq(updated) });
   } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    const conflictMessages: Record<string, string> = {
+      RFQ_NOT_FOUND: 'RFQ not found.',
+      RFQ_NOT_OPEN: 'This RFQ is no longer accepting quotations.',
+      RFQ_DEADLINE_PASSED: 'The RFQ deadline has passed.',
+      SUPPLIER_NOT_FOUND: 'Supplier business not found.',
+      SUPPLIER_ALREADY_QUOTED: 'This supplier has already submitted a quotation for this RFQ.',
+      RFQ_QUOTATION_CONFLICT: 'The quotation could not be accepted because the RFQ changed. Please refresh and try again.',
+    };
+    if (conflictMessages[code]) {
+      const status = code === 'RFQ_NOT_FOUND' || code === 'SUPPLIER_NOT_FOUND' ? 404 : 409;
+      return res.status(status).json({ error: conflictMessages[code] });
+    }
+    if (code === 'RFQ_DEADLINE_INVALID_OR_EXPIRED') {
+      return res.status(400).json({ error: 'Provide a valid future RFQ deadline.' });
+    }
     console.error('Add quotation failed:', error);
     res.status(500).json({ error: 'Failed to submit quotation.' });
   }
