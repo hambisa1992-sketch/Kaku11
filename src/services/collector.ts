@@ -8,6 +8,7 @@ import { and, eq, lte, or, isNull, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   economicIndicators,
+  economicIndicatorHistory,
   ingestionJobs,
   knowledgeRecords,
   knowledgeRecordVersions,
@@ -17,6 +18,22 @@ import { getSafeRedirectUrl, isPublicIpAddress, isSafeHttpUrl, sanitizeUntrusted
 import { aiProvider } from './aiProvider.ts';
 import { linkRecordToEntities } from './knowledgeGraph.ts';
 import { deriveEvidenceClassification, deriveImplementationStatus } from './nationalMemory.ts';
+
+async function archiveEconomicIndicatorBeforeUpdate(code: string): Promise<void> {
+  const [existing] = await db.select().from(economicIndicators)
+    .where(eq(economicIndicators.code, code)).limit(1);
+  if (!existing) return;
+
+  await db.insert(economicIndicatorHistory).values({
+    indicatorCode: existing.code,
+    snapshot: existing as unknown as Record<string, unknown>,
+    sourcePublisher: existing.sourceName,
+    sourceUrl: existing.sourceUrl,
+    sourcePublishedAt: existing.reportingPeriod,
+    geographicScope: 'Ethiopia (national)',
+    changeReason: 'Previous source-backed value archived before a new API collection update.',
+  });
+}
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
@@ -416,6 +433,8 @@ async function syncWorldBankEthiopia(): Promise<{
     if (latest && typeof latest.value === 'number') {
       fetched += 1;
       const note = `Historical/latest estimate from World Bank Open Data API (${ind.wbCode}, country=${latest.countryiso3code || 'ETH'}, year=${latest.date}, API release=${lastUpdated}).`;
+      await archiveEconomicIndicatorBeforeUpdate(ind.kakuCode);
+      await archiveEconomicIndicatorBeforeUpdate(s.kakuCode);
       await db
         .insert(economicIndicators)
         .values({
