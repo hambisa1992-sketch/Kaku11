@@ -560,7 +560,7 @@ app.get('/api/sources', async (_req, res) => {
       disabled: list.filter((s) => !s.isActive || s.healthStatus === 'disabled').length,
       total: list.length,
     };
-    res.json({ sources: list, healthSummary });
+    res.json({ sources: publicList, healthSummary });
   } catch (error) {
     console.error('Sources query failed:', error);
     res.status(500).json({ error: 'Failed to load source registry.' });
