@@ -772,7 +772,7 @@ app.get('/api/business-marketplace', async (req, res) => {
     const region = typeof req.query.region === 'string' ? req.query.region.trim() : '';
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
 
-    const conditions = [eq(businessDirectory.status, 'active')];
+    const conditions = [eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED')];
     if (category && category !== 'all') {
       conditions.push(eq(businessDirectory.category, category));
     }
@@ -813,7 +813,7 @@ app.get('/api/businesses/:slug', async (req, res) => {
     const [business] = await db
       .select()
       .from(businessDirectory)
-      .where(eq(businessDirectory.slug, req.params.slug))
+      .where(and(eq(businessDirectory.slug, req.params.slug), eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED')))
       .limit(1);
 
     if (!business) {
