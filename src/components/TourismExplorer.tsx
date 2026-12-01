@@ -367,7 +367,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-end">
             <div className="max-w-3xl kaku-tourism-reveal">
               <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.02] tracking-tight drop-shadow-lg sm:text-6xl lg:text-7xl">Ethiopia is more than a destination.</h1>
-              <p className="mt-5 max-w-2xl text-base leading-7 text-white drop-shadow sm:text-lg">From the energy of Addis Ababa to the ancient streets of Harar, from highland wilderness to hidden rural places—discover the country in vivid detail.</p>
+              <p className="mt-5 max-w-2xl text-base leading-7 text-white drop-shadow sm:text-lg">From documented urban places and historic settlements to highland landscapes and rural communities—discover Ethiopia through sourced records.</p>
               <button type="button" onClick={() => document.getElementById("tourism-search")?.focus()} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#E9C779] px-6 py-3.5 text-sm font-bold text-[#07364D] shadow-lg transition hover:-translate-y-0.5 hover:bg-white"><Search className="h-4 w-4" /> Explore Ethiopia</button>
             </div>
             <div className="rounded-2xl border border-white/25 bg-[#062F43]/55 p-4 shadow-xl backdrop-blur-md kaku-tourism-reveal-delay">
