@@ -351,6 +351,8 @@ export async function reviseNationalMemoryRecord(
       changeReason: 'Archived state prior to revision.',
       changedBy: 'system',
       sourceUrl: existing.sourceUrl,
+      sourcePublisher: existing.sourceName,
+      geographicCoverage: existing.geographicCoverage,
     });
   }
 
