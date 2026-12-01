@@ -317,7 +317,7 @@ app.get('/api/overview', async (_req, res) => {
         .orderBy(desc(knowledgeRecords.publishedAt), desc(knowledgeRecords.id))
         .limit(36),
       db.select().from(economicIndicators).where(ne(economicIndicators.dataOrigin, 'seed_reference')),
-      db.select().from(nationalProjects).where(ne(nationalProjects.dataOrigin, 'seed_reference')).orderBy(desc(nationalProjects.lastVerifiedAt)),
+      db.select().from(nationalProjects).where(and(ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED'))).orderBy(desc(nationalProjects.lastVerifiedAt)),
       db.select().from(sources).where(eq(sources.isActive, true)),
       db.select().from(ingestionJobs).orderBy(desc(ingestionJobs.startedAt)).limit(10),
     ]);
@@ -343,7 +343,7 @@ app.get('/api/knowledge', async (req, res) => {
     const origin = typeof req.query.origin === 'string' ? req.query.origin.trim() : '';
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
 
-    const conditions = [eq(knowledgeRecords.reviewStatus, 'published')];
+    const conditions = [eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference')];
     if (domain && domain !== 'all') {
       conditions.push(eq(knowledgeRecords.domain, domain));
     }
@@ -426,7 +426,7 @@ app.get('/api/projects', async (req, res) => {
     const sector = typeof req.query.sector === 'string' ? req.query.sector.trim() : '';
     const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
 
-    const conditions = [ne(nationalProjects.dataOrigin, 'seed_reference')];
+    const conditions = [ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED')];
     if (sector && sector !== 'all') {
       conditions.push(eq(nationalProjects.sector, sector));
     }
