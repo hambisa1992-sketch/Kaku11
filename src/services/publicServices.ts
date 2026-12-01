@@ -200,7 +200,7 @@ export async function getPublicServices(filters?: {
   q?: string;
 }) {
 
-  const rows = await db.select().from(publicServices);
+  const rows = await db.select().from(publicServices).where(eq(publicServices.verificationStatus, 'VERIFIED'));
   const q = filters?.q?.trim().toLowerCase() || '';
 
   const filtered = rows.filter((s) => {
