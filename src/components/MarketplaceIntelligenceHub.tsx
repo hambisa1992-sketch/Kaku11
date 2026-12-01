@@ -1253,7 +1253,7 @@ export function MarketplaceIntelligenceHub() {
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Ethiopia-Wide Geographical Hierarchy & Payment Landscape</h2>
             <p className="text-slate-600 text-sm mt-1">
-              Scalable administrative hierarchy: Ethiopia → Region → Zone → Woreda → Town → Business, combined with low-bandwidth offline onboarding and verified domestic payment provider analysis.
+              Administrative hierarchy and offline collection workflows are supported. Regional coverage and payment information appear only after source-backed records are reviewed.
             </p>
           </div>
 
@@ -1261,10 +1261,10 @@ export function MarketplaceIntelligenceHub() {
           {coverageData && (
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Globe2 className="w-4 h-4 text-emerald-600" /> Regional Coverage Tiers Across Ethiopia
+                <Globe2 className="w-4 h-4 text-emerald-600" /> Evidence-Reviewed Regional Records
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                {coverageData.byRegion?.map((r: any) => (
+                {coverageData.byRegion?.length ? coverageData.byRegion.map((r: any) => (
                   <div key={r.region} className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex justify-between items-center">
                     <div>
                       <div className="font-bold text-slate-900 text-xs">{r.region}</div>
@@ -1278,10 +1278,10 @@ export function MarketplaceIntelligenceHub() {
                       }`}>
                         {r.coverageTier?.replace('_', ' ')}
                       </span>
-                      <div className="text-xs font-bold text-slate-900 mt-1">{r.count} listings</div>
+                      <div className="text-xs font-bold text-slate-900 mt-1">{r.count} verified listings</div>
                     </div>
                   </div>
-                ))}
+                )) : <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">{coverageData.coverageNotice || 'Regional coverage has not yet been collected from evidence-reviewed records.'}</p>}
               </div>
             </div>
           )}
