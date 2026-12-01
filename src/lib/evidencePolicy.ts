@@ -61,18 +61,15 @@ export function hasPublicFactualProvenance(record: {
   const publisher = typeof record.sourcePublisher === 'string'
     ? record.sourcePublisher
     : record.sourceName;
-  const sourceDate = [
-    record.sourcePublishedAt,
-    record.publishedAt,
-    record.reportingPeriod,
-    record.observationPeriod,
-    record.observedDate,
-    record.referenceYear,
-  ].some((value) => {
-    if (typeof value !== 'string' && typeof value !== 'number') return false;
-    const normalized = String(value).trim().toLowerCase();
-    return normalized.length > 0 && !['unknown', 'not provided', 'n/a', 'null'].includes(normalized);
-  });
+  const directDate = [record.sourcePublishedAt, record.publishedAt, record.observedDate]
+    .some((value) => typeof value === 'string' && isCalendarDate(value));
+  const periodDate = [record.reportingPeriod, record.observationPeriod]
+    .some((value) => typeof value === 'string' && /\\b(?:19|20)\\d{2}\\b/.test(value));
+  const referenceYear = typeof record.referenceYear === 'number'
+    && Number.isInteger(record.referenceYear)
+    && record.referenceYear >= 1000
+    && record.referenceYear <= 9999;
+  const sourceDate = directDate || periodDate || referenceYear;
   const scope = typeof record.geographicScope === 'string'
     ? record.geographicScope
     : record.geographicCoverage;
