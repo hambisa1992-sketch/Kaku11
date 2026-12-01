@@ -175,7 +175,7 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
                   >
                     {project.dataOrigin === 'editorial_curated'
                       ? 'Editorial Curated'
-                      : 'Reference Baseline'}
+                      : 'Origin not classified'}
                   </span>
                 </p>
               </div>
