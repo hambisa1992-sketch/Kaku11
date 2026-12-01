@@ -550,7 +550,8 @@ app.post('/api/sources', rateLimit(10, 60 * 1000), requireAuth, requireRole(['ad
 app.get('/api/sources', async (_req, res) => {
   try {
     await ensureInitialSeed();
-    const list = await db.select().from(sources).orderBy(desc(sources.reliabilityScore));
+    const list = await db.select().from(sources).orderBy(sources.name);
+    const publicList = list.map((source) => ({ ...source, reliabilityScore: null, reliabilityTier: 'not_assessed' }));
     const healthSummary = {
       active_collecting: list.filter((s) => s.isActive && s.healthStatus === 'active_collecting').length,
       temporarily_failing: list.filter((s) => s.isActive && s.healthStatus === 'temporarily_failing').length,
