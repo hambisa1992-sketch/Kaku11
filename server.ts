@@ -1818,6 +1818,9 @@ app.post('/api/rfqs', optionalAuth, rateLimit(5, 60 * 1000, { scope: 'rfq-create
     const created = await createRfq(parsed.data);
     res.status(201).json({ rfq: toPublicRfq(created) });
   } catch (error) {
+    if (error instanceof Error && error.message === 'RFQ_DEADLINE_INVALID_OR_EXPIRED') {
+      return res.status(400).json({ error: 'Provide a valid future RFQ deadline.' });
+    }
     console.error('Create RFQ failed:', error);
     res.status(500).json({ error: 'Failed to submit RFQ.' });
   }
