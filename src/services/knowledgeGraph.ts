@@ -100,10 +100,10 @@ export async function resolveOrCreateEntity(input: {
       summary: sanitizeUntrustedText(input.summary, 450),
       description: sanitizeUntrustedText(input.description || input.summary, 2000),
       country: 'Ethiopia',
-      region: input.region || 'National',
+      region: input.region || null,
       officialUrl: input.officialUrl || null,
-      verificationStatus: input.verificationStatus || 'PUBLISHED',
-      dataOrigin: input.dataOrigin || 'editorial_curated',
+      verificationStatus: input.verificationStatus || 'UNVERIFIED',
+      dataOrigin: input.dataOrigin || 'source_discovered',
     })
     .onConflictDoNothing({ target: entities.canonicalId })
     .returning();
@@ -150,42 +150,39 @@ export async function linkRecordToEntities(record: {
   region?: string | null;
   sourceId?: number | null;
 }): Promise<number> {
-  const haystack = `${record.title} ${record.summary} ${record.region || ''}`;
-  const matchedCanonicalIds: string[] = [];
+  const haystack = normalizeAlias(`${record.title} ${record.summary} ${record.region || ''}`);
+  if (!haystack) return 0;
 
-  for (const seed of CANONICAL_ENTITY_SEEDS) {
-    if (seed.matchPatterns.some((rx) => rx.test(haystack))) {
-      matchedCanonicalIds.push(seed.canonicalId);
-    }
-  }
+  const verifiedEntities = await db.select().from(entities)
+    .where(eq(entities.verificationStatus, 'VERIFIED'));
+  if (verifiedEntities.length === 0) return 0;
 
-  if (matchedCanonicalIds.length === 0) return 0;
-
-  const matchedEntities = await db
-    .select()
-    .from(entities)
-    .where(inArray(entities.canonicalId, matchedCanonicalIds));
+  const verifiedIds = new Set(verifiedEntities.map((entity) => entity.id));
+  const aliases = await db.select().from(entityAliases);
+  const matchedEntities = verifiedEntities.filter((entity) => {
+    const names = [entity.name, ...aliases.filter((alias) => alias.entityId === entity.id).map((alias) => alias.alias)];
+    return names.some((name) => {
+      const normalized = normalizeAlias(name);
+      return normalized.length >= 3 && haystack.includes(normalized);
+    });
+  });
 
   let linksCreated = 0;
-  for (const ent of matchedEntities) {
-    const existing = await db
-      .select({ id: entitySourceEvidence.id })
+  for (const entity of matchedEntities) {
+    if (!verifiedIds.has(entity.id)) continue;
+    const existing = await db.select({ id: entitySourceEvidence.id })
       .from(entitySourceEvidence)
-      .where(
-        and(
-          eq(entitySourceEvidence.entityId, ent.id),
-          eq(entitySourceEvidence.knowledgeRecordId, record.id)
-        )
-      )
-      .limit(1);
+      .where(and(
+        eq(entitySourceEvidence.entityId, entity.id),
+        eq(entitySourceEvidence.knowledgeRecordId, record.id),
+      )).limit(1);
 
     if (existing.length === 0) {
       await db.insert(entitySourceEvidence).values({
-        entityId: ent.id,
+        entityId: entity.id,
         knowledgeRecordId: record.id,
         sourceId: record.sourceId ?? null,
-        roleInRecord: ent.primaryDomain === record.domain ? 'subject' : 'cross_domain_reference',
-        confidence: 88,
+        roleInRecord: entity.primaryDomain === record.domain ? 'subject' : 'cross_domain_reference',
       });
       linksCreated += 1;
     }
@@ -199,7 +196,9 @@ export async function findGraphContextForQuery(query: string) {
   const paddedQ = ` ${normalizedQ} `;
   const qTokens = normalizedQ.split(/\s+/).filter((t) => t.length >= 2);
 
-  const allAliases = await db.select().from(entityAliases);
+  const verifiedEntities = await db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED'));
+  const verifiedEntityIds = new Set(verifiedEntities.map((entity) => entity.id));
+  const allAliases = (await db.select().from(entityAliases)).filter((alias) => verifiedEntityIds.has(alias.entityId));
   const matchedEntityIds = new Set<number>();
 
   for (const a of allAliases) {
