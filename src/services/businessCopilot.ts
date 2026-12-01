@@ -36,12 +36,9 @@ export async function getBusinessWorkspaceRole(businessId: number, userUid: stri
     .where(and(eq(businessTeamMembers.businessId, businessId), eq(businessTeamMembers.userUid, userUid)))
     .limit(1);
   if (!membership) return null;
-  return getBusinessWorkspacePermissions(membership.role).canViewBookings ||
-    getBusinessWorkspacePermissions(membership.role).canViewLeads ||
-    getBusinessWorkspacePermissions(membership.role).canViewTeam ||
-    getBusinessWorkspacePermissions(membership.role).canViewRfqs
-    ? membership.role
-    : null;
+  const permissions = getBusinessWorkspacePermissions(membership.role);
+  return permissions.canViewBookings || permissions.canViewLeads ||
+    permissions.canViewTeam || permissions.canViewRfqs ? membership.role : null;
 }
 
 export async function hasBusinessWorkspaceAccess(businessId: number, userUid: string): Promise<boolean> {
@@ -86,6 +83,7 @@ export async function getBusinessWorkspaceData(businessId: number, userUid: stri
   const role = await getBusinessWorkspaceRole(businessId, userUid);
   if (!role) throw new Error('Business workspace access denied');
   const permissions = getBusinessWorkspacePermissions(role);
+  const { ownerUid: _ownerUid, ...workspaceBusiness } = business;
 
   const [bookings, leads, team, allRfqs] = await Promise.all([
     permissions.canViewBookings
@@ -118,7 +116,7 @@ export async function getBusinessWorkspaceData(businessId: number, userUid: stri
   const wonLeadsCount = leads.filter((lead) => lead.stage === 'won').length;
 
   return {
-    business,
+    business: workspaceBusiness,
     role,
     permissions,
     bookings,
