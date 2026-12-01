@@ -25,6 +25,7 @@ import {
 import { AuthRequest, optionalAuth, requireAuth, requireRole } from './src/middleware/auth.ts';
 import { rateLimit } from './src/middleware/rateLimit.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from './src/lib/security.ts';
+import { isCalendarDate } from './src/lib/evidencePolicy.ts';
 import { toPublicRfq } from './src/lib/businessSecurity.ts';
 import { AiServiceError, aiProvider } from './src/services/aiProvider.ts';
 import {
@@ -817,6 +818,12 @@ app.post('/api/businesses', rateLimit(5, 60 * 1000), optionalAuth, async (req: A
   try {
     await ensureBusinessMarketplaceSeed();
     const data = parsed.data;
+    if (data.sourceUrl && !isSafeHttpUrl(data.sourceUrl)) {
+      return res.status(400).json({ error: 'Evidence URL must use a safe public HTTP or HTTPS address.' });
+    }
+    if (data.sourcePublishedAt && !isCalendarDate(data.sourcePublishedAt)) {
+      return res.status(400).json({ error: 'Evidence publication date must be a valid YYYY-MM-DD date.' });
+    }
     const slug = `${slugify(data.name)}-${slugify(data.cityTown)}`;
     const [created] = await db
       .insert(businessDirectory)
