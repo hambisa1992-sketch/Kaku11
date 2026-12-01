@@ -64,7 +64,7 @@ export function hasPublicFactualProvenance(record: {
   const directDate = [record.sourcePublishedAt, record.publishedAt, record.observedDate]
     .some((value) => typeof value === 'string' && isCalendarDate(value));
   const periodDate = [record.reportingPeriod, record.observationPeriod]
-    .some((value) => typeof value === 'string' && /\\b(?:19|20)\\d{2}\\b/.test(value));
+    .some((value) => typeof value === 'string' && /\b(?:19|20)\d{2}\b/.test(value));
   const referenceYear = typeof record.referenceYear === 'number'
     && Number.isInteger(record.referenceYear)
     && record.referenceYear >= 1000
