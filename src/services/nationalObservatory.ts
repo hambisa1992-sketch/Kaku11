@@ -1,7 +1,7 @@
 import { and, desc, eq, ne } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { nationalProjectHistory, nationalProjects } from '../db/schema.ts';
-import { assertFactualProvenance } from '../lib/evidencePolicy.ts';
+import { assertFactualProvenance, hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export async function getDevelopmentObservatory(filters?: {
   status?: string;
@@ -13,7 +13,15 @@ export async function getDevelopmentObservatory(filters?: {
     ne(nationalProjects.dataOrigin, 'seed_reference'),
   )).orderBy(desc(nationalProjects.lastVerifiedAt));
 
-  const filtered = allRows.filter((row) => {
+  const eligibleRows = allRows.filter((project) => hasPublicFactualProvenance({
+    sourceUrl: project.supportingSources?.[0]?.url,
+    sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+    sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+    geographicScope: project.geographicScope,
+    verificationStatus: project.verificationStatus,
+    dataOrigin: project.dataOrigin,
+  }));
+  const filtered = eligibleRows.filter((row) => {
     const statusMatches = !filters?.status || filters.status === 'all' || row.status === filters.status;
     const sectorMatches = !filters?.sector || filters.sector === 'all' || row.sector === filters.sector;
     const regionMatches = !filters?.region || filters.region === 'all' ||
@@ -37,23 +45,23 @@ export async function getDevelopmentObservatory(filters?: {
       recentHistory: (historyByProject.get(project.id) || []).slice(0, 3),
     })),
     lifecycleSummary: {
-      total: allRows.length,
-      announcedOrPlanned: allRows.filter((project) =>
+      total: eligibleRows.length,
+      announcedOrPlanned: eligibleRows.filter((project) =>
         ['Announced', 'Planned', 'Proposed', 'Procurement', 'Under review', 'Approved', 'Financing secured'].includes(project.status)
       ).length,
-      underConstruction: allRows.filter((project) =>
+      underConstruction: eligibleRows.filter((project) =>
         ['Under construction', 'Construction started'].includes(project.status)
       ).length,
-      operationalOrCompleted: allRows.filter((project) =>
+      operationalOrCompleted: eligibleRows.filter((project) =>
         ['Operational', 'Completed'].includes(project.status)
       ).length,
-      delayedOrSuspended: allRows.filter((project) =>
+      delayedOrSuspended: eligibleRows.filter((project) =>
         ['Delayed', 'Suspended', 'Cancelled'].includes(project.status)
       ).length,
-      disputed: allRows.filter((project) => project.verificationStatus === 'DISPUTED').length,
+      disputed: eligibleRows.filter((project) => project.verificationStatus === 'DISPUTED').length,
     },
     announcementVsCompletionNotice: 'Project announcements, plans, construction progress and operational completion are distinct lifecycle states. Only evidence-reviewed records are displayed.',
-    coverageNotice: allRows.length === 0
+    coverageNotice: eligibleRows.length === 0
       ? 'No evidence-reviewed national project records are currently available.'
       : 'Project status is limited to evidence-reviewed records. Announcements and forecasts are not treated as completed outcomes.',
   };
@@ -65,7 +73,14 @@ export async function getProjectObservatoryHistory(projectId: number) {
     eq(nationalProjects.verificationStatus, 'VERIFIED'),
     ne(nationalProjects.dataOrigin, 'seed_reference'),
   )).limit(1);
-  if (!project) return null;
+  if (!project || !hasPublicFactualProvenance({
+    sourceUrl: project.supportingSources?.[0]?.url,
+    sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+    sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+    geographicScope: project.geographicScope,
+    verificationStatus: project.verificationStatus,
+    dataOrigin: project.dataOrigin,
+  })) return null;
 
   const history = await db.select().from(nationalProjectHistory)
     .where(eq(nationalProjectHistory.projectId, projectId))
