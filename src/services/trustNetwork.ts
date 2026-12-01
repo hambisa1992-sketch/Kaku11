@@ -39,15 +39,15 @@ export async function getBusinessVerification(businessId: number) {
   }
   return {
     businessId,
-    identityVerified: true,
-    registrationVerified: true,
-    addressVerified: true,
-    contactVerified: true,
+    identityVerified: false,
+    registrationVerified: false,
+    addressVerified: false,
+    contactVerified: false,
     licenseVerified: false,
-    verificationMethod: 'KAKU Independent Desk Audit & Ministry Trade Database Cross-Check',
-    verificationDate: '2026-01-15',
-    revalidationRequiredBy: '2026-12-31',
-    auditorNotes: 'Verified via telephonic check and physical business address cross-reference.',
+    verificationMethod: 'not_submitted',
+    verificationDate: null,
+    revalidationRequiredBy: null,
+    auditorNotes: 'No business verification evidence has been submitted or reviewed.',
   };
 }
 
@@ -55,38 +55,7 @@ export async function getBusinessVerificationDimensions(businessId: number) {
   const items = await db.select().from(businessVerificationItems).where(eq(businessVerificationItems.businessId, businessId));
   
   if (items.length === 0) {
-    // Generate default structured items across the 10 dimensions for seed businesses
-    const [biz] = await db.select().from(businessDirectory).where(eq(businessDirectory.id, businessId));
-    const now = new Date().toISOString().slice(0, 10);
-    const exp = '2026-12-31';
-    
-    const initialItems = VERIFICATION_DIMENSIONS.map((dim) => {
-      const isVerified = (biz?.verificationTier === 'service_verified') || 
-        (['business_identity', 'business_registration', 'physical_address', 'contact_information'].includes(dim.key) && biz?.verificationTier === 'identity_verified');
-      
-      return {
-        businessId,
-        dimension: dim.key,
-        evidenceType: dim.key === 'licenses' ? 'Official Trade License Certificate' : 'Institutional Registry Cross-Check',
-        evidenceReference: `KAKU-AUDIT-${businessId}-${dim.key.toUpperCase()}`,
-        verificationMethod: 'Ministry of Trade & Regional Bureau Registry Cross-Check',
-        status: isVerified ? ('verified' as VerificationStatus) : ('submitted' as VerificationStatus),
-        reviewedBy: 'KAKU Senior Trust Auditor',
-        verificationDate: isVerified ? now : null,
-        expirationDate: exp,
-        reviewNotes: isVerified ? 'Verified with authentic registry evidence.' : 'Awaiting secondary field validation.',
-        auditHistory: [
-          { status: isVerified ? 'verified' : 'submitted', changedBy: 'system_initializer', timestamp: new Date().toISOString(), note: 'Initial dimension seeding' }
-        ]
-      };
-    });
-
-    const inserted = [];
-    for (const item of initialItems) {
-      const [rec] = await db.insert(businessVerificationItems).values(item).returning();
-      inserted.push(rec);
-    }
-    return inserted;
+    return [];
   }
 
   return items;
@@ -211,8 +180,10 @@ export async function resolveBusinessAppeal(
     .returning();
 
   if (decision.status === 'approved') {
+    // Appeal approval resolves the appeal only; it does not verify the business.
+    // The listing remains unavailable until independent source evidence is reviewed.
     await db.update(businessDirectory)
-      .set({ status: 'active', verificationStatus: 'VERIFIED' })
+      .set({ status: 'pending_review', verificationStatus: 'UNVERIFIED' })
       .where(eq(businessDirectory.id, updated.businessId));
   }
 
