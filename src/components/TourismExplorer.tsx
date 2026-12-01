@@ -67,7 +67,7 @@ function LocalServiceGroup({ title, services, emptyText }: { title: string; serv
                   <h4 className="text-sm font-semibold text-slate-900">{service.name}</h4>
                   {service.serviceType && <p className="mt-0.5 text-[11px] text-slate-500">{service.serviceType}</p>}
                 </div>
-                {service.verificationStatus && <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{service.verificationStatus}</span>}
+                <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{evidenceStatusLabel(service.verificationStatus)}</span>
               </div>
               {service.description && <p className="mt-2 text-xs leading-5 text-slate-600">{service.description}</p>}
               {service.address && <p className="mt-2 text-xs text-slate-600">Location: {service.address}</p>}
@@ -149,6 +149,15 @@ const ETHIOPIAN_REGIONS = [
 ];
 
 const textValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+function evidenceStatusLabel(value?: string | null) {
+  const status = textValue(value).toLowerCase().replace(/[ -]+/g, '_');
+  if (status === 'verified' || status === 'approved') return 'Editorially verified';
+  if (status === 'pending' || status === 'pending_review') return 'Pending editorial review';
+  if (status === 'rejected' || status === 'declined') return 'Not approved';
+  if (status === 'unverified' || status === 'not_verified') return 'Not independently verified';
+  return 'Verification status not confirmed';
+}
 
 const normalizeRegionLabel = (value: string) =>
   value.toLocaleLowerCase().replace(/\s+region$/i, '').replace(/[’']/g, "'").trim();
@@ -497,7 +506,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#062F43]/75 via-transparent to-transparent" />
                   <span className="absolute bottom-3 left-3 rounded-full border border-white/30 bg-[#062F43]/65 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">{place.category.replaceAll('_', ' ')}</span>
-                  <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-medium text-slate-700">{place.verificationStatus}</span>
+                  <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-medium text-slate-700">{evidenceStatusLabel(place.verificationStatus)}</span>
                 </div>
                 <div className="p-5">
                   <h3 className="font-editorial text-xl font-semibold leading-snug text-slate-900">{place.title}</h3>
