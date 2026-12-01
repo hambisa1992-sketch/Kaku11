@@ -1473,13 +1473,10 @@ const updateProjectSchema = z.object({
   verifiedResults: z.string().max(1000).nullable().optional(),
   policyAlignment: z.string().max(500).nullable().optional(),
   changeReason: z.string().max(500).optional(),
-  sourceUrl: z
-    .union([
-      z.literal(''),
-      z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL'),
-    ])
-    .nullable()
-    .optional(),
+  sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL'),
+  sourcePublisher: z.string().min(2).max(180),
+  sourcePublishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date'),
+  geographicScope: z.string().min(2).max(160),
 });
 
 app.patch(
@@ -1502,7 +1499,7 @@ app.patch(
         id,
         {
           ...parsed.data,
-          sourceUrl: parsed.data.sourceUrl && parsed.data.sourceUrl.trim() ? parsed.data.sourceUrl.trim() : null,
+          sourceUrl: parsed.data.sourceUrl.trim(),
         },
         req.dbUser?.email || 'editor'
       );
