@@ -192,7 +192,7 @@ export async function getClimateResilienceIntel(filters?: {
   region?: string;
   q?: string;
 }) {
-  await ensureClimateResilienceSeed();
+
   const rows = await db
     .select()
     .from(climateResilienceIntel)
