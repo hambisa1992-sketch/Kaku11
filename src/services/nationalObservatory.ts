@@ -324,6 +324,7 @@ export async function getDevelopmentObservatory(filters?: {
   const allRows = await db
     .select()
     .from(nationalProjects)
+    .where(and(eq(nationalProjects.verificationStatus, 'VERIFIED'), ne(nationalProjects.dataOrigin, 'seed_reference')))
     .orderBy(desc(nationalProjects.lastVerifiedAt));
 
   const filtered = allRows.filter((row) => {
