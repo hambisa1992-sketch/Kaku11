@@ -664,7 +664,7 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
         issuingInstitution: journal,
         evidenceClassification: classification,
         implementationStatus: implStatus,
-        sourceReliabilityScore: source.reliabilityScore,
+        sourceReliabilityScore: null,
         sourceId: source.id,
         sourceName: journal,
         sourceUrl: link,
