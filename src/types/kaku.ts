@@ -511,7 +511,7 @@ export interface NationalCoverageReport {
   nonExistencePrinciple: string;
   summary: {
     regionsTracked: number;
-    regionsNotAssessed: number;
+    regionsNotAssessed: number | null;
     sectorsTracked: number;
     federalInstitutionsTracked: number;
     totalPublishedRecords: number;
