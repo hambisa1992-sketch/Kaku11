@@ -140,6 +140,8 @@ export async function updateObservatoryProjectWithHistory(
     sourcePublisher: input.sourcePublisher,
     sourcePublishedAt: input.sourcePublishedAt,
     geographicScope: input.geographicScope,
+    previousState: existing as unknown as Record<string, unknown>,
+    newState: updated as unknown as Record<string, unknown>,
   }).returning();
 
   return { project: updated, historyEntry };
