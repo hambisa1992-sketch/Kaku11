@@ -100,7 +100,7 @@ test('National Memory keeps AI discoveries pending and preserves prior evidence 
     content: 'This record is generated only inside the isolated CI database and is not a real national fact.',
     domain: 'discovery',
     recordType: 'briefing',
-    verificationStatus: 'PUBLISHED',
+    verificationStatus: 'VERIFIED',
     region: null,
     geographicCoverage: 'Test fixture scope only',
     sourceName: 'KAKU CI test fixture',
