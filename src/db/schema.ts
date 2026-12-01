@@ -484,18 +484,20 @@ export const businessDirectory = pgTable('business_directory', {
   socialLinks: jsonb('social_links').$type<{ telegram?: string; facebook?: string; linkedin?: string; whatsapp?: string }>(),
   operatingHours: jsonb('operating_hours').$type<{ days?: string; hours?: string }>(),
   pricingNote: text('pricing_note'),
-  verificationTier: text('verification_tier').notNull().default('identity_verified'), // 'self_submitted' | 'source_discovered' | 'identity_verified' | 'service_verified'
-  verificationStatus: text('verification_status').notNull().default('VERIFIED'), // 'VERIFIED' | 'PUBLISHED' | 'PENDING' | 'DISPUTED'
+  verificationTier: text('verification_tier').notNull().default('self_submitted'), // provider claims are never self-verified
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'), // human review is required before publication
   licenseInfo: jsonb('license_info').$type<{ issuedBy?: string; licenseNumber?: string; validityDate?: string }>(),
   ratingProvenance: jsonb('rating_provenance').$type<{ score?: number; reviewCount?: number; sampleNote?: string }>(),
   bookingOptions: jsonb('booking_options').$type<{ directBookingUrl?: string; supportsInquiry?: boolean; whatsappNumber?: string; confirmationType?: string }>(),
   isSponsored: boolean('is_sponsored').notNull().default(false),
   tierRequired: text('tier_required').notNull().default('KAKU_PUBLIC'),
   ownerUid: text('owner_uid'),
-  status: text('status').notNull().default('active'),
-  sourceName: text('source_name').notNull().default('KAKU Business Intelligence Desk'),
-  sourceUrl: text('source_url').notNull().default('https://kaku.et'),
-  lastVerifiedAt: text('last_verified_at').notNull(),
+  status: text('status').notNull().default('pending_review'),
+  sourceName: text('source_name'),
+  sourceUrl: text('source_url'),
+  sourcePublishedAt: text('source_published_at'),
+  geographicScope: text('geographic_scope'),
+  lastVerifiedAt: text('last_verified_at'),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
