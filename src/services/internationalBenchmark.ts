@@ -213,7 +213,7 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
             unit: spec.unit,
             referenceYear: yearNum,
             dataOrigin: 'world_bank_live_api',
-            verificationStatus: 'VERIFIED',
+            verificationStatus: 'PUBLISHED',
             sourceName: spec.sourceName,
             sourceUrl: `https://data.worldbank.org/indicator/${spec.indicatorCode}`,
             geographicScope: c.name,
