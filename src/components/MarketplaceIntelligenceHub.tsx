@@ -309,8 +309,8 @@ export function MarketplaceIntelligenceHub() {
           category: 'Construction & Materials',
           title: '',
           requirements: '',
-          deliveryLocation: 'Addis Ababa',
-          deadline: '2026-12-31',
+          deliveryLocation: '',
+          deadline: '',
           budget: ''
         });
         fetchActiveData();
@@ -391,7 +391,7 @@ export function MarketplaceIntelligenceHub() {
         setContributeForm({
           submissionType: 'research_paper',
           domain: 'agriculture',
-          region: 'Oromia Region',
+          region: '',
           title: '',
           organizationName: '',
           summary: '',
@@ -1744,21 +1744,13 @@ export function MarketplaceIntelligenceHub() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Region</label>
-                  <select
+                  <input
+                    required
                     value={contributeForm.region}
                     onChange={(e) => setContributeForm({ ...contributeForm, region: e.target.value })}
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                  >
-                    <option value="Addis Ababa">Addis Ababa</option>
-                    <option value="Oromia Region">Oromia Region</option>
-                    <option value="Amhara Region">Amhara Region</option>
-                    <option value="Sidama Region">Sidama Region</option>
-                    <option value="Tigray Region">Tigray Region</option>
-                    <option value="Somali Region">Somali Region</option>
-                    <option value="Afar Region">Afar Region</option>
-                    <option value="South Ethiopia">South Ethiopia</option>
-                    <option value="Dire Dawa">Dire Dawa</option>
-                  </select>
+                    placeholder="Enter the geographic scope stated by the source"
+                  />
                 </div>
               </div>
 
@@ -1804,7 +1796,7 @@ export function MarketplaceIntelligenceHub() {
                     value={contributeForm.organizationName}
                     onChange={(e) => setContributeForm({ ...contributeForm, organizationName: e.target.value })}
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                    placeholder="e.g. Addis Ababa University"
+                    placeholder="Enter the publisher or institution named in the source"
                   />
                 </div>
               </div>
