@@ -11,7 +11,6 @@ import {
   nationalAssets,
   nationalProjects,
 } from '../db/schema.ts';
-import { resolveOrCreateEntity } from './knowledgeGraph.ts';
 
 export async function getCitiesDirectory() {
 
