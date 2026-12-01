@@ -627,8 +627,8 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
         content: `${classified.evidenceSummary}\n\nIndexed via Crossref scholarly metadata (${journal}). Original publication DOI link: ${link}`,
         domain: classified.domain === 'news' ? 'education' : classified.domain,
         recordType: 'analysis',
-        verificationStatus: 'PUBLISHED',
-        reviewStatus: 'published',
+        verificationStatus: 'UNVERIFIED',
+        reviewStatus: 'pending_review',
         dataOrigin: 'live_collected',
         isSeedData: false,
         language: 'en',
@@ -734,7 +734,7 @@ async function syncPublicHtmlHeadlines(
     const classified = await aiProvider.classifyCollectedItem(item.title, item.title, source.publisher);
     const recType = source.category === 'official_ethiopian' ? 'official_announcement' : 'news';
     // Headline-only HTML extraction is a discovery lead, not claim-level verification.
-    const verStatus = 'PENDING';
+    const verStatus = 'UNVERIFIED';
     // The HTML extractor captures headlines and links only; it does not establish publication date.
     const pubDate = null;
     const classification = deriveEvidenceClassification({
@@ -759,7 +759,7 @@ async function syncPublicHtmlHeadlines(
         domain: classified.domain,
         recordType: recType,
         verificationStatus: verStatus,
-        reviewStatus: 'published',
+        reviewStatus: 'pending_review',
         dataOrigin: 'live_collected',
         isSeedData: false,
         language: source.language || 'en',
