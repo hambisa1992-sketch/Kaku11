@@ -232,7 +232,7 @@ export async function linkRecordToEntities(record: {
 export async function findGraphContextForQuery(query: string) {
   const normalizedQ = normalizeAlias(query);
   const paddedQ = ` ${normalizedQ} `;
-  const qTokens = normalizedQ.split(/\\s+/).filter((token) => token.length >= 2);
+  const qTokens = normalizedQ.split(/\s+/).filter((token) => token.length >= 2);
 
   const [verifiedEntities, allAliases, allEvidenceRows] = await Promise.all([
     db.select().from(entities).where(and(
@@ -258,7 +258,7 @@ export async function findGraphContextForQuery(query: string) {
     if (qTokens.some((token) => {
       if (GENERIC_QUERY_TERMS.has(token)) return false;
       if (aliasNorm === token) return true;
-      return token.length >= 5 && aliasNorm.split(/\\s+/).includes(token);
+      return token.length >= 5 && aliasNorm.split(/\s+/).includes(token);
     })) {
       matchedEntityIds.add(alias.entityId);
     }
