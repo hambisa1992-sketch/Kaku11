@@ -310,7 +310,6 @@ export async function ensureInternationalBenchmarksSeed(): Promise<void> {
 }
 
 export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
-  await ensureInternationalBenchmarksSeed();
 
   const topicsToSync = topicFilter && topicFilter !== 'all'
     ? BENCHMARK_TOPICS.filter((t) => t.topic === topicFilter)
@@ -410,7 +409,6 @@ export async function compareEthiopiaBenchmarks(options?: {
   indicatorCode?: string;
   countries?: string[];
 }) {
-  await ensureInternationalBenchmarksSeed();
 
   const selectedCountries = Array.from(
     new Set(['ETH', ...(options?.countries && options.countries.length > 0 ? options.countries : ['KEN', 'RWA', 'GHA', 'MAR', 'VNM'])])
