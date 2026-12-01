@@ -1,4 +1,5 @@
 import { and, desc, eq, ilike, ne } from 'drizzle-orm';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 import { db } from '../db/index.ts';
 import {
   businessDirectory,
@@ -16,7 +17,8 @@ export async function getCitiesDirectory() {
 
   const [profiles, allEntities, allLocations, allAliases, allMilestones] = await Promise.all([
     db.select().from(cityProfiles).where(eq(cityProfiles.verificationStatus, 'VERIFIED')),
-    db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED')),
+    
+    db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference'))),
     db.select().from(entityLocations),
     db.select().from(entityAliases),
     db.select().from(cityTransformationMilestones).where(eq(cityTransformationMilestones.verificationStatus, 'VERIFIED')).orderBy(desc(cityTransformationMilestones.currentDate)),
@@ -24,13 +26,13 @@ export async function getCitiesDirectory() {
 
   const entityMap = new Map(allEntities.map((e) => [e.id, e]));
 
-  const cities = profiles
+  const cities = profiles.filter(hasPublicFactualProvenance)
     .map((prof) => {
       const entity = entityMap.get(prof.entityId);
       if (!entity) return null;
-      const loc = allLocations.find((l) => l.entityId === entity.id) || null;
+      const loc = null; // Coordinates remain unknown until their own source evidence is recorded.
       const aliases = allAliases.filter((a) => a.entityId === entity.id).map((a) => a.alias);
-      const milestones = allMilestones.filter((m) => m.entityId === entity.id);
+      const milestones = allMilestones.filter((m) => m.entityId === entity.id && hasPublicFactualProvenance(m));
       return {
         ...prof,
         canonicalId: entity.canonicalId,
@@ -58,7 +60,7 @@ export async function getCityDossierBySlug(slug: string) {
   const [entity] = await db
     .select()
     .from(entities)
-    .where(eq(entities.slug, slug))
+    .where(and(eq(entities.slug, slug), eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference')))
     .limit(1);
 
   if (!entity) return null;
@@ -69,13 +71,13 @@ export async function getCityDossierBySlug(slug: string) {
     .where(eq(cityProfiles.entityId, entity.id))
     .limit(1);
 
-  if (!profile) return null;
+  if (!profile || !hasPublicFactualProvenance(profile)) return null;
 
   const cityNamePattern = `%${entity.name}%`;
 
   const [aliases, locations, milestones, projects, assets, businesses, records] = await Promise.all([
     db.select().from(entityAliases).where(eq(entityAliases.entityId, entity.id)),
-    db.select().from(entityLocations).where(eq(entityLocations.entityId, entity.id)),
+    Promise.resolve([]),
     db
       .select()
       .from(cityTransformationMilestones)
@@ -104,15 +106,7 @@ export async function getCityDossierBySlug(slug: string) {
       .where(ilike(businessDirectory.cityTown, cityNamePattern))
       .limit(12),
     db
-      .select({
-        id: knowledgeRecords.id,
-        slug: knowledgeRecords.slug,
-        title: knowledgeRecords.title,
-        domain: knowledgeRecords.domain,
-        publishedAt: knowledgeRecords.publishedAt,
-        verificationStatus: knowledgeRecords.verificationStatus,
-        evidenceClassification: knowledgeRecords.evidenceClassification,
-      })
+      .select()
       .from(knowledgeRecords)
       .where(ilike(knowledgeRecords.title, cityNamePattern))
       .orderBy(desc(knowledgeRecords.publishedAt))
@@ -123,11 +117,18 @@ export async function getCityDossierBySlug(slug: string) {
     entity,
     profile,
     aliases,
-    locations,
-    milestones,
-    linkedProjects: projects,
-    linkedAssets: assets,
-    linkedBusinesses: businesses,
-    linkedRecords: records,
+    locations: [],
+    milestones: milestones.filter(hasPublicFactualProvenance),
+    linkedProjects: projects.filter((project) => hasPublicFactualProvenance({
+      sourceUrl: project.supportingSources?.[0]?.url,
+      sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+      sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+      geographicScope: project.geographicScope,
+      verificationStatus: project.verificationStatus,
+      dataOrigin: project.dataOrigin,
+    })),
+    linkedAssets: assets.filter(hasPublicFactualProvenance),
+    linkedBusinesses: businesses.filter(hasPublicFactualProvenance),
+    linkedRecords: records.filter(hasPublicFactualProvenance),
   };
 }
