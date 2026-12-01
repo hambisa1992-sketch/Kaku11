@@ -12,7 +12,7 @@ import { assertFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export const VERIFICATION_DIMENSIONS = [
   { key: 'business_identity', label: 'Business Identity', description: 'Legal entity identity and authorized representatives' },
-  { key: 'business_registration', label: 'Business Registration', description: 'Commercial register & Ministry of Trade verification' },
+  { key: 'business_registration', label: 'Business Registration', description: 'Commercial register and responsible authority evidence' },
   { key: 'physical_address', label: 'Physical Address', description: 'Geo-coded location and physical premises audit' },
   { key: 'contact_information', label: 'Contact Information', description: 'Active telephonic, email, and digital channel validation' },
   { key: 'product_evidence', label: 'Product Authenticity / Evidence', description: 'Origin provenance and product authenticity validation' },
