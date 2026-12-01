@@ -2000,6 +2000,10 @@ app.patch(
       ]),
       reviewNotes: z.string().max(500).optional(),
       expirationDate: z.string().optional(),
+      sourcePublisher: z.string().min(2).max(180).optional(),
+      sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL').optional(),
+      sourcePublishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date').optional(),
+      geographicScope: z.string().min(2).max(160).optional(),
     });
     const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -2011,6 +2015,10 @@ app.patch(
         reviewNotes: parsed.data.reviewNotes,
         reviewedBy: req.dbUser?.email || 'editor',
         expirationDate: parsed.data.expirationDate,
+        sourcePublisher: parsed.data.sourcePublisher,
+        sourceUrl: parsed.data.sourceUrl,
+        sourcePublishedAt: parsed.data.sourcePublishedAt,
+        geographicScope: parsed.data.geographicScope,
       });
       await recordAudit(req.dbUser, 'UPDATE_VERIFICATION_DIMENSION', 'verification_item', String(id), parsed.data);
       res.json({ item: updated });
