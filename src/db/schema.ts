@@ -405,6 +405,8 @@ export const ethiopiaRegions = pgTable('ethiopia_regions', {
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
   lastVerifiedAt: text('last_verified_at').notNull(),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
@@ -454,8 +456,8 @@ export const domainProfiles = pgTable('domain_profiles', {
   }>(),
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
-  verificationStatus: text('verification_status').notNull().default('PUBLISHED'),
-  dataOrigin: text('data_origin').notNull().default('seed_reference'),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   linkedEntityId: integer('linked_entity_id').references(() => entities.id, {
     onDelete: 'set null',
   }),
@@ -588,6 +590,8 @@ export const marketIntelligencePrices = pgTable('market_intelligence_prices', {
   priceScope: text('price_scope').default('single_market'),
   isRepresentativeNationalAverage: boolean('is_representative_national_average').notNull().default(false),
   regionalComparisonNote: text('regional_comparison_note'),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
@@ -600,9 +604,11 @@ export const opportunityRadarLeads = pgTable('opportunity_radar_leads', {
   evidence: jsonb('evidence').$type<string[]>().notNull().default([]),
   assumptions: jsonb('assumptions').$type<string[]>().notNull().default([]),
   risks: jsonb('risks').$type<string[]>().notNull().default([]),
-  confidenceScore: integer('confidence_score').notNull().default(80),
+  confidenceScore: integer('confidence_score'),
   recommendedVerificationSteps: jsonb('recommended_verification_steps').$type<string[]>().notNull().default([]),
   lastUpdated: text('last_updated').notNull(),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
@@ -741,6 +747,8 @@ export const cityProfiles = pgTable('city_profiles', {
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
   lastVerifiedAt: text('last_verified_at').notNull(),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
@@ -760,7 +768,8 @@ export const cityTransformationMilestones = pgTable('city_transformation_milesto
   comparisonNote: text('comparison_note').notNull(),
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
-  verificationStatus: text('verification_status').notNull().default('PUBLISHED'),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
@@ -779,11 +788,12 @@ export const nationalAssets = pgTable('national_assets', {
   linkedEntityId: integer('linked_entity_id').references(() => entities.id, { onDelete: 'set null' }),
   linkedProjectId: integer('linked_project_id').references(() => nationalProjects.id, { onDelete: 'set null' }),
   summary: text('summary').notNull(),
-  verificationStatus: text('verification_status').notNull().default('PUBLISHED'),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
   lastVerifiedAt: text('last_verified_at').notNull(),
   dataGapsNote: text('data_gaps_note').notNull(),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
@@ -800,7 +810,8 @@ export const benchmarkIndicators = pgTable('benchmark_indicators', {
   displayValue: text('display_value').notNull(),
   unit: text('unit').notNull(),
   referenceYear: integer('reference_year').notNull(),
-  dataOrigin: text('data_origin').notNull().default('world_bank_api'),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
   methodologyNote: text('methodology_note').notNull(),
@@ -826,8 +837,8 @@ export const jobsSkillsIntelligence = pgTable('jobs_skills_intelligence', {
   missingVacancyDataNote: text('missing_vacancy_data_note').notNull(),
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
-  verificationStatus: text('verification_status').notNull().default('PUBLISHED'),
-  dataOrigin: text('data_origin').notNull().default('editorial_curated'),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   linkedEntityId: integer('linked_entity_id').references(() => entities.id, { onDelete: 'set null' }),
   lastVerifiedAt: text('last_verified_at').notNull(),
   createdAt: timestamp('created_at').defaultNow(),
@@ -850,8 +861,9 @@ export const publicServices = pgTable('public_services', {
   mesobDisclaimer: text('mesob_disclaimer').notNull(),
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
-  verificationStatus: text('verification_status').notNull().default('PUBLISHED'),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
   lastVerifiedAt: text('last_verified_at').notNull(),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
@@ -870,10 +882,11 @@ export const climateResilienceIntel = pgTable('climate_resilience_intel', {
   emergencyDisclaimer: text('emergency_disclaimer').notNull(),
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
-  verificationStatus: text('verification_status').notNull().default('PUBLISHED'),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
   missingDataNote: text('missing_data_note').notNull(),
   linkedEntityId: integer('linked_entity_id').references(() => entities.id, { onDelete: 'set null' }),
   lastVerifiedAt: text('last_verified_at').notNull(),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
