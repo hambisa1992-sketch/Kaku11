@@ -19,6 +19,32 @@ export interface BusinessLeadInput {
   notes?: string;
 }
 
+export async function hasBusinessWorkspaceAccess(businessId: number, userUid: string): Promise<boolean> {
+  if (!userUid) return false;
+  const [business] = await db
+    .select({ ownerUid: businessDirectory.ownerUid })
+    .from(businessDirectory)
+    .where(eq(businessDirectory.id, businessId))
+    .limit(1);
+  if (!business) return false;
+  if (business.ownerUid === userUid) return true;
+  const [membership] = await db
+    .select({ id: businessTeamMembers.id })
+    .from(businessTeamMembers)
+    .where(and(eq(businessTeamMembers.businessId, businessId), eq(businessTeamMembers.userUid, userUid)))
+    .limit(1);
+  return Boolean(membership);
+}
+
+export async function hasLeadWorkspaceAccess(leadId: number, userUid: string): Promise<boolean> {
+  if (!userUid) return false;
+  const [lead] = await db.select({ businessId: businessLeads.businessId })
+    .from(businessLeads)
+    .where(eq(businessLeads.id, leadId))
+    .limit(1);
+  return lead ? hasBusinessWorkspaceAccess(lead.businessId, userUid) : false;
+}
+
 export async function getBusinessWorkspaceData(businessId: number, userUid?: string) {
   const [business] = await db.select().from(businessDirectory).where(eq(businessDirectory.id, businessId));
   if (!business) throw new Error('Business not found');
