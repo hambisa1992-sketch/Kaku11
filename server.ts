@@ -14,6 +14,7 @@ import {
   claimEvidence,
   commercialListings,
   communitySubmissions,
+  domainProfiles,
   tourismDestinationIntake,
   economicIndicators,
   ingestionJobs,
@@ -753,7 +754,19 @@ app.post('/api/tourism/intake', rateLimit(5, 60 * 1000), async (req, res) => {
     const data = parsed.data;
     const normalizedName = normalizeTourismName(data.title);
     const normalizedRegion = normalizeTourismName(data.region);
-    const [possibleDuplicate] = await db.select({ id: tourismDestinationIntake.id })
+    const catalogueRows = await db.select({
+      id: domainProfiles.id,
+      title: domainProfiles.title,
+      region: domainProfiles.region,
+      category: domainProfiles.category,
+    }).from(domainProfiles).where(eq(domainProfiles.domain, 'tourism')).limit(500);
+    const catalogueDuplicate = catalogueRows.find((row) =>
+      row.category !== 'travel_routes' &&
+      row.category !== 'travel_advisory' &&
+      normalizeTourismName(row.title) === normalizedName &&
+      normalizeTourismName(row.region) === normalizedRegion
+    );
+    const [possibleDuplicate] = catalogueDuplicate ? [] : await db.select({ id: tourismDestinationIntake.id })
       .from(tourismDestinationIntake)
       .where(and(
         eq(tourismDestinationIntake.normalizedName, normalizedName),
@@ -785,12 +798,15 @@ app.post('/api/tourism/intake', rateLimit(5, 60 * 1000), async (req, res) => {
       submitterName: sanitizeUntrustedText(data.submitterName, 120),
       submitterEmail: data.submitterEmail.trim().toLowerCase(),
       status: 'pending_review',
-      duplicateCandidateId: possibleDuplicate?.id ?? null,
+      duplicateCandidateId: catalogueDuplicate?.id ?? possibleDuplicate?.id ?? null,
+      duplicateCandidateType: catalogueDuplicate ? 'public_catalogue' : possibleDuplicate ? 'intake' : null,
     }).returning();
 
     return res.status(201).json({
       submission: created,
-      duplicateCandidate: possibleDuplicate ? { id: possibleDuplicate.id } : null,
+      duplicateCandidate: catalogueDuplicate
+        ? { type: 'public_catalogue', id: catalogueDuplicate.id, title: catalogueDuplicate.title }
+        : possibleDuplicate ? { type: 'intake', id: possibleDuplicate.id } : null,
       message: possibleDuplicate
         ? 'Your suggestion was saved for review and flagged for a possible duplicate. It will not be published automatically.'
         : 'Your destination suggestion was saved for editorial review. It will not be published automatically.',
