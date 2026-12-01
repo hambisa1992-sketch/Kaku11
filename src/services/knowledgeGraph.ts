@@ -6,13 +6,13 @@ import {
   entities,
   entityAliases,
   entityLinks,
-  entityLocations,
   entitySourceEvidence,
   knowledgeRecords,
   nationalProjects,
   sources,
 } from '../db/schema.ts';
 import { sanitizeUntrustedText, slugify } from '../lib/security.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 const TRANSLITERATION_EQUIVALENTS: Array<[RegExp, string]> = [];
 const GENERIC_QUERY_TERMS = new Set([
@@ -22,6 +22,37 @@ const GENERIC_QUERY_TERMS = new Set([
   'hub', 'group', 'policy', 'reform', 'program', 'proclamation',
   'export', 'exports', 'trade', 'city', 'town', 'country',
 ]);
+
+async function getEvidenceBackedEntityIds(
+  evidenceRows: Array<typeof entitySourceEvidence.$inferSelect>,
+): Promise<Set<number>> {
+  const recordIds = [...new Set(evidenceRows.map((row) => row.knowledgeRecordId).filter((id): id is number => id !== null))];
+  const projectIds = [...new Set(evidenceRows.map((row) => row.nationalProjectId).filter((id): id is number => id !== null))];
+  const indicatorIds = [...new Set(evidenceRows.map((row) => row.economicIndicatorId).filter((id): id is number => id !== null))];
+
+  const [records, projects, indicators] = await Promise.all([
+    recordIds.length ? db.select().from(knowledgeRecords).where(inArray(knowledgeRecords.id, recordIds)) : [],
+    projectIds.length ? db.select().from(nationalProjects).where(inArray(nationalProjects.id, projectIds)) : [],
+    indicatorIds.length ? db.select().from(economicIndicators).where(inArray(economicIndicators.id, indicatorIds)) : [],
+  ]);
+
+  const validRecordIds = new Set(records.filter(hasPublicFactualProvenance).map((record) => record.id));
+  const validProjectIds = new Set(projects.filter((project) => hasPublicFactualProvenance({
+    sourceUrl: project.supportingSources?.[0]?.url,
+    sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+    sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+    geographicScope: project.geographicScope,
+    verificationStatus: project.verificationStatus,
+    dataOrigin: project.dataOrigin,
+  })).map((project) => project.id));
+  const validIndicatorIds = new Set(indicators.filter(hasPublicFactualProvenance).map((indicator) => indicator.id));
+
+  return new Set(evidenceRows.filter((row) =>
+    (row.knowledgeRecordId !== null && validRecordIds.has(row.knowledgeRecordId)) ||
+    (row.nationalProjectId !== null && validProjectIds.has(row.nationalProjectId)) ||
+    (row.economicIndicatorId !== null && validIndicatorIds.has(row.economicIndicatorId))
+  ).map((row) => row.entityId));
+}
 
 export function normalizeAlias(raw: string): string {
   let normalized = raw
@@ -293,7 +324,7 @@ export async function getEntityDirectory(filters: {
   domain?: string;
   q?: string;
 }) {
-  const conditions = [eq(entities.verificationStatus, 'VERIFIED')];
+  const conditions = [eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference')];
   if (filters.entityType && filters.entityType !== 'all') {
     conditions.push(eq(entities.entityType, filters.entityType));
   }
@@ -302,135 +333,150 @@ export async function getEntityDirectory(filters: {
   }
 
   const [entityRows, aliasRows, linkRows, evidenceRows] = await Promise.all([
-    conditions.length
-      ? db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), ...conditions)).orderBy(entities.name)
-      : db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED')).orderBy(entities.name),
+    db.select().from(entities).where(and(...conditions)).orderBy(entities.name),
     db.select().from(entityAliases),
     db.select().from(entityLinks).where(eq(entityLinks.verificationStatus, 'VERIFIED')),
     db.select().from(entitySourceEvidence),
   ]);
 
+  const evidenceBackedIds = await getEvidenceBackedEntityIds(evidenceRows);
+  const visibleEntities = entityRows.filter((entity) => evidenceBackedIds.has(entity.id));
+  const visibleAliases = aliasRows.filter((alias) => evidenceBackedIds.has(alias.entityId));
+  const visibleLinks = linkRows.filter((link) =>
+    hasPublicFactualProvenance(link) &&
+    evidenceBackedIds.has(link.fromEntityId) &&
+    evidenceBackedIds.has(link.toEntityId)
+  );
+  const visibleEvidence = evidenceRows.filter((row) => evidenceBackedIds.has(row.entityId));
+
   const rawQ = filters.q?.trim().toLowerCase() || '';
   const normQ = rawQ ? normalizeAlias(rawQ) : '';
   const filteredRows = rawQ
-    ? entityRows.filter((e) => {
+    ? visibleEntities.filter((entity) => {
         if (
-          e.name.toLowerCase().includes(rawQ) ||
-          e.summary.toLowerCase().includes(rawQ) ||
-          (e.region || '').toLowerCase().includes(rawQ)
-        ) {
-          return true;
-        }
-        return aliasRows.some(
-          (a) =>
-            a.entityId === e.id &&
-            (a.alias.toLowerCase().includes(rawQ) ||
-              (normQ.length >= 2 && a.normalizedAlias.includes(normQ)))
+          entity.name.toLowerCase().includes(rawQ) ||
+          entity.summary.toLowerCase().includes(rawQ) ||
+          (entity.region || '').toLowerCase().includes(rawQ)
+        ) return true;
+        return visibleAliases.some((alias) =>
+          alias.entityId === entity.id &&
+          (alias.alias.toLowerCase().includes(rawQ) ||
+            (normQ.length >= 2 && alias.normalizedAlias.includes(normQ)))
         );
       })
-    : entityRows;
+    : visibleEntities;
 
   return {
-    entities: filteredRows.map((e) => ({
-      ...e,
-      aliases: aliasRows.filter((a) => a.entityId === e.id),
-      connectionsCount: linkRows.filter((l) => l.fromEntityId === e.id || l.toEntityId === e.id).length,
-      evidenceCount: evidenceRows.filter((ev) => ev.entityId === e.id).length,
+    entities: filteredRows.map((entity) => ({
+      ...entity,
+      aliases: visibleAliases.filter((alias) => alias.entityId === entity.id),
+      connectionsCount: visibleLinks.filter((link) => link.fromEntityId === entity.id || link.toEntityId === entity.id).length,
+      evidenceCount: visibleEvidence.filter((evidence) => evidence.entityId === entity.id).length,
     })),
-    totalLinks: linkRows.length,
-    totalAliases: aliasRows.length,
-    totalEvidenceLinks: evidenceRows.length,
+    totalLinks: visibleLinks.length,
+    totalAliases: visibleAliases.length,
+    totalEvidenceLinks: visibleEvidence.length,
   };
 }
 
 export async function getEntityDetailBySlug(slug: string) {
-  const [entity] = await db.select().from(entities).where(and(eq(entities.slug, slug), eq(entities.verificationStatus, 'VERIFIED'))).limit(1);
+  const [entity] = await db.select().from(entities).where(and(
+    eq(entities.slug, slug),
+    eq(entities.verificationStatus, 'VERIFIED'),
+    ne(entities.dataOrigin, 'seed_reference'),
+  )).limit(1);
   if (!entity) return null;
 
-  const [aliases, locations, links, evRows] = await Promise.all([
+  const [aliases, links, evRows, allEvidenceRows] = await Promise.all([
     db.select().from(entityAliases).where(eq(entityAliases.entityId, entity.id)),
-    db.select().from(entityLocations).where(eq(entityLocations.entityId, entity.id)),
-    db
-      .select()
-      .from(entityLinks)
-      .where(and(eq(entityLinks.verificationStatus, 'VERIFIED'), or(eq(entityLinks.fromEntityId, entity.id), eq(entityLinks.toEntityId, entity.id)))),
+    db.select().from(entityLinks).where(and(
+      eq(entityLinks.verificationStatus, 'VERIFIED'),
+      or(eq(entityLinks.fromEntityId, entity.id), eq(entityLinks.toEntityId, entity.id)),
+    )),
     db.select().from(entitySourceEvidence).where(eq(entitySourceEvidence.entityId, entity.id)),
+    db.select().from(entitySourceEvidence),
   ]);
 
-  const relatedEntityIds = Array.from(
-    new Set(links.flatMap((l) => [l.fromEntityId, l.toEntityId]).filter((id) => id !== entity.id))
-  );
-  const relatedEntities = relatedEntityIds.length
-    ? await db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), inArray(entities.id, relatedEntityIds)))
-    : [];
-  const relMap = new Map(relatedEntities.map((r) => [r.id, r]));
+  const evidenceBackedIds = await getEvidenceBackedEntityIds(allEvidenceRows);
+  if (!evidenceBackedIds.has(entity.id)) return null;
 
-  const recIds = evRows.map((e) => e.knowledgeRecordId).filter((id): id is number => id !== null);
-  const projIds = evRows.map((e) => e.nationalProjectId).filter((id): id is number => id !== null);
-  const indIds = evRows.map((e) => e.economicIndicatorId).filter((id): id is number => id !== null);
+  const visibleLinks = links.filter(hasPublicFactualProvenance);
+  const relatedEntityIds = Array.from(new Set(
+    visibleLinks.flatMap((link) => [link.fromEntityId, link.toEntityId]).filter((id) => id !== entity.id),
+  ));
+  const relatedEntities = relatedEntityIds.length
+    ? (await db.select().from(entities).where(and(
+        eq(entities.verificationStatus, 'VERIFIED'),
+        ne(entities.dataOrigin, 'seed_reference'),
+        inArray(entities.id, relatedEntityIds),
+      ))).filter((related) => evidenceBackedIds.has(related.id))
+    : [];
+  const relatedMap = new Map(relatedEntities.map((related) => [related.id, related]));
+
+  const recordIds = evRows.map((row) => row.knowledgeRecordId).filter((id): id is number => id !== null);
+  const projectIds = evRows.map((row) => row.nationalProjectId).filter((id): id is number => id !== null);
+  const indicatorIds = evRows.map((row) => row.economicIndicatorId).filter((id): id is number => id !== null);
 
   const [records, projects, indicators] = await Promise.all([
-    recIds.length
-      ? db
-          .select({
-            id: knowledgeRecords.id,
-            slug: knowledgeRecords.slug,
-            title: knowledgeRecords.title,
-            summary: knowledgeRecords.summary,
-            domain: knowledgeRecords.domain,
-            verificationStatus: knowledgeRecords.verificationStatus,
-            dataOrigin: knowledgeRecords.dataOrigin,
-            sourceName: knowledgeRecords.sourceName,
-            sourceUrl: knowledgeRecords.sourceUrl,
-            publishedAt: knowledgeRecords.publishedAt,
-          })
-          .from(knowledgeRecords)
-          .where(and(inArray(knowledgeRecords.id, recIds), eq(knowledgeRecords.reviewStatus, 'published')))
-          .orderBy(desc(knowledgeRecords.publishedAt))
-      : [],
-    projIds.length ? db.select().from(nationalProjects).where(inArray(nationalProjects.id, projIds)) : [],
-    indIds.length ? db.select().from(economicIndicators).where(inArray(economicIndicators.id, indIds)) : [],
+    recordIds.length ? db.select().from(knowledgeRecords).where(and(
+      inArray(knowledgeRecords.id, recordIds),
+      eq(knowledgeRecords.reviewStatus, 'published'),
+    )).orderBy(desc(knowledgeRecords.publishedAt)) : [],
+    projectIds.length ? db.select().from(nationalProjects).where(inArray(nationalProjects.id, projectIds)) : [],
+    indicatorIds.length ? db.select().from(economicIndicators).where(inArray(economicIndicators.id, indicatorIds)) : [],
   ]);
 
   return {
     entity,
     aliases,
-    locations,
-    connections: links.map((l) => {
-      const isOutgoing = l.fromEntityId === entity.id;
-      const peer = relMap.get(isOutgoing ? l.toEntityId : l.fromEntityId);
+    locations: [],
+    connections: visibleLinks.map((link) => {
+      const isOutgoing = link.fromEntityId === entity.id;
+      const peer = relatedMap.get(isOutgoing ? link.toEntityId : link.fromEntityId);
       return {
-        id: l.id,
+        id: link.id,
         direction: isOutgoing ? 'outgoing' : 'incoming',
-        relationType: l.relationType,
-        evidenceSummary: l.evidenceSummary,
-        sourceUrl: l.sourceUrl,
-        verificationStatus: l.verificationStatus,
-        peerEntity: peer
-          ? {
-              id: peer.id,
-              slug: peer.slug,
-              name: peer.name,
-              entityType: peer.entityType,
-              primaryDomain: peer.primaryDomain,
-            }
-          : null,
+        relationType: link.relationType,
+        evidenceSummary: link.evidenceSummary,
+        sourceUrl: link.sourceUrl,
+        sourcePublisher: link.sourcePublisher,
+        sourcePublishedAt: link.sourcePublishedAt,
+        geographicScope: link.geographicScope,
+        verificationStatus: link.verificationStatus,
+        peerEntity: peer ? {
+          id: peer.id,
+          slug: peer.slug,
+          name: peer.name,
+          entityType: peer.entityType,
+          primaryDomain: peer.primaryDomain,
+        } : null,
       };
     }),
-    linkedRecords: records,
-    linkedProjects: projects,
-    linkedIndicators: indicators,
+    linkedRecords: records.filter(hasPublicFactualProvenance),
+    linkedProjects: projects.filter((project) => hasPublicFactualProvenance({
+      sourceUrl: project.supportingSources?.[0]?.url,
+      sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+      sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+      geographicScope: project.geographicScope,
+      verificationStatus: project.verificationStatus,
+      dataOrigin: project.dataOrigin,
+    })),
+    linkedIndicators: indicators.filter(hasPublicFactualProvenance),
   };
 }
 
 export async function getEthiopiaOpportunityGraph() {
-
-  const [allEntities, allLinks] = await Promise.all([
-    db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED')),
-    db.select().from(entityLinks),
+  const [allEntities, allLinks, evidenceRows] = await Promise.all([
+    db.select().from(entities).where(and(
+      eq(entities.verificationStatus, 'VERIFIED'),
+      ne(entities.dataOrigin, 'seed_reference'),
+    )),
+    db.select().from(entityLinks).where(eq(entityLinks.verificationStatus, 'VERIFIED')),
+    db.select().from(entitySourceEvidence),
   ]);
 
-  const entityMap = new Map(allEntities.map((e) => [e.id, e]));
+  const evidenceBackedIds = await getEvidenceBackedEntityIds(evidenceRows);
+  const entityMap = new Map(allEntities.filter((entity) => evidenceBackedIds.has(entity.id)).map((entity) => [entity.id, entity]));
   const graphTypes = new Set([
     'national_challenge',
     'natural_asset',
@@ -444,53 +490,51 @@ export async function getEthiopiaOpportunityGraph() {
     'government_institution',
   ]);
 
-  const opportunityNodes = allEntities.filter((e) => graphTypes.has(e.entityType));
-  const nodeIds = new Set(opportunityNodes.map((e) => e.id));
-
+  const opportunityNodes = Array.from(entityMap.values()).filter((entity) => graphTypes.has(entity.entityType));
+  const nodeIds = new Set(opportunityNodes.map((entity) => entity.id));
   const opportunityEdges = allLinks
-    .filter((l) => nodeIds.has(l.fromEntityId) && nodeIds.has(l.toEntityId))
-    .map((l) => ({
-      id: l.id,
-      fromId: l.fromEntityId,
-      fromName: entityMap.get(l.fromEntityId)?.name || String(l.fromEntityId),
-      fromType: entityMap.get(l.fromEntityId)?.entityType || 'unknown',
-      relationType: l.relationType,
-      toId: l.toEntityId,
-      toName: entityMap.get(l.toEntityId)?.name || String(l.toEntityId),
-      toType: entityMap.get(l.toEntityId)?.entityType || 'unknown',
-      evidenceSummary: l.evidenceSummary,
-      verificationStatus: l.verificationStatus,
+    .filter((link) =>
+      hasPublicFactualProvenance(link) &&
+      nodeIds.has(link.fromEntityId) &&
+      nodeIds.has(link.toEntityId)
+    )
+    .map((link) => ({
+      id: link.id,
+      fromId: link.fromEntityId,
+      fromName: entityMap.get(link.fromEntityId)!.name,
+      fromType: entityMap.get(link.fromEntityId)!.entityType,
+      relationType: link.relationType,
+      toId: link.toEntityId,
+      toName: entityMap.get(link.toEntityId)!.name,
+      toType: entityMap.get(link.toEntityId)!.entityType,
+      evidenceSummary: link.evidenceSummary,
+      sourceUrl: link.sourceUrl,
+      sourcePublisher: link.sourcePublisher,
+      sourcePublishedAt: link.sourcePublishedAt,
+      geographicScope: link.geographicScope,
+      verificationStatus: link.verificationStatus,
     }));
 
   return {
     summary: {
       totalNodes: opportunityNodes.length,
       totalEdges: opportunityEdges.length,
-      challengesCount: opportunityNodes.filter((n) => n.entityType === 'national_challenge' || n.entityType === 'climate_resilience').length,
-      assetsCount: opportunityNodes.filter((n) => n.entityType === 'natural_asset' || n.entityType === 'commodity_resource').length,
-      skillsCount: opportunityNodes.filter((n) => n.entityType === 'skill_labour_demand').length,
-      opportunitiesCount: opportunityNodes.filter((n) => n.entityType === 'investment_opportunity').length,
+      challengesCount: opportunityNodes.filter((node) => node.entityType === 'national_challenge' || node.entityType === 'climate_resilience').length,
+      assetsCount: opportunityNodes.filter((node) => node.entityType === 'natural_asset' || node.entityType === 'commodity_resource').length,
+      skillsCount: opportunityNodes.filter((node) => node.entityType === 'skill_labour_demand').length,
+      opportunitiesCount: opportunityNodes.filter((node) => node.entityType === 'investment_opportunity').length,
     },
     nodes: opportunityNodes,
     edges: opportunityEdges,
     epistemicSynthesis: {
-      documentedFacts: [
-        'Arabica coffee, oilseeds, and cut flowers anchor Ethiopia’s goods exports (World Bank / ECTA).',
-        'Hawassa Industrial Park and Modjo Dry Port are operational infrastructure nodes along the Addis–Djibouti logistics spine.',
-        'Ethiopia transitioned to a market-determined Birr exchange rate in July 2024 alongside a $3.4B IMF ECF.',
-      ],
-      evidenceBasedInferences: [
-        'Pairing Rift Valley horticultural surpluses with solar refrigeration and Modjo–Hawassa expressway access addresses documented cold-chain post-harvest losses.',
-        'EU EUDR traceability and SEZ transition create structured demand for certified coffee Q-graders and industrial QA/maintenance TVET talent.',
-      ],
-      aiHypotheses: [
-        'Decentralized solar-powered cold storage leased to Sidama/Oromia cooperative unions could improve export-grade recovery — requires on-site bankability and tariff modeling before capital deployment.',
-      ],
-      missingInformation: [
-        'Verified woreda-level cold-storage utilization rates, private cooperative credit terms, and live private-sector vacancy totals remain uncollected.',
-      ],
+      documentedFacts: [],
+      evidenceBasedInferences: [],
+      aiHypotheses: [],
+      missingInformation: opportunityNodes.length === 0
+        ? ['No source-reviewed, evidence-linked graph nodes are currently available.']
+        : [],
     },
     governanceGuardrail:
-      'AI-generated opportunity hypotheses and commercial assumptions remain separated from VERIFIED national records and cannot auto-promote without human editorial review and primary evidence.',
+      'AI-generated opportunity hypotheses and commercial assumptions remain separate from published factual records and require human review before publication.',
   };
 }
