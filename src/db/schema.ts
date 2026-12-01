@@ -341,6 +341,18 @@ export const economicIndicators = pgTable('economic_indicators', {
   notes: text('notes'),
 });
 
+export const economicIndicatorHistory = pgTable('economic_indicator_history', {
+  id: serial('id').primaryKey(),
+  indicatorCode: text('indicator_code').notNull(),
+  snapshot: jsonb('snapshot').$type<Record<string, unknown>>().notNull(),
+  sourcePublisher: text('source_publisher'),
+  sourceUrl: text('source_url'),
+  sourcePublishedAt: text('source_published_at'),
+  geographicScope: text('geographic_scope'),
+  changeReason: text('change_reason').notNull(),
+  capturedAt: timestamp('captured_at').defaultNow().notNull(),
+});
+
 export const aiQueries = pgTable('ai_queries', {
   id: serial('id').primaryKey(),
   userUid: text('user_uid'),
