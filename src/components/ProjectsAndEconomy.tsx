@@ -52,7 +52,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
                       : 'text-amber-800'
                   }
                 >
-                  {ind.dataOrigin === 'live_api' ? 'Live API retrieval' : 'Seed / curated reference'}
+                  {ind.dataOrigin === 'live_api' ? 'Live API retrieval' : 'Source collection status not confirmed'}
                 </span>
               </p>
               {ind.notes && <p className="text-xs text-slate-600 leading-relaxed">{ind.notes}</p>}
@@ -106,9 +106,7 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
             National Development Project Intelligence
           </h2>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Distinguishes official announcements and procurement from documented construction and
-            operational delivery. Seeded entries represent historical reference baselines (reviewed
-            early 2025) and are labeled separately from live-collected feeds.
+            Distinguishes source-documented announcements, procurement, construction and operational delivery. Only evidence-reviewed project records are displayed; missing project information is not inferred.
           </p>
         </div>
 
