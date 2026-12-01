@@ -716,13 +716,13 @@ export function NationalIntelligenceView({
                   </p>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
-                  <span className="text-xs text-slate-500">Sparse Coverage Regions</span>
+                  <span className="text-xs text-slate-500">Regions Not Yet Assessed</span>
                   <p className="text-2xl font-semibold font-mono tabular-nums text-amber-700 mt-1">
-                    {coverage.summary.sparseRegions}
+                    {coverage.summary.regionsNotAssessed}
                   </p>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
-                  <span className="text-xs text-slate-500">Sectors Audited</span>
+                  <span className="text-xs text-slate-500">Sector Categories</span>
                   <p className="text-2xl font-semibold font-mono tabular-nums text-[#084868] mt-1">
                     {coverage.summary.sectorsTracked}
                   </p>
