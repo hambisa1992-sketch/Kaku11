@@ -187,7 +187,7 @@ export async function createNationalMemoryRecord(input: {
 
   const safeClassification: EvidenceClassification = isAiOrigin
     ? 'unverified_claim'
-    : safeVerification !== 'VERIFIED' && classification === 'verified_fact'
+    : classification === 'verified_fact'
       ? 'reported_information'
       : classification;
 
@@ -232,7 +232,7 @@ export async function createNationalMemoryRecord(input: {
       publishedAt: input.publishedAt,
       eventDate: input.eventDate || null,
       versionNumber: 1,
-      verifiedAt: safeVerification === 'VERIFIED' ? new Date() : null,
+      verifiedAt: null,
     })
     .returning();
 
