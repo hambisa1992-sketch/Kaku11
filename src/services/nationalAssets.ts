@@ -1,6 +1,7 @@
 import { and, desc, eq, ilike, ne, or } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { nationalAssets } from '../db/schema.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export type AssetOperationalStatus =
   | 'operational'
@@ -39,9 +40,9 @@ export async function getNationalAssets(filters?: {
     if (match) conditions.push(match);
   }
 
-  const assets = await db.select().from(nationalAssets)
+  const assets = (await db.select().from(nationalAssets)
     .where(and(...conditions))
-    .orderBy(desc(nationalAssets.id));
+    .orderBy(desc(nationalAssets.id))).filter(hasPublicFactualProvenance);
   const all = await db.select().from(nationalAssets).where(and(
     eq(nationalAssets.verificationStatus, 'VERIFIED'),
     ne(nationalAssets.dataOrigin, 'seed_reference'),
