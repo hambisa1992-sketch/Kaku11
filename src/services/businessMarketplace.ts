@@ -100,7 +100,7 @@ export async function searchBusinessesWithAI(promptText: string) {
   const recommendations = businesses.map((b) => {
     let matchReason = `Matches your request for ${b.category.replace('_', ' ')} in ${b.cityTown}, ${b.region}.`;
     if (matchedCategory && b.category === matchedCategory) {
-      matchReason = `Matches your category search for ${BUSINESS_CATEGORIES.find((c) => c.id === b.category)?.label || b.category}. Provider verification status: ${b.verificationStatus.toLowerCase()}.`;
+      matchReason = `Matches your category search for ${BUSINESS_CATEGORIES.find((c) => c.id === b.category)?.label || b.category}. Review the listing's source evidence and verification details before relying on provider claims.`;
     }
     if (locationKeyword && b.cityTown.toLowerCase().includes(locationKeyword.toLowerCase())) {
       matchReason += ` Located directly in ${b.cityTown} (${b.address}).`;
@@ -108,7 +108,7 @@ export async function searchBusinessesWithAI(promptText: string) {
     return {
       business: b,
       matchExplanation: matchReason,
-      provenanceNote: `Directory status: ${b.status}. Provider verification status: ${b.verificationStatus}. Last checked: ${b.lastVerifiedAt}.`,
+      provenanceNote: `Directory record status: ${b.status}. Verification information recorded: ${b.verificationStatus || 'not provided'}. Last recorded check: ${b.lastVerifiedAt || 'not recorded'}. Directory presence is not an endorsement.`,
     };
   });
 
