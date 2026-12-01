@@ -25,7 +25,7 @@ import {
 import { AuthRequest, optionalAuth, requireAuth, requireRole } from './src/middleware/auth.ts';
 import { rateLimit } from './src/middleware/rateLimit.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from './src/lib/security.ts';
-import { hasPublicFactualProvenance, isCalendarDate } from './src/lib/evidencePolicy.ts';
+import { assertFactualProvenance, hasPublicFactualProvenance, isCalendarDate } from './src/lib/evidencePolicy.ts';
 import { toPublicRfq } from './src/lib/businessSecurity.ts';
 const hasProjectEvidence = (project: typeof nationalProjects.$inferSelect): boolean =>
   hasPublicFactualProvenance({
