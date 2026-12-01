@@ -124,7 +124,7 @@ export async function createNationalMemoryRecord(input: {
   verificationStatus: 'VERIFIED' | 'CORROBORATED' | 'PUBLISHED' | 'PENDING' | 'DISPUTED' | 'UNVERIFIED';
   evidenceClassification?: EvidenceClassification;
   implementationStatus?: ImplementationStatus;
-  region: string;
+  region?: string | null;
   geographicCoverage?: string;
   issuingInstitution?: string;
   sourceName: string;
@@ -218,7 +218,7 @@ export async function createNationalMemoryRecord(input: {
       dataOrigin: isAiOrigin ? 'ai_hypothesis' : input.dataOrigin || 'editorial_curated',
       isSeedData: false,
       language: 'en',
-      region: sanitizeUntrustedText(input.region || 'National', 100),
+      region: input.region?.trim() ? sanitizeUntrustedText(input.region, 100) : null,
       geographicCoverage: input.geographicCoverage!.trim(),
       issuingInstitution: sanitizeUntrustedText(input.issuingInstitution || input.sourceName, 160),
       evidenceClassification: safeClassification,
@@ -230,7 +230,7 @@ export async function createNationalMemoryRecord(input: {
       accessScope: input.accessScope || 'public_published',
       contentHash: hash,
       publishedAt: input.publishedAt,
-      eventDate: input.eventDate || input.publishedAt,
+      eventDate: input.eventDate || null,
       versionNumber: 1,
       verifiedAt: safeVerification === 'VERIFIED' ? new Date() : null,
     })
