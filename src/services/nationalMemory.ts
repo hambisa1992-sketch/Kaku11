@@ -7,7 +7,7 @@ import {
   sources,
 } from '../db/schema.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../lib/security.ts';
-import { assertFactualProvenance } from '../lib/evidencePolicy.ts';
+import { assertFactualProvenance, hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export type EvidenceClassification =
   | 'verified_fact'
@@ -473,22 +473,23 @@ export async function queryNationalMemory(filters: {
     .orderBy(desc(knowledgeRecords.eventDate), desc(knowledgeRecords.publishedAt))
     .limit(filters.limit || 100);
 
+  const publicRows = rows.filter(hasPublicFactualProvenance);
   const summary = {
-    totalPublishedRecords: rows.length,
+    totalPublishedRecords: publicRows.length,
     byClassification: {
-      verified_fact: rows.filter((r) => r.evidenceClassification === 'verified_fact').length,
-      official_announcement: rows.filter((r) => r.evidenceClassification === 'official_announcement').length,
-      reported_information: rows.filter((r) => r.evidenceClassification === 'reported_information').length,
-      analysis: rows.filter((r) => r.evidenceClassification === 'analysis').length,
-      estimate: rows.filter((r) => r.evidenceClassification === 'estimate').length,
-      forecast: rows.filter((r) => r.evidenceClassification === 'forecast').length,
-      unverified_claim: rows.filter((r) => r.evidenceClassification === 'unverified_claim').length,
+      verified_fact: publicRows.filter((r) => r.evidenceClassification === 'verified_fact').length,
+      official_announcement: publicRows.filter((r) => r.evidenceClassification === 'official_announcement').length,
+      reported_information: publicRows.filter((r) => r.evidenceClassification === 'reported_information').length,
+      analysis: publicRows.filter((r) => r.evidenceClassification === 'analysis').length,
+      estimate: publicRows.filter((r) => r.evidenceClassification === 'estimate').length,
+      forecast: publicRows.filter((r) => r.evidenceClassification === 'forecast').length,
+      unverified_claim: publicRows.filter((r) => r.evidenceClassification === 'unverified_claim').length,
     },
-    disputedCount: rows.filter((r) => r.verificationStatus === 'DISPUTED').length,
-    multiVersionCount: rows.filter((r) => (r.versionNumber || 1) > 1).length,
+    disputedCount: publicRows.filter((r) => r.verificationStatus === 'DISPUTED').length,
+    multiVersionCount: publicRows.filter((r) => (r.versionNumber || 1) > 1).length,
   };
 
-  return { records: rows, summary };
+  return { records: publicRows, summary };
 }
 
 export async function getNationalMemoryRecordWithHistory(recordId: number) {
