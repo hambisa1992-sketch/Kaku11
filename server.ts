@@ -2371,7 +2371,7 @@ app.get('/api/coverage/analytics', async (_req, res) => {
 app.get('/api/coverage/payment-providers', (_req, res) => {
   try {
     res.json({
-      providers: getEthiopianPaymentProvidersAnalysis(),
+      ...getEthiopianPaymentProvidersAnalysis(),
       offlineSchema: getOfflineOnboardingSchema(),
     });
   } catch (error) {
