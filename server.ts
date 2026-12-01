@@ -173,82 +173,6 @@ app.use((req, res, next) => {
   next();
 });
 
-const COMMERCIAL_TIERS = [
-  {
-    code: 'KAKU_PUBLIC',
-    name: 'KAKU Public',
-    audience: 'Citizens, students, travelers, and global researchers',
-    status: 'Active',
-    monthlyLimit: '25 AI research briefings/day',
-    features: [
-      'Full Ethiopia Discovery & Cultural Archive',
-      'National Development Project Tracker & Live Map',
-      'Multilingual AI Assistant (English, Amharic, Afaan Oromoo)',
-      'Traceable source citations & verification badges',
-    ],
-  },
-  {
-    code: 'KAKU_PRO',
-    name: 'KAKU Pro',
-    audience: 'Analysts, journalists, policy researchers, and academics',
-    status: 'Architecture Ready',
-    monthlyLimit: '250 deep research briefings/day',
-    features: [
-      'Cross-source claim contradiction matrix',
-      'Historical indicator & timeline comparison',
-      'Exportable research dossiers (Markdown & JSON)',
-    ],
-  },
-  {
-    code: 'KAKU_BUSINESS',
-    name: 'KAKU Business',
-    audience: 'Domestic enterprises, consultants, and market entry teams',
-    status: 'Architecture Ready',
-    monthlyLimit: '500 briefings/day + workspace seats',
-    features: [
-      'Sector regulatory watchlists (NBE, EIC, MoTRI)',
-      'Regional logistics & industrial park briefings',
-      'Multi-seat editorial notes & saved dossiers',
-    ],
-  },
-  {
-    code: 'KAKU_TRADE',
-    name: 'KAKU Trade',
-    audience: 'Exporters, importers, commodity buyers, and logistics operators',
-    status: 'Architecture Ready',
-    monthlyLimit: 'Unlimited commodity & customs intelligence',
-    features: [
-      'Coffee, oilseed, horticulture, and mineral trade flows',
-      'Customs & Addis–Djibouti corridor operational briefs',
-      'Verified chamber & export association directories',
-    ],
-  },
-  {
-    code: 'KAKU_INVESTMENT',
-    name: 'KAKU Investment',
-    audience: 'Institutional investors, DFIs, and private capital funds',
-    status: 'Architecture Ready',
-    monthlyLimit: 'Full macro & project diligence suite',
-    features: [
-      'Industrial park & SEZ incentive intelligence',
-      'Sovereign macro & IMF/World Bank indicator alerts',
-      'Independent risk & milestone verification logs',
-    ],
-  },
-  {
-    code: 'KAKU_ENTERPRISE',
-    name: 'KAKU Enterprise',
-    audience: 'Multilateral institutions, embassies, and global corporations',
-    status: 'Architecture Ready',
-    monthlyLimit: 'Dedicated API quotas & custom collectors',
-    features: [
-      'Licensed structured datasets & REST API access',
-      'Custom institutional source feeds & SLA monitoring',
-      'Role-based SSO & audit compliance exports',
-    ],
-  },
-];
-
 const BENCHMARK_QUESTIONS = [
   "What source-backed records describe the country’s major export categories?",
   "Explain Ethiopia's economic structure.",
@@ -585,7 +509,7 @@ app.get('/api/sources', async (_req, res) => {
 });
 
 app.get('/api/tiers', (_req, res) => {
-  res.json({ tiers: COMMERCIAL_TIERS });
+  res.json({ tiers: [], status: 'not_configured', message: 'Commercial tiers and quotas are not yet configured in the shared database.' });
 });
 
 app.get('/api/entities', async (req, res) => {
@@ -646,7 +570,7 @@ app.get('/api/commercial/listings', async (req, res) => {
       .orderBy(commercialListings.isSponsored, desc(commercialListings.id));
 
     res.json({
-      listings: rows,
+      listings: rows.filter(hasPublicFactualProvenance),
       editorialIndependenceNotice:
         'Commercial directory entries and disclosed sponsored placements are strictly isolated from KAKU factual search ranking, AI synthesis, and verification statuses.',
     });
@@ -2519,7 +2443,7 @@ app.get('/api/memory/:id/history', async (req, res) => {
   try {
     await ensureInitialSeed();
     const detail = await getNationalMemoryRecordWithHistory(id);
-    if (!detail) {
+    if (!detail || !hasPublicFactualProvenance(detail.record)) {
       return res.status(404).json({ error: 'National Memory record not found.' });
     }
     res.json(detail);
