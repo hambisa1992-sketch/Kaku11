@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, ne, or } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { entities, nationalAssets, nationalProjects } from '../db/schema.ts';
 
@@ -385,7 +385,7 @@ export async function getNationalAssets(filters?: {
   q?: string;
 }) {
 
-  const conditions = [];
+  const conditions = [eq(nationalAssets.verificationStatus, 'VERIFIED'), ne(nationalAssets.dataOrigin, 'seed_reference')];
   if (filters?.category && filters.category !== 'all') {
     conditions.push(eq(nationalAssets.assetCategory, filters.category));
   }
@@ -410,7 +410,7 @@ export async function getNationalAssets(filters?: {
     ? await db.select().from(nationalAssets).where(and(...conditions)).orderBy(desc(nationalAssets.id))
     : await db.select().from(nationalAssets).orderBy(desc(nationalAssets.id));
 
-  const all = await db.select().from(nationalAssets);
+  const all = await db.select().from(nationalAssets).where(and(eq(nationalAssets.verificationStatus, 'VERIFIED'), ne(nationalAssets.dataOrigin, 'seed_reference')));
   const statusSummary = {
     operational: all.filter((a) => a.operationalStatus === 'operational').length,
     under_construction: all.filter((a) => a.operationalStatus === 'under_construction').length,
