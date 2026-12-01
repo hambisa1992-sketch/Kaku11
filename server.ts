@@ -1657,6 +1657,25 @@ app.patch(
       if (!existing) {
         return res.status(404).json({ error: 'Claim evidence item not found.' });
       }
+      const [parentRecord] = await db.select().from(knowledgeRecords)
+        .where(eq(knowledgeRecords.id, existing.knowledgeRecordId)).limit(1);
+      if (!parentRecord) {
+        return res.status(404).json({ error: 'Parent knowledge record not found.' });
+      }
+      if (['VERIFIED', 'CORROBORATED', 'PUBLISHED'].includes(parsed.data.confidenceStatus)) {
+        assertFactualProvenance({
+          sourceUrl: existing.sourceUrl,
+          sourcePublisher: existing.sourcePublisher,
+          publishedAt: existing.publishedDate,
+          geographicScope: parentRecord.geographicCoverage,
+        });
+        assertFactualProvenance({
+          sourceUrl: parentRecord.sourceUrl,
+          sourcePublisher: parentRecord.sourceName,
+          publishedAt: parentRecord.publishedAt,
+          geographicScope: parentRecord.geographicCoverage,
+        });
+      }
       const nextHistory = [
         ...(Array.isArray(existing.verificationHistory) ? existing.verificationHistory : []),
         {
