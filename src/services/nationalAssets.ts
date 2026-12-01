@@ -43,10 +43,10 @@ export async function getNationalAssets(filters?: {
   const assets = (await db.select().from(nationalAssets)
     .where(and(...conditions))
     .orderBy(desc(nationalAssets.id))).filter(hasPublicFactualProvenance);
-  const all = await db.select().from(nationalAssets).where(and(
+  const all = (await db.select().from(nationalAssets).where(and(
     eq(nationalAssets.verificationStatus, 'VERIFIED'),
     ne(nationalAssets.dataOrigin, 'seed_reference'),
-  ));
+  ))).filter(hasPublicFactualProvenance);
 
   return {
     assets,
