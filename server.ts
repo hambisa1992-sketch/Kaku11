@@ -2523,12 +2523,13 @@ const createMemorySchema = z.object({
   implementationStatus: z
     .enum(['announced', 'enacted', 'under_implementation', 'completed', 'planned', 'disputed', 'not_applicable'])
     .optional(),
-  region: z.string().min(2).max(100).default('National'),
+  region: z.string().min(2).max(100).optional().nullable(),
+  geographicCoverage: z.string().min(2).max(160),
   issuingInstitution: z.string().max(160).optional(),
-  sourceName: z.string().min(2).max(160),
+  sourceName: z.string().min(2).max(180),
   sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL'),
-  publishedAt: z.string().min(4).max(30),
-  eventDate: z.string().min(4).max(30).optional(),
+  publishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date'),
+  eventDate: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD event date').optional(),
 });
 
 app.post(
