@@ -305,6 +305,7 @@ export async function reviseNationalMemoryRecord(
     summary?: string;
     content?: string;
     verificationStatus?: 'VERIFIED' | 'CORROBORATED' | 'PUBLISHED' | 'PENDING' | 'DISPUTED' | 'OUTDATED' | 'UNVERIFIED';
+    reviewStatus?: 'draft' | 'pending_review' | 'published' | 'archived';
     evidenceClassification?: EvidenceClassification;
     implementationStatus?: ImplementationStatus;
     eventDate?: string;
@@ -396,6 +397,7 @@ export async function reviseNationalMemoryRecord(
       summary: nextSummary,
       content: nextContent,
       verificationStatus: nextVerification,
+      reviewStatus: patch.reviewStatus || existing.reviewStatus,
       evidenceClassification: nextClassification,
       implementationStatus: nextImpl,
       publishedAt: nextPublishedAt,
