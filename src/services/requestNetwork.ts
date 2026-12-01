@@ -34,7 +34,9 @@ export async function createRfq(input: RfqInput) {
 }
 
 export async function getRfqs() {
-  return await db.select().from(businessRfqs).orderBy(desc(businessRfqs.createdAt));
+  const rows = await db.select().from(businessRfqs).orderBy(desc(businessRfqs.createdAt));
+  // RFQs are discoverable in the public marketplace, but buyer contact details are private.
+  return rows.map(({ buyerEmail: _buyerEmail, buyerPhone: _buyerPhone, ...publicRfq }) => publicRfq);
 }
 
 export async function addQuotationToRfq(rfqId: number, quote: {
