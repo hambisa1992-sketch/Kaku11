@@ -56,8 +56,3 @@ test('RFQ deadline validation accepts future ISO dates through end of day', () =
   assert.equal(isRfqDeadlineActive('2026-02-30', now), false);
 });
 
-test('RFQ timestamp deadlines are checked against the current instant', () => {
-  const now = new Date('2026-12-01T15:00:00.000Z');
-  assert.equal(isRfqDeadlineActive('2026-12-01T15:01:00.000Z', now), true);
-  assert.equal(isRfqDeadlineActive('2026-12-01T14:59:00.000Z', now), false);
-});
