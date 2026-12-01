@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:unit": "node --import tsx --test tests/security.test.ts tests/regionMatching.test.ts tests/collectorDates.test.ts"
+    "test:unit": "node --import tsx --test tests/security.test.ts tests/regionMatching.test.ts tests/collectorDates.test.ts tests/tourismSourceRegistry.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
