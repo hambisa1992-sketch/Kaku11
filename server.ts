@@ -1340,6 +1340,11 @@ const verifyKnowledgeSchema = z.object({
     'UNVERIFIED',
   ]),
   reviewStatus: z.enum(['draft', 'pending_review', 'published', 'archived']),
+  changeReason: z.string().min(5).max(500),
+  sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL').optional(),
+  sourcePublisher: z.string().min(2).max(180).optional(),
+  publishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date').optional(),
+  geographicCoverage: z.string().min(2).max(160).optional(),
 });
 
 app.patch(
@@ -1353,30 +1358,39 @@ app.patch(
     }
     const parsed = verifyKnowledgeSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Invalid verification status payload.' });
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid verification payload.' });
     }
 
     try {
-      const [updated] = await db
-        .update(knowledgeRecords)
-        .set({
-          verificationStatus: parsed.data.verificationStatus,
-          reviewStatus: parsed.data.reviewStatus,
-          verifiedAt: parsed.data.verificationStatus === 'VERIFIED' ? new Date() : null,
-          updatedAt: new Date(),
-        })
-        .where(eq(knowledgeRecords.id, id))
-        .returning();
+      const [existing] = await db.select().from(knowledgeRecords)
+        .where(eq(knowledgeRecords.id, id)).limit(1);
+      if (!existing) return res.status(404).json({ error: 'Knowledge record not found.' });
 
-      if (!updated) {
-        return res.status(404).json({ error: 'Knowledge record not found.' });
+      const promoting = parsed.data.verificationStatus === 'VERIFIED' ||
+        parsed.data.verificationStatus === 'CORROBORATED';
+      if (promoting && (!parsed.data.sourceUrl || !parsed.data.sourcePublisher ||
+        !parsed.data.publishedAt || !parsed.data.geographicCoverage)) {
+        return res.status(400).json({
+          error: 'Verification requires a new source URL, publisher, publication date and geographic scope.',
+        });
       }
 
+      const updated = await reviseNationalMemoryRecord(id, {
+        verificationStatus: parsed.data.verificationStatus,
+        reviewStatus: parsed.data.reviewStatus,
+        changeType: promoting ? 'source_corroboration' : 'status_update',
+        changeReason: parsed.data.changeReason,
+        sourceUrl: parsed.data.sourceUrl,
+        sourcePublisher: parsed.data.sourcePublisher,
+        publishedAt: parsed.data.publishedAt,
+        geographicCoverage: parsed.data.geographicCoverage,
+      }, req.dbUser?.email || 'editor');
+
       await recordAudit(req.dbUser, 'VERIFY_KNOWLEDGE', 'knowledge_record', String(id), parsed.data);
-      res.json({ record: updated });
+      res.json({ result: updated });
     } catch (error) {
       console.error('Verify knowledge failed:', error);
-      res.status(500).json({ error: 'Failed to update knowledge verification.' });
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Failed to update knowledge verification.' });
     }
   }
 );
