@@ -90,10 +90,6 @@ export async function getTravelDestinationsWithBusinesses() {
     ),
   ]);
 
-  const tourismBusinesses = businesses.filter((business) =>
-    /hotel|lodge|tour|restaurant|car_rental|transport|guide/i.test(business.category)
-  );
-
   const reviewedDestinations = destinations.filter(hasPublicFactualProvenance);
   const reviewedBusinesses = businesses.filter(hasPublicFactualProvenance);
   const tourismReviewedBusinesses = reviewedBusinesses.filter((business) =>
