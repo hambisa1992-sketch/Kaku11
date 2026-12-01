@@ -319,6 +319,8 @@ export const nationalProjectHistory = pgTable('national_project_history', {
   reportedOutcomes: text('reported_outcomes'),
   verifiedResults: text('verified_results'),
   changeReason: text('change_reason').notNull(),
+  previousState: jsonb('previous_state').$type<Record<string, unknown>>(),
+  newState: jsonb('new_state').$type<Record<string, unknown>>(),
   changedBy: text('changed_by').notNull().default('system'),
   sourceUrl: text('source_url'),
   sourcePublisher: text('source_publisher'),
