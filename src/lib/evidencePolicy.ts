@@ -15,6 +15,17 @@ export function isCalendarDate(value: string | null | undefined): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+export function normalizeGeographicScope(locations: unknown): string | null {
+  if (!Array.isArray(locations)) return null;
+  const normalized = [...new Set(
+    locations
+      .filter((value): value is string => typeof value === 'string')
+      .map((value) => value.trim())
+      .filter(Boolean),
+  )];
+  return normalized.length ? normalized.join(', ') : null;
+}
+
 export function missingFactualProvenance(input: FactualProvenanceInput): ProvenanceField[] {
   const missing: ProvenanceField[] = [];
   if (!input.sourceUrl || !isSafeHttpUrl(input.sourceUrl)) missing.push('sourceUrl');
