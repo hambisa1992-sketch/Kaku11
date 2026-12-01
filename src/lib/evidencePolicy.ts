@@ -42,6 +42,55 @@ export function assertFactualProvenance(input: FactualProvenanceInput): void {
   }
 }
 
+export function hasPublicFactualProvenance(record: {
+  sourceUrl?: unknown;
+  sourceName?: unknown;
+  sourcePublisher?: unknown;
+  sourcePublishedAt?: unknown;
+  publishedAt?: unknown;
+  reportingPeriod?: unknown;
+  observationPeriod?: unknown;
+  referenceYear?: unknown;
+  geographicScope?: unknown;
+  geographicCoverage?: unknown;
+  verificationStatus?: unknown;
+  reviewStatus?: unknown;
+  dataOrigin?: unknown;
+}): boolean {
+  const publisher = typeof record.sourcePublisher === 'string'
+    ? record.sourcePublisher
+    : record.sourceName;
+  const sourceDate = [
+    record.sourcePublishedAt,
+    record.publishedAt,
+    record.reportingPeriod,
+    record.observationPeriod,
+    record.referenceYear,
+  ].some((value) => {
+    if (typeof value !== 'string' && typeof value !== 'number') return false;
+    const normalized = String(value).trim().toLowerCase();
+    return normalized.length > 0 && !['unknown', 'not provided', 'n/a', 'null'].includes(normalized);
+  });
+  const scope = typeof record.geographicScope === 'string'
+    ? record.geographicScope
+    : record.geographicCoverage;
+  const status = typeof record.verificationStatus === 'string'
+    ? record.verificationStatus.toUpperCase()
+    : '';
+  return Boolean(
+    typeof record.sourceUrl === 'string' &&
+    isSafeHttpUrl(record.sourceUrl) &&
+    typeof publisher === 'string' &&
+    publisher.trim() &&
+    sourceDate &&
+    typeof scope === 'string' &&
+    scope.trim() &&
+    ['VERIFIED', 'CORROBORATED', 'PUBLISHED'].includes(status) &&
+    record.dataOrigin !== 'seed_reference' &&
+    record.reviewStatus !== 'pending_review',
+  );
+}
+
 export function normalizeAiDiscoveryStatus(isAiGenerated: boolean): {
   verificationStatus: 'UNVERIFIED' | null;
   reviewStatus: 'pending_review' | null;
