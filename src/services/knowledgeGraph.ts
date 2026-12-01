@@ -347,3 +347,202 @@ export async function findGraphContextForQuery(query: string) {
     linkedIndicatorIds: Array.from(new Set(eligibleEvidenceRows.map((row) => row.economicIndicatorId).filter((id): id is number => id !== null))),
   };
 }
+
+export async function getEntityDirectory(filters: {
+  entityType?: string;
+  domain?: string;
+  q?: string;
+}) {
+  const conditions = [eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference')];
+  if (filters.entityType && filters.entityType !== 'all') conditions.push(eq(entities.entityType, filters.entityType));
+  if (filters.domain && filters.domain !== 'all') conditions.push(eq(entities.primaryDomain, filters.domain));
+
+  const [entityRows, aliasRows, linkRows, evidenceRows] = await Promise.all([
+    db.select().from(entities).where(and(...conditions)).orderBy(entities.name),
+    db.select().from(entityAliases),
+    db.select().from(entityLinks).where(eq(entityLinks.verificationStatus, 'VERIFIED')),
+    db.select().from(entitySourceEvidence),
+  ]);
+  const evidenceBackedIds = await getEvidenceBackedEntityIds(evidenceRows);
+  const visibleEntities = entityRows.filter((entity) => evidenceBackedIds.has(entity.id));
+  const visibleAliases = aliasRows.filter((alias) => evidenceBackedIds.has(alias.entityId));
+  const visibleLinks = linkRows.filter((link) =>
+    hasPublicFactualProvenance(link) &&
+    evidenceBackedIds.has(link.fromEntityId) &&
+    evidenceBackedIds.has(link.toEntityId)
+  );
+  const visibleEvidence = evidenceRows.filter((row) => evidenceBackedIds.has(row.entityId));
+
+  const rawQ = filters.q?.trim().toLowerCase() || '';
+  const normQ = rawQ ? normalizeAlias(rawQ) : '';
+  const filteredRows = rawQ
+    ? visibleEntities.filter((entity) => {
+        if (entity.name.toLowerCase().includes(rawQ) ||
+            entity.summary.toLowerCase().includes(rawQ) ||
+            (entity.region || '').toLowerCase().includes(rawQ)) return true;
+        return visibleAliases.some((alias) =>
+          alias.entityId === entity.id &&
+          (alias.alias.toLowerCase().includes(rawQ) ||
+            (normQ.length >= 2 && alias.normalizedAlias.includes(normQ)))
+        );
+      })
+    : visibleEntities;
+
+  return {
+    entities: filteredRows.map((entity) => ({
+      ...entity,
+      aliases: visibleAliases.filter((alias) => alias.entityId === entity.id),
+      connectionsCount: visibleLinks.filter((link) => link.fromEntityId === entity.id || link.toEntityId === entity.id).length,
+      evidenceCount: visibleEvidence.filter((row) => row.entityId === entity.id).length,
+    })),
+    totalLinks: visibleLinks.length,
+    totalAliases: visibleAliases.length,
+    totalEvidenceLinks: visibleEvidence.length,
+  };
+}
+
+
+export async function getEntityDetailBySlug(slug: string) {
+  const [entity] = await db.select().from(entities).where(and(
+    eq(entities.slug, slug),
+    eq(entities.verificationStatus, 'VERIFIED'),
+    ne(entities.dataOrigin, 'seed_reference'),
+  )).limit(1);
+  if (!entity) return null;
+
+  const [aliases, links, evRows, allEvidenceRows] = await Promise.all([
+    db.select().from(entityAliases).where(eq(entityAliases.entityId, entity.id)),
+    db.select().from(entityLinks).where(and(
+      eq(entityLinks.verificationStatus, 'VERIFIED'),
+      or(eq(entityLinks.fromEntityId, entity.id), eq(entityLinks.toEntityId, entity.id)),
+    )),
+    db.select().from(entitySourceEvidence).where(eq(entitySourceEvidence.entityId, entity.id)),
+    db.select().from(entitySourceEvidence),
+  ]);
+  const evidenceBackedIds = await getEvidenceBackedEntityIds(allEvidenceRows);
+  if (!evidenceBackedIds.has(entity.id)) return null;
+
+  const visibleLinks = links.filter(hasPublicFactualProvenance);
+  const relatedEntityIds = Array.from(new Set(
+    visibleLinks.flatMap((link) => [link.fromEntityId, link.toEntityId]).filter((id) => id !== entity.id),
+  ));
+  const relatedEntities = relatedEntityIds.length
+    ? (await db.select().from(entities).where(and(
+        eq(entities.verificationStatus, 'VERIFIED'),
+        ne(entities.dataOrigin, 'seed_reference'),
+        inArray(entities.id, relatedEntityIds),
+      ))).filter((related) => evidenceBackedIds.has(related.id))
+    : [];
+  const relatedMap = new Map(relatedEntities.map((related) => [related.id, related]));
+
+  const recordIds = evRows.map((row) => row.knowledgeRecordId).filter((id): id is number => id !== null);
+  const projectIds = evRows.map((row) => row.nationalProjectId).filter((id): id is number => id !== null);
+  const indicatorIds = evRows.map((row) => row.economicIndicatorId).filter((id): id is number => id !== null);
+  const [records, projects, indicators] = await Promise.all([
+    recordIds.length ? db.select().from(knowledgeRecords).where(and(
+      inArray(knowledgeRecords.id, recordIds),
+      eq(knowledgeRecords.reviewStatus, 'published'),
+    )).orderBy(desc(knowledgeRecords.publishedAt)) : [],
+    projectIds.length ? db.select().from(nationalProjects).where(inArray(nationalProjects.id, projectIds)) : [],
+    indicatorIds.length ? db.select().from(economicIndicators).where(inArray(economicIndicators.id, indicatorIds)) : [],
+  ]);
+
+  return {
+    entity,
+    aliases,
+    locations: [],
+    connections: visibleLinks.map((link) => {
+      const outgoing = link.fromEntityId === entity.id;
+      const peer = relatedMap.get(outgoing ? link.toEntityId : link.fromEntityId);
+      return {
+        id: link.id,
+        direction: outgoing ? 'outgoing' : 'incoming',
+        relationType: link.relationType,
+        evidenceSummary: link.evidenceSummary,
+        sourceUrl: link.sourceUrl,
+        sourcePublisher: link.sourcePublisher,
+        sourcePublishedAt: link.sourcePublishedAt,
+        geographicScope: link.geographicScope,
+        verificationStatus: link.verificationStatus,
+        peerEntity: peer ? {
+          id: peer.id,
+          slug: peer.slug,
+          name: peer.name,
+          entityType: peer.entityType,
+          primaryDomain: peer.primaryDomain,
+        } : null,
+      };
+    }),
+    linkedRecords: records.filter(hasPublicFactualProvenance),
+    linkedProjects: projects.filter((project) => hasPublicFactualProvenance({
+      sourceUrl: project.supportingSources?.[0]?.url,
+      sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+      sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+      geographicScope: project.geographicScope,
+      verificationStatus: project.verificationStatus,
+      dataOrigin: project.dataOrigin,
+    })),
+    linkedIndicators: indicators.filter(hasPublicFactualProvenance),
+  };
+}
+
+
+export async function getEthiopiaOpportunityGraph() {
+  const [allEntities, allLinks, evidenceRows] = await Promise.all([
+    db.select().from(entities).where(and(
+      eq(entities.verificationStatus, 'VERIFIED'),
+      ne(entities.dataOrigin, 'seed_reference'),
+    )),
+    db.select().from(entityLinks).where(eq(entityLinks.verificationStatus, 'VERIFIED')),
+    db.select().from(entitySourceEvidence),
+  ]);
+  const evidenceBackedIds = await getEvidenceBackedEntityIds(evidenceRows);
+  const entityMap = new Map(allEntities.filter((entity) => evidenceBackedIds.has(entity.id)).map((entity) => [entity.id, entity]));
+  const graphTypes = new Set([
+    'national_challenge', 'natural_asset', 'economic_sector', 'commodity_resource',
+    'skill_labour_demand', 'project', 'infrastructure', 'investment_opportunity',
+    'climate_resilience', 'government_institution',
+  ]);
+  const opportunityNodes = Array.from(entityMap.values()).filter((entity) => graphTypes.has(entity.entityType));
+  const nodeIds = new Set(opportunityNodes.map((entity) => entity.id));
+  const opportunityEdges = allLinks.filter((link) =>
+    hasPublicFactualProvenance(link) && nodeIds.has(link.fromEntityId) && nodeIds.has(link.toEntityId)
+  ).map((link) => ({
+    id: link.id,
+    fromId: link.fromEntityId,
+    fromName: entityMap.get(link.fromEntityId)!.name,
+    fromType: entityMap.get(link.fromEntityId)!.entityType,
+    relationType: link.relationType,
+    toId: link.toEntityId,
+    toName: entityMap.get(link.toEntityId)!.name,
+    toType: entityMap.get(link.toEntityId)!.entityType,
+    evidenceSummary: link.evidenceSummary,
+    sourceUrl: link.sourceUrl,
+    sourcePublisher: link.sourcePublisher,
+    sourcePublishedAt: link.sourcePublishedAt,
+    geographicScope: link.geographicScope,
+    verificationStatus: link.verificationStatus,
+  }));
+
+  return {
+    summary: {
+      totalNodes: opportunityNodes.length,
+      totalEdges: opportunityEdges.length,
+      challengesCount: opportunityNodes.filter((node) => node.entityType === 'national_challenge' || node.entityType === 'climate_resilience').length,
+      assetsCount: opportunityNodes.filter((node) => node.entityType === 'natural_asset' || node.entityType === 'commodity_resource').length,
+      skillsCount: opportunityNodes.filter((node) => node.entityType === 'skill_labour_demand').length,
+      opportunitiesCount: opportunityNodes.filter((node) => node.entityType === 'investment_opportunity').length,
+    },
+    nodes: opportunityNodes,
+    edges: opportunityEdges,
+    epistemicSynthesis: {
+      documentedFacts: [],
+      evidenceBasedInferences: [],
+      aiHypotheses: [],
+      missingInformation: opportunityNodes.length === 0
+        ? ['No source-reviewed, evidence-linked graph nodes are currently available.']
+        : [],
+    },
+    governanceGuardrail: 'AI-generated opportunity hypotheses and commercial assumptions remain separate from published factual records and require human review before publication.',
+  };
+}
