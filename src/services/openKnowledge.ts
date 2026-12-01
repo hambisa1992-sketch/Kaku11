@@ -74,7 +74,7 @@ export async function reviewKnowledgeContribution(
       content: submission.summary,
       domain: submission.domain,
       recordType: submission.submissionType === 'research_paper' ? 'analysis' : 'briefing',
-      verificationStatus: 'PENDING',
+      verificationStatus: 'PUBLISHED',
       region: submission.region,
       geographicCoverage: submission.geographicScope!,
       issuingInstitution: submission.sourcePublisher!,
