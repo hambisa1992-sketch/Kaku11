@@ -174,7 +174,7 @@ export async function createNationalMemoryRecord(input: {
   // 2. News items cannot auto-promote to verified_fact / VERIFIED on creation.
   const safeVerification = isAiOrigin
     ? 'UNVERIFIED'
-    : input.recordType === 'news' && input.verificationStatus === 'VERIFIED'
+    : input.verificationStatus === 'VERIFIED' || input.verificationStatus === 'CORROBORATED'
       ? 'PUBLISHED'
       : input.verificationStatus;
 
@@ -187,7 +187,7 @@ export async function createNationalMemoryRecord(input: {
 
   const safeClassification: EvidenceClassification = isAiOrigin
     ? 'unverified_claim'
-    : input.recordType === 'news' && classification === 'verified_fact'
+    : safeVerification !== 'VERIFIED' && classification === 'verified_fact'
       ? 'reported_information'
       : classification;
 
