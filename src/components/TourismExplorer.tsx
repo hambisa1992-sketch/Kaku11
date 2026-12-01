@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { apiFetch } from '../lib/api';
 import { ArrowUpRight, Compass, MapPin, Route, Search, X, Sparkles } from 'lucide-react';
 
@@ -67,7 +67,7 @@ function LocalServiceGroup({ title, services, emptyText }: { title: string; serv
                   <h4 className="text-sm font-semibold text-slate-900">{service.name}</h4>
                   {service.serviceType && <p className="mt-0.5 text-[11px] text-slate-500">{service.serviceType}</p>}
                 </div>
-                {service.verificationStatus && <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{service.verificationStatus}</span>}
+                <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{evidenceStatusLabel(service.verificationStatus)}</span>
               </div>
               {service.description && <p className="mt-2 text-xs leading-5 text-slate-600">{service.description}</p>}
               {service.address && <p className="mt-2 text-xs text-slate-600">Location: {service.address}</p>}
@@ -120,6 +120,17 @@ type TourismBundle = {
   definition?: { label?: string; subtitle?: string; overview?: string; disclaimer?: string };
 };
 
+const EMPTY_PARTNER_SUBMISSION = {
+  providerName: '',
+  serviceType: 'Tour operator',
+  region: '',
+  locality: '',
+  website: '',
+  description: '',
+  submitterName: '',
+  submitterEmail: '',
+};
+
 const ETHIOPIAN_REGIONS = [
   'Afar Region',
   'Amhara Region',
@@ -139,15 +150,28 @@ const ETHIOPIAN_REGIONS = [
 
 const textValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
+function evidenceStatusLabel(value?: string | null) {
+  const status = textValue(value).toLowerCase().replace(/[ -]+/g, '_');
+  if (status === 'verified' || status === 'approved') return 'Editorially verified';
+  if (status === 'pending' || status === 'pending_review') return 'Pending editorial review';
+  if (status === 'rejected' || status === 'declined') return 'Not approved';
+  if (status === 'unverified' || status === 'not_verified') return 'Not independently verified';
+  return 'Verification status not confirmed';
+}
+
 const normalizeRegionLabel = (value: string) =>
   value.toLocaleLowerCase().replace(/\s+region$/i, '').replace(/[’']/g, "'").trim();
+
+function isPlaceDestination(place: Destination) {
+  return place.category !== 'travel_routes' && place.category !== 'travel_advisory';
+}
 
 function hasCoordinates(place: Destination) {
   return typeof place.latitude === 'number' && Number.isFinite(place.latitude) &&
     typeof place.longitude === 'number' && Number.isFinite(place.longitude);
 }
 
-export function TourismExplorer() {
+export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: string) => void }) {
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -157,6 +181,12 @@ export function TourismExplorer() {
   const [settlement, setSettlement] = useState('all');
   const [origin, setOrigin] = useState('Addis Ababa');
   const [selectedSlug, setSelectedSlug] = useState('');
+  const [partnerFormOpen, setPartnerFormOpen] = useState(false);
+  const [partnerSubmitting, setPartnerSubmitting] = useState(false);
+  const [partnerError, setPartnerError] = useState('');
+  const [partnerSuccess, setPartnerSuccess] = useState('');
+  const [partnerSubmission, setPartnerSubmission] = useState(EMPTY_PARTNER_SUBMISSION);
+  const dialogRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -219,7 +249,84 @@ export function TourismExplorer() {
     });
   }, [destinations, query, region, category, settlement]);
 
+  const destinationProfiles = useMemo(() => destinations.filter(isPlaceDestination), [destinations]);
+  const filteredDestinations = useMemo(() => filtered.filter(isPlaceDestination), [filtered]);
+  const filteredGuidanceProfiles = useMemo(() => filtered.filter((place) => !isPlaceDestination(place)), [filtered]);
   const selected = selectedSlug ? destinations.find((place) => place.slug === selectedSlug) || null : null;
+
+  const updatePartnerField = (field: keyof typeof EMPTY_PARTNER_SUBMISSION, value: string) => {
+    setPartnerSubmission((current) => ({ ...current, [field]: value }));
+  };
+
+  const submitPartnerSuggestion = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPartnerSubmitting(true);
+    setPartnerError('');
+    setPartnerSuccess('');
+    try {
+      const response = await apiFetch('/api/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          submissionType: 'business_listing',
+          domain: 'tourism',
+          region: partnerSubmission.region,
+          title: `${partnerSubmission.providerName.trim()} — ${partnerSubmission.serviceType}`,
+          organizationName: partnerSubmission.providerName.trim(),
+          summary: `Service type: ${partnerSubmission.serviceType}. Locality: ${partnerSubmission.locality.trim()}. ${partnerSubmission.description.trim()}`,
+          sourceUrl: partnerSubmission.website.trim(),
+          submitterName: partnerSubmission.submitterName.trim(),
+          submitterEmail: partnerSubmission.submitterEmail.trim(),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to submit this tourism partner suggestion.');
+      setPartnerSuccess(data.message || 'Your suggestion has entered KAKU’s editorial review queue.');
+      setPartnerSubmission(EMPTY_PARTNER_SUBMISSION);
+    } catch (err) {
+      setPartnerError(err instanceof Error ? err.message : 'Unable to submit this suggestion right now.');
+    } finally {
+      setPartnerSubmitting(false);
+    }
+  };
+
+
+  useEffect(() => {
+    if (!selectedSlug) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.focus();
+
+    const handleDialogKeys = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSelectedSlug('');
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((element) => element.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialogRef.current)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleDialogKeys);
+    return () => {
+      window.removeEventListener('keydown', handleDialogKeys);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, [selectedSlug]);
   const heroPhotos = useMemo(() => {
     const priority = (title: string) => {
       const name = title.toLowerCase();
@@ -238,6 +345,23 @@ export function TourismExplorer() {
   }, [destinations]);
   const [heroPhotoIndex, setHeroPhotoIndex] = useState(0);
   const heroPhoto = heroPhotos.length ? heroPhotos[heroPhotoIndex % heroPhotos.length] : null;
+  const regionsCovered = useMemo(() => new Set(destinationProfiles.map((place) => normalizeRegionLabel(place.region)).filter(Boolean)).size, [destinationProfiles]);
+  const regionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    destinationProfiles.forEach((place) => {
+      const key = normalizeRegionLabel(place.region);
+      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return counts;
+  }, [destinationProfiles]);
+  const photoReadyCount = useMemo(() => destinationProfiles.filter((place) => Boolean(place.details?.photos?.some((photo) => photo.url))).length, [destinationProfiles]);
+  const photoRecordCount = useMemo(() => destinationProfiles.reduce((total, place) => total + (place.details?.photos?.filter((photo) => Boolean(photo.url)).length || 0), 0), [destinationProfiles]);
+  const twoPhotoProfileCount = useMemo(() => destinationProfiles.filter((place) => (place.details?.photos?.filter((photo) => Boolean(photo.url)).length || 0) >= 2).length, [destinationProfiles]);
+  const ruralCount = useMemo(() => destinationProfiles.filter((place) => place.settlementType === 'rural').length, [destinationProfiles]);
+
+  useEffect(() => {
+    setHeroPhotoIndex(0);
+  }, [heroPhotos]);
 
   useEffect(() => {
     if (heroPhotos.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -245,7 +369,7 @@ export function TourismExplorer() {
       setHeroPhotoIndex((current) => (current + 1) % heroPhotos.length);
     }, 7000);
     return () => window.clearInterval(interval);
-  }, [heroPhotos.length]);
+  }, [heroPhotos]);
 
   return (
     <div className="space-y-8">
@@ -278,8 +402,8 @@ export function TourismExplorer() {
               <p className="mt-2 text-lg font-bold leading-snug">{heroPhoto?.destinationTitle || 'Ethiopia'}</p>
               <p className="mt-1 text-xs leading-5 text-white/80">{heroPhoto?.caption || 'Explore places across Ethiopia'}</p>
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/20 pt-3">
-                <div><p className="text-2xl font-extrabold">{destinations.length}</p><p className="text-[10px] text-white/75">Destinations</p></div>
-                <div><p className="text-2xl font-extrabold">14</p><p className="text-[10px] text-white/75">Regions & cities</p></div>
+                <div><p className="text-2xl font-extrabold">{destinationProfiles.length}</p><p className="text-[10px] text-white/75">Destination places</p></div>
+                <div><p className="text-2xl font-extrabold">{regionsCovered}</p><p className="text-[10px] text-white/75">Regions represented</p></div>
               </div>
             </div>
           </div>
@@ -287,6 +411,11 @@ export function TourismExplorer() {
       </section>
 
       <section className="space-y-4">
+        <div className="grid gap-3 rounded-2xl border border-[#dce8eb] bg-white p-4 shadow-sm sm:grid-cols-3">
+          <div><p className="text-2xl font-extrabold text-[#07384b]">{destinationProfiles.length}</p><p className="text-xs text-slate-500">Destination place profiles</p></div>
+          <div><p className="text-2xl font-extrabold text-[#07384b]">{photoReadyCount}</p><p className="text-xs text-slate-500">Profiles with at least one image</p><p className="mt-1 text-[10px] text-slate-400">{photoRecordCount} images total · {twoPhotoProfileCount} profiles have two or more</p></div>
+          <div><p className="text-2xl font-extrabold text-[#07384b]">{ruralCount}</p><p className="text-xs text-slate-500">Rural profiles currently listed</p></div>
+        </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_190px_190px_160px]">
           <label className="relative block">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -309,9 +438,36 @@ export function TourismExplorer() {
           </select>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>{filtered.length} of {destinations.length} stored profiles</span>
+          <span>{filteredDestinations.length} of {destinationProfiles.length} destination places · {filteredGuidanceProfiles.length} travel guidance profiles</span>
           <span>Historical records remain searchable; age alone does not remove a destination.</span>
         </div>
+        <div className="rounded-2xl border border-[#c9dfe4] bg-[#edf6f7] p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#1685a0]">KAKU travel intelligence</p><h2 className="mt-1 text-lg font-bold text-[#07384b]">Make your next Ethiopian journey a better-informed one.</h2><p className="mt-1 text-xs leading-5 text-slate-600">Ask the KAKU assistant to plan a route, compare destinations or discover smaller places. Answers should identify sources and flag information that needs local confirmation.</p></div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => onAskAssistant('Act as KAKU Ethiopia travel intelligence assistant. Help me plan an Ethiopia trip. Ask for my dates, starting point, interests, budget range and travel constraints before proposing a source-backed itinerary. Clearly distinguish verified facts, estimates and unknowns.')} className="rounded-full bg-[#07384b] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0b536d]">Plan a trip <ArrowUpRight className="ml-1 inline h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => onAskAssistant('Compare Ethiopian destinations for a visitor. Compare access, seasonality, experiences, available evidence, known limitations and safety-advisory freshness. Do not invent road distances, hotel prices or current safety conditions.')} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Compare places</button>
+              <button type="button" onClick={() => onAskAssistant('Find lesser-known rural and community-based tourism places in Ethiopia. Organize by region and provide source links, location confidence, access information and clearly marked evidence gaps. Do not fabricate destinations or services.')} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Discover hidden places</button>
+              <button type="button" onClick={() => { setPartnerFormOpen((open) => !open); setPartnerError(''); setPartnerSuccess(''); }} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Suggest a local partner</button>
+            </div>
+          </div>
+        </div>
+        {partnerFormOpen && <section className="rounded-2xl border border-[#c9dfe4] bg-white p-5 shadow-sm sm:p-6"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#1685a0]">Build the local tourism network</p><h3 className="mt-1 text-lg font-bold text-[#07384b]">Suggest a hotel, guide or travel service</h3><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600">Send a public-facing provider for editorial review. Suggestions are not published automatically, and KAKU does not imply endorsement or confirm credentials until checks are completed.</p></div><button type="button" onClick={() => setPartnerFormOpen(false)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500" aria-label="Close partner suggestion form"><X className="h-4 w-4" /></button></div>
+          {partnerSuccess && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">{partnerSuccess}</p>}
+          {partnerError && <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{partnerError}</p>}
+          <form onSubmit={submitPartnerSuggestion} className="mt-5 grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-slate-700">Provider / business name<input required minLength={4} maxLength={160} value={partnerSubmission.providerName} onChange={(event) => updatePartnerField('providerName', event.target.value)} placeholder="Name of hotel, guide or operator" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Service type<select value={partnerSubmission.serviceType} onChange={(event) => updatePartnerField('serviceType', event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option>Tour operator</option><option>Local guide</option><option>Hotel, lodge or guesthouse</option><option>Transport provider</option><option>Visitor information / support</option><option>Community tourism group</option></select></label>
+            <label className="block text-xs font-medium text-slate-700">Region / city<select required value={partnerSubmission.region} onChange={(event) => updatePartnerField('region', event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="">Choose a region or city</option>{ETHIOPIAN_REGIONS.map((item) => <option key={item} value={item}>{item}</option>)}<option value="Multi-Regional">Multi-regional</option></select></label>
+            <label className="block text-xs font-medium text-slate-700">Town / locality<input required minLength={2} maxLength={160} value={partnerSubmission.locality} onChange={(event) => updatePartnerField('locality', event.target.value)} placeholder="Town, woreda or locality" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700 sm:col-span-2">Public website or source URL (recommended)<input type="url" value={partnerSubmission.website} onChange={(event) => updatePartnerField('website', event.target.value)} placeholder="https://…" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700 sm:col-span-2">What should visitors know?<textarea required minLength={15} maxLength={1200} rows={3} value={partnerSubmission.description} onChange={(event) => updatePartnerField('description', event.target.value)} placeholder="Describe the service and any public information that can help KAKU verify it." className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Your name<input required minLength={2} maxLength={120} value={partnerSubmission.submitterName} onChange={(event) => updatePartnerField('submitterName', event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Your email<input required type="email" maxLength={160} value={partnerSubmission.submitterEmail} onChange={(event) => updatePartnerField('submitterEmail', event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="flex items-start gap-2 text-[11px] leading-5 text-slate-500 sm:col-span-2"><input required type="checkbox" className="mt-0.5" /><span>I confirm this is a public-facing service suggestion and understand it will be reviewed before publication.</span></label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button type="submit" disabled={partnerSubmitting} className="rounded-full bg-[#07384b] px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-60">{partnerSubmitting ? 'Submitting…' : 'Submit for editorial review'}</button><span className="text-[11px] text-slate-500">All submissions enter the pending-review queue.</span></div>
+          </form>
+        </section>}
       </section>
 
       {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</div>}
@@ -331,10 +487,10 @@ export function TourismExplorer() {
               <h2 className="mt-1 font-editorial text-2xl font-semibold text-slate-900 sm:text-3xl">Find a journey that feels like yours</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">From iconic heritage to lesser-known rural places, explore Ethiopia at your own pace.</p>
             </div>
-            <span className="text-xs text-slate-500">{filtered.length} destinations to explore</span>
+            <span className="text-xs text-slate-500">{filteredDestinations.length} destination places to explore</span>
           </div>
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((place, index) => (
+            {filteredDestinations.map((place, index) => (
               <button
                 key={place.slug}
                 type="button"
@@ -350,7 +506,7 @@ export function TourismExplorer() {
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#062F43]/75 via-transparent to-transparent" />
                   <span className="absolute bottom-3 left-3 rounded-full border border-white/30 bg-[#062F43]/65 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">{place.category.replaceAll('_', ' ')}</span>
-                  <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-medium text-slate-700">{place.verificationStatus}</span>
+                  <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-medium text-slate-700">{evidenceStatusLabel(place.verificationStatus)}</span>
                 </div>
                 <div className="p-5">
                   <h3 className="font-editorial text-xl font-semibold leading-snug text-slate-900">{place.title}</h3>
@@ -361,9 +517,10 @@ export function TourismExplorer() {
               </button>
             ))}
           </div>
-          {filtered.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">No stored destination matches these filters. Try another search or region.</div>}
+          {filteredDestinations.length === 0 && filteredGuidanceProfiles.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">No destination matches these filters. Try another search or region.</div>}
+          {filteredGuidanceProfiles.length > 0 && <section className="rounded-2xl border border-[#dce8eb] bg-white p-5 sm:p-6"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#1685a0]">Travel planning resources</p><h3 className="mt-1 text-lg font-bold text-[#07384b]">Routes, circuits & visitor guidance</h3><p className="mt-1 text-xs leading-5 text-slate-500">These are national travel-planning resources, not individual destination places.</p><div className="mt-4 grid gap-3 sm:grid-cols-2">{filteredGuidanceProfiles.map((place) => <button key={place.slug} type="button" onClick={() => setSelectedSlug(place.slug)} className="rounded-xl border border-slate-200 p-4 text-left transition hover:border-[#9ccbd7] hover:bg-[#f7fbfc]"><span className="text-[10px] font-bold uppercase tracking-wider text-[#1685a0]">{place.category.replaceAll('_', ' ')}</span><span className="mt-1 block text-sm font-semibold text-[#07384b]">{place.title}</span><span className="mt-1 block text-xs leading-5 text-slate-600">{place.summary}</span><span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Open guidance <ArrowUpRight className="h-3 w-3" /></span></button>)}</div></section>}
 
-          {selected && <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-5"><button type="button" aria-label="Close destination details" onClick={() => setSelectedSlug("")} className="absolute inset-0 bg-[#061F2B]/70 backdrop-blur-sm" /><aside role="dialog" aria-modal="true" aria-label="Destination details" className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:max-w-3xl sm:rounded-3xl sm:p-7">
+          {selected && <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-5"><button type="button" aria-label="Close destination details" onClick={() => setSelectedSlug("")} className="absolute inset-0 bg-[#061F2B]/70 backdrop-blur-sm" /><aside ref={dialogRef} role="dialog" aria-modal="true" aria-label="Destination details" tabIndex={-1} className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl outline-none sm:max-w-3xl sm:rounded-3xl sm:p-7">
             {selected ? (
               <div className="space-y-5">
                 <div>
@@ -386,6 +543,7 @@ export function TourismExplorer() {
                   )}
                   <h2 className="mt-2 font-editorial text-2xl font-semibold text-slate-900">{selected.title}</h2>
                   <p className="mt-2 text-sm leading-6 text-slate-600">{selected.summary}</p>
+                  <button type="button" onClick={() => onAskAssistant(`Give me a source-backed visitor briefing for ${selected.title}, ${selected.region}. Cover how to get there, road-access evidence, nearby attractions, seasonality, accommodation and local guide information if verified, practical questions a visitor should ask, and information gaps. Never invent distances, prices, businesses or current safety conditions.`)} className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#07384b] px-4 py-2.5 text-xs font-semibold text-white">Ask KAKU about this place <Sparkles className="h-3.5 w-3.5" /></button>
                 </div>
                 <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F6F9FA] p-4 text-xs">
                   <div><span className="block text-slate-500">Region</span><strong className="mt-1 block text-slate-900">{selected.region}</strong></div>
@@ -448,7 +606,12 @@ export function TourismExplorer() {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="font-editorial text-xl font-semibold text-slate-900">National coverage, built carefully</h2>
         <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-600">The region selector exposes Ethiopia’s regional states and chartered cities, including places where KAKU has not yet published a destination profile. A region appearing in the selector does not mean its attractions have already been comprehensively documented. New small and local places can be added as evidence is collected and reviewed.</p>
-        <div className="mt-4 flex flex-wrap gap-2">{ETHIOPIAN_REGIONS.map((item) => <span key={item} className="rounded-full border border-slate-200 px-3 py-1.5 text-[11px] text-slate-600">{item}</span>)}</div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{ETHIOPIAN_REGIONS.map((item) => {
+          const count = regionCounts.get(normalizeRegionLabel(item)) || 0;
+          const active = normalizeRegionLabel(region) === normalizeRegionLabel(item);
+          return <button key={item} type="button" onClick={() => { setRegion(active ? 'all' : item); document.getElementById('tourism-search')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} aria-pressed={active} className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-[11px] transition ${active ? 'border-[#0b6077] bg-[#eaf4f6] text-[#07384b]' : 'border-slate-200 bg-white text-slate-600 hover:border-[#9ccbd7] hover:bg-[#f7fbfc]'}`}><span className="truncate font-medium">{item}</span><span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] tabular-nums ${count ? 'bg-[#e7f1f3] text-[#07516a]' : 'bg-slate-100 text-slate-400'}`}>{count}</span></button>;
+        })}</div>
+        <p className="mt-3 text-[11px] text-slate-500">Numbers show destination profiles currently stored for each region. A zero means KAKU has not yet published a profile there—not that the region has no places worth visiting.</p>
       </section>
     </div>
   );
