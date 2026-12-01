@@ -212,7 +212,9 @@ export async function createNationalMemoryRecord(input: {
       domain: input.domain,
       recordType: input.recordType,
       verificationStatus: safeVerification,
-      reviewStatus: isAiOrigin ? 'pending_review' : 'published',
+      reviewStatus: isAiOrigin || safeVerification === 'PENDING' || safeVerification === 'UNVERIFIED'
+        ? 'pending_review'
+        : 'published',
       dataOrigin: isAiOrigin ? 'ai_hypothesis' : input.dataOrigin || 'editorial_curated',
       isSeedData: false,
       language: 'en',
