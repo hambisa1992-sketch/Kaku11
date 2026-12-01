@@ -852,7 +852,7 @@ const registerBusinessSchema = z.object({
   websiteUrl: z.union([z.literal(''), z.string().url()]).optional().nullable(),
   sourcePublisher: z.string().max(160).optional().nullable(),
   sourceUrl: z.union([z.literal(''), z.string().url()]).optional().nullable(),
-  sourcePublishedAt: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional().nullable(),
+  sourcePublishedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
   geographicScope: z.string().max(160).optional().nullable(),
   verificationTier: z.enum(['self_submitted', 'source_discovered', 'identity_verified', 'service_verified']).optional(),
 });
@@ -2284,7 +2284,7 @@ const contributionSchema = z.object({
   summary: z.string().min(10).max(1500),
   sourceUrl: z.string().url().optional(),
   sourcePublisher: z.string().min(2).max(160).optional(),
-  sourcePublishedAt: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(),
+  sourcePublishedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   geographicScope: z.string().min(2).max(160).optional(),
   submitterName: z.string().min(2).max(100),
   submitterEmail: z.string().email(),
