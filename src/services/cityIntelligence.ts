@@ -1,4 +1,4 @@
-import { desc, eq, ilike } from 'drizzle-orm';
+import { and, desc, eq, ilike, ne } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   businessDirectory,
@@ -653,7 +653,7 @@ export async function ensureCityIntelligenceSeed(): Promise<void> {
     const existingProfile = await db
       .select({ id: cityProfiles.id })
       .from(cityProfiles)
-      .where(eq(cityProfiles.entityId, entity.id))
+      .where(and(eq(cityProfiles.entityId, entity.id), eq(cityProfiles.verificationStatus, 'VERIFIED')))
       .limit(1);
 
     if (existingProfile.length === 0) {
@@ -680,7 +680,7 @@ export async function ensureCityIntelligenceSeed(): Promise<void> {
     const existingMilestones = await db
       .select({ title: cityTransformationMilestones.title })
       .from(cityTransformationMilestones)
-      .where(eq(cityTransformationMilestones.entityId, entity.id));
+      .where(and(eq(cityTransformationMilestones.entityId, entity.id), eq(cityTransformationMilestones.verificationStatus, 'VERIFIED')));
     const existingTitles = new Set(existingMilestones.map((m) => m.title));
 
     for (const m of city.milestones) {
@@ -709,11 +709,11 @@ export async function ensureCityIntelligenceSeed(): Promise<void> {
 export async function getCitiesDirectory() {
 
   const [profiles, allEntities, allLocations, allAliases, allMilestones] = await Promise.all([
-    db.select().from(cityProfiles),
-    db.select().from(entities),
+    db.select().from(cityProfiles).where(eq(cityProfiles.verificationStatus, 'VERIFIED')),
+    db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED')),
     db.select().from(entityLocations),
     db.select().from(entityAliases),
-    db.select().from(cityTransformationMilestones).orderBy(desc(cityTransformationMilestones.currentDate)),
+    db.select().from(cityTransformationMilestones).where(eq(cityTransformationMilestones.verificationStatus, 'VERIFIED')).orderBy(desc(cityTransformationMilestones.currentDate)),
   ]);
 
   const entityMap = new Map(allEntities.map((e) => [e.id, e]));
