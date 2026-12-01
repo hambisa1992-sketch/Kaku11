@@ -1,6 +1,7 @@
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { businessDirectory, domainProfiles, travelItineraries } from '../db/schema.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export interface TravelRecommendationRequest {
   days: number;
@@ -10,9 +11,9 @@ export interface TravelRecommendationRequest {
 }
 
 export async function generateTravelItinerary(req: TravelRecommendationRequest) {
-  const allDestinations = await db.select().from(domainProfiles).where(
+  const allDestinations = (await db.select().from(domainProfiles).where(
     and(eq(domainProfiles.domain, 'tourism'), eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'))
-  );
+  )).filter(hasPublicFactualProvenance);
 
   const requestedRegions = new Set((req.regionsOfInterest || []).map((value) => value.trim().toLowerCase()).filter(Boolean));
   const eligible = allDestinations.filter((destination) =>
