@@ -127,13 +127,16 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
     .filter((country): country is { id: string; name: string; region?: { value?: string } } =>
       Boolean(country.id && country.name && country.region?.value !== 'Aggregates'),
     );
+  if (countries.length === 0) {
+    return { updatedCount: 0, syncErrors: ['World Bank country directory returned no usable country records.'] };
+  }
   const countryList = countries.map((country) => country.id).join(';');
   let updatedCount = 0;
   const syncErrors: string[] = [];
 
   for (const spec of topicsToSync) {
     try {
-      const url = `https://api.worldbank.org/v2/country/${countryList}/indicator/${spec.indicatorCode}?format=json&per_page=120`;
+      const url = `https://api.worldbank.org/v2/country/${countryList}/indicator/${spec.indicatorCode}?format=json&per_page=20000`;
       const res = await fetch(url, {
         signal: AbortSignal.timeout(12000),
         headers: { 'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0', Accept: 'application/json' },
