@@ -99,6 +99,9 @@ export function MarketplaceIntelligenceHub() {
     organizationName: '',
     summary: '',
     sourceUrl: '',
+    sourcePublisher: '',
+    sourcePublishedAt: '',
+    geographicScope: '',
     submitterName: '',
     submitterEmail: '',
     contributorRole: 'Academic Researcher',
@@ -1489,6 +1492,21 @@ export function MarketplaceIntelligenceHub() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Source Publisher</label>
+                  <input required value={contributeForm.sourcePublisher} onChange={(e) => setContributeForm({ ...contributeForm, sourcePublisher: e.target.value })} className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Publisher named on the source" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Publication Date</label>
+                  <input required type="date" value={contributeForm.sourcePublishedAt} onChange={(e) => setContributeForm({ ...contributeForm, sourcePublishedAt: e.target.value })} className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Geographic Scope</label>
+                  <input required value={contributeForm.geographicScope} onChange={(e) => setContributeForm({ ...contributeForm, geographicScope: e.target.value })} className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm" placeholder="As stated by the source" />
+                </div>
+              </div>
+
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
                   type="button"
@@ -1824,6 +1842,7 @@ export function MarketplaceIntelligenceHub() {
                   <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Source / Publication URL</label>
                   <input
                     type="url"
+                    required
                     value={contributeForm.sourceUrl}
                     onChange={(e) => setContributeForm({ ...contributeForm, sourceUrl: e.target.value })}
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
