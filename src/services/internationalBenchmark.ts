@@ -233,7 +233,7 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
             snapshot: previous as unknown as Record<string, unknown>,
             sourcePublisher: previous.sourceName,
             sourceUrl: previous.sourceUrl,
-            sourcePublishedAt: String(previous.referenceYear),
+            sourcePublishedAt: null,
             geographicScope: previous.countryName,
             changeReason: 'Previous cross-country benchmark observation archived before a new World Bank API sync.',
           });
