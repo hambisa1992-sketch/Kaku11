@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/index.ts';
-import { benchmarkIndicators } from '../db/schema.ts';
+import { benchmarkIndicators, economicIndicatorHistory } from '../db/schema.ts';
 
 export interface BenchmarkCountryMeta {
   code: string;
@@ -362,6 +362,16 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
         const today = new Date().toISOString().slice(0, 10);
 
         if (existingRow.length > 0) {
+          const previous = existingRow[0];
+          await db.insert(economicIndicatorHistory).values({
+            indicatorCode: `benchmark:${previous.indicatorCode}:${previous.countryCode}`,
+            snapshot: previous as unknown as Record<string, unknown>,
+            sourcePublisher: previous.sourceName,
+            sourceUrl: previous.sourceUrl,
+            sourcePublishedAt: String(previous.referenceYear),
+            geographicScope: previous.countryName,
+            changeReason: 'Previous cross-country benchmark observation archived before a new World Bank API sync.',
+          });
           await db
             .update(benchmarkIndicators)
             .set({
@@ -369,6 +379,7 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
               displayValue: displayVal,
               referenceYear: yearNum,
               dataOrigin: 'world_bank_live_api',
+              verificationStatus: 'VERIFIED',
               missingReason: null,
               lastSyncedAt: today,
             })
@@ -386,6 +397,7 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
             unit: spec.unit,
             referenceYear: yearNum,
             dataOrigin: 'world_bank_live_api',
+            verificationStatus: 'VERIFIED',
             sourceName: spec.sourceName,
             sourceUrl: `https://data.worldbank.org/indicator/${spec.indicatorCode}`,
             methodologyNote: spec.methodologyNote,
@@ -414,7 +426,7 @@ export async function compareEthiopiaBenchmarks(options?: {
     new Set(['ETH', ...(options?.countries && options.countries.length > 0 ? options.countries : ['KEN', 'RWA', 'GHA', 'MAR', 'VNM'])])
   );
 
-  const conditions = [inArray(benchmarkIndicators.countryCode, selectedCountries)];
+  const conditions = [inArray(benchmarkIndicators.countryCode, selectedCountries), eq(benchmarkIndicators.verificationStatus, 'VERIFIED')];
   if (options?.topic && options.topic !== 'all') {
     conditions.push(eq(benchmarkIndicators.topic, options.topic));
   }
