@@ -85,8 +85,8 @@ export async function addQuotationToRfq(rfqId: number, quote: {
       sql`${businessRfqs.deadline} >= TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD')`,
       sql`NOT EXISTS (
         SELECT 1
-        FROM jsonb_array_elements(COALESCE(${businessRfqs.quotations}, '[]'::jsonb)) AS existing_quote
-        WHERE existing_quote->>'supplierId' = ${String(quote.supplierId)}
+        FROM jsonb_array_elements(COALESCE(${businessRfqs.quotations}, '[]'::jsonb)) AS existing_quote(item)
+        WHERE existing_quote.item->>'supplierId' = ${String(quote.supplierId)}
       )`,
     ))
     .returning();
