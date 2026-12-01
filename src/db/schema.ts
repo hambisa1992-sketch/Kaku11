@@ -89,12 +89,12 @@ export const knowledgeRecords = pgTable('knowledge_records', {
   reportingPeriod: text('reporting_period'),
   eventDate: text('event_date'),
   issuingInstitution: text('issuing_institution'),
-  evidenceClassification: text('evidence_classification').notNull().default('reported_information'),
+  evidenceClassification: text('evidence_classification').notNull().default('unverified_claim'),
   implementationStatus: text('implementation_status'),
-  geographicCoverage: text('geographic_coverage').default('national'),
+  geographicCoverage: text('geographic_coverage'),
   sourceReliabilityScore: integer('source_reliability_score'),
   retentionPolicy: text('retention_policy').notNull().default('permanent_national_archive'),
-  accessScope: text('access_scope').notNull().default('public_published'),
+  accessScope: text('access_scope').notNull().default('editorial_review'),
   versionNumber: integer('version_number').notNull().default(1),
   entities: jsonb('entities').$type<{
     organizations?: string[];
