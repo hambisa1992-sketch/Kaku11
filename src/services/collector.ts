@@ -434,7 +434,6 @@ async function syncWorldBankEthiopia(): Promise<{
       fetched += 1;
       const note = `Historical/latest estimate from World Bank Open Data API (${ind.wbCode}, country=${latest.countryiso3code || 'ETH'}, year=${latest.date}, API release=${lastUpdated}).`;
       await archiveEconomicIndicatorBeforeUpdate(ind.kakuCode);
-      await archiveEconomicIndicatorBeforeUpdate(s.kakuCode);
       await db
         .insert(economicIndicators)
         .values({
@@ -522,6 +521,7 @@ async function syncImfDataMapperEthiopia(): Promise<{
       const prevYear = ethSeries[String(latestYear - 1)];
       const prevNote = typeof prevYear === 'number' ? `; prior year (${latestYear - 1}): ${prevYear.toFixed(1)}%` : '';
       const note = `Official IMF World Economic Outlook forecast/projection series (${s.imfCode}, country=ETH, ${latestYear}=${val.toFixed(1)}%${prevNote}). Not a national statistical agency actual.`;
+      await archiveEconomicIndicatorBeforeUpdate(s.kakuCode);
       await db
         .insert(economicIndicators)
         .values({
