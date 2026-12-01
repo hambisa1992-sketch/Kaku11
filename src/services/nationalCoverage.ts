@@ -202,7 +202,7 @@ export async function getNationalCoverageIntelligence() {
       'Missing or sparse data in KAKU indicates uncollected, unpublished, or unverified evidence—never non-existence in Ethiopia.',
     summary: {
       regionsTracked: regionCoverage.length,
-      regionsNotAssessed: regionCoverage.length,
+      regionsNotAssessed: null,
       sectorsTracked: sectorCoverage.length,
       federalInstitutionsTracked: federalInstitutions.length,
       totalPublishedRecords: records.length,
