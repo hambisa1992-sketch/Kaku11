@@ -6,6 +6,7 @@ import {
   domainProfiles,
   economicIndicators,
   entities,
+  entitySourceEvidence,
   ethiopiaRegions,
   knowledgeRecords,
   mapLocations,
@@ -321,7 +322,7 @@ export async function getDomainIntelligenceBundle(domainId: string) {
           ? ['agriculture', 'business', 'economy']
           : [domain];
 
-  const [profiles, allRecords, allEntities, allIndicators, allProjects, allLocations, allSources, listings, regions] =
+  const [profiles, allRecords, allEntities, allIndicators, allProjects, allLocations, allSources, listings, regions, allEntityEvidence] =
     await Promise.all([
       db.select().from(domainProfiles).where(and(eq(domainProfiles.domain, domain), eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'))).orderBy(domainProfiles.id),
       db
@@ -359,6 +360,7 @@ export async function getDomainIntelligenceBundle(domainId: string) {
       domain === 'discovery' || domain === 'tourism'
         ? db.select().from(ethiopiaRegions).orderBy(ethiopiaRegions.name)
         : Promise.resolve([]),
+      db.select().from(entitySourceEvidence),
     ]);
 
   // Filter records relevant to this domain (including keyword matching for infrastructure/government/agriculture)
@@ -379,8 +381,29 @@ export async function getDomainIntelligenceBundle(domainId: string) {
     return false;
   });
 
+  const evidenceBackedEntityIds = new Set(
+    allEntityEvidence
+      .filter((link) => {
+        const linkedKnowledge = link.knowledgeRecordId !== null &&
+          matchedRecords.some((record) => record.id === link.knowledgeRecordId);
+        const linkedProject = link.nationalProjectId !== null &&
+          allProjects.some((project) => project.id === link.nationalProjectId && hasPublicFactualProvenance({
+            sourceUrl: project.supportingSources?.[0]?.url,
+            sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+            sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+            geographicScope: project.geographicScope,
+            verificationStatus: project.verificationStatus,
+            dataOrigin: project.dataOrigin,
+          }));
+        const linkedIndicator = link.economicIndicatorId !== null &&
+          allIndicators.some((indicator) => indicator.id === link.economicIndicatorId && hasPublicFactualProvenance(indicator));
+        return linkedKnowledge || linkedProject || linkedIndicator;
+      })
+      .map((link) => link.entityId),
+  );
   const matchedEntities = allEntities.filter(
-    (e) => e.primaryDomain === domain || (Array.isArray(e.domains) && e.domains.includes(domain))
+    (entity) => evidenceBackedEntityIds.has(entity.id) &&
+      (entity.primaryDomain === domain || (Array.isArray(entity.domains) && entity.domains.includes(domain)))
   );
 
   // Relevant economic indicators per domain
