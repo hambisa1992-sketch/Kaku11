@@ -226,11 +226,9 @@ export function BusinessMarketplaceView() {
       setRegisterForm({
         name: '',
         category: 'hotels_lodges',
-        region: 'Addis Ababa',
-        cityTown: 'Addis Ababa',
+        region: '',
+        cityTown: '',
         address: '',
-        latitude: 9.0105,
-        longitude: 38.7612,
         summary: '',
         description: '',
         servicesOfferedString: '',
