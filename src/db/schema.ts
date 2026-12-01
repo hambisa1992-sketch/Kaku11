@@ -639,6 +639,19 @@ export const opportunityRadarLeads = pgTable('opportunity_radar_leads', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
+export const businessDirectoryHistory = pgTable('business_directory_history', {
+  id: serial('id').primaryKey(),
+  businessId: integer('business_id').references(() => businessDirectory.id, { onDelete: 'cascade' }).notNull(),
+  snapshot: jsonb('snapshot').$type<Record<string, unknown>>().notNull(),
+  sourcePublisher: text('source_publisher'),
+  sourceUrl: text('source_url'),
+  sourcePublishedAt: text('source_published_at'),
+  geographicScope: text('geographic_scope'),
+  changeReason: text('change_reason').notNull(),
+  changedBy: text('changed_by'),
+  capturedAt: timestamp('captured_at').defaultNow().notNull(),
+});
+
 export const businessVerifications = pgTable('business_verifications', {
   id: serial('id').primaryKey(),
   businessId: integer('business_id')
