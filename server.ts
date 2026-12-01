@@ -1422,7 +1422,7 @@ const createKnowledgeSchema = z.object({
   ]),
   recordType: z.enum(['briefing', 'news', 'analysis', 'official_announcement', 'dataset', 'guide']),
   verificationStatus: z.enum(['PUBLISHED', 'PENDING', 'DISPUTED', 'UNVERIFIED']),
-  region: z.string().min(2).max(100),
+  region: z.string().min(2).max(100).optional().nullable(),
   geographicCoverage: z.string().min(2).max(160),
   sourceName: z.string().min(2).max(180),
   sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public URL'),
