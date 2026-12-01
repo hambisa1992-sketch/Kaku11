@@ -83,75 +83,33 @@ let memoryBackfilled = false;
 export async function ensureNationalMemoryBaseline(): Promise<void> {
   if (memoryBackfilled) return;
 
-  const [records, allSources, existingVersions] = await Promise.all([
+  const [records, existingVersions] = await Promise.all([
     db.select().from(knowledgeRecords),
-    db.select().from(sources),
     db.select({ knowledgeRecordId: knowledgeRecordVersions.knowledgeRecordId }).from(knowledgeRecordVersions),
   ]);
+  const versionedIds = new Set(existingVersions.map((version) => version.knowledgeRecordId));
 
-  const sourceMap = new Map(allSources.map((s) => [s.id, s]));
-  const versionedIds = new Set(existingVersions.map((v) => v.knowledgeRecordId));
-
-  for (const rec of records) {
-    const src = rec.sourceId ? sourceMap.get(rec.sourceId) : undefined;
-    const inferredClassification = deriveEvidenceClassification({
-      recordType: rec.recordType,
-      sourceCategory: src?.category || (rec.metadata?.sourceCategory as string | undefined),
-      verificationStatus: rec.verificationStatus,
+  for (const record of records) {
+    if (versionedIds.has(record.id)) continue;
+    await db.insert(knowledgeRecordVersions).values({
+      knowledgeRecordId: record.id,
+      versionNumber: record.versionNumber || 1,
+      title: record.title,
+      summary: record.summary,
+      content: record.content,
+      verificationStatus: record.verificationStatus,
+      evidenceClassification: record.evidenceClassification,
+      implementationStatus: record.implementationStatus,
+      publishedAt: record.publishedAt,
+      eventDate: record.eventDate,
+      changeType: 'initial_capture',
+      changeReason: 'Initial snapshot of the existing record; unknown metadata is preserved as unknown.',
+      changedBy: 'kaku_memory_system',
+      sourceUrl: record.sourceUrl,
+      sourcePublisher: record.sourceName,
+      geographicCoverage: record.geographicCoverage,
     });
-    const inferredImpl =
-      rec.implementationStatus ||
-      deriveImplementationStatus({
-        recordType: rec.recordType,
-        verificationStatus: rec.verificationStatus,
-        title: rec.title,
-        summary: rec.summary,
-      });
-    const reliability = src?.reliabilityScore || rec.sourceReliabilityScore || 80;
-    const eventDate = rec.eventDate || rec.publishedAt;
-    const issuingInstitution = rec.issuingInstitution || rec.sourceName;
-
-    // Backfill Phase 3D metadata on legacy rows without altering historical content
-    if (
-      !rec.eventDate ||
-      !rec.issuingInstitution ||
-      !rec.implementationStatus ||
-      rec.evidenceClassification === 'reported_information' && inferredClassification !== 'reported_information'
-    ) {
-      await db
-        .update(knowledgeRecords)
-        .set({
-          eventDate,
-          issuingInstitution,
-          evidenceClassification: inferredClassification,
-          implementationStatus: inferredImpl,
-          sourceReliabilityScore: reliability,
-          geographicCoverage: rec.region && rec.region !== 'National' ? 'regional' : 'national',
-        })
-        .where(eq(knowledgeRecords.id, rec.id));
-    }
-
-    if (!versionedIds.has(rec.id)) {
-      await db.insert(knowledgeRecordVersions).values({
-        knowledgeRecordId: rec.id,
-        versionNumber: rec.versionNumber || 1,
-        title: rec.title,
-        summary: rec.summary,
-        content: rec.content,
-        verificationStatus: rec.verificationStatus,
-        evidenceClassification: inferredClassification,
-        implementationStatus: inferredImpl,
-        publishedAt: rec.publishedAt,
-        eventDate,
-        changeType: 'initial_capture',
-        changeReason: 'Initial National Memory baseline snapshot preserving original record state.',
-        changedBy: 'kaku_memory_system',
-        sourceUrl: rec.sourceUrl,
-        sourcePublisher: rec.sourceName,
-        geographicCoverage: rec.geographicCoverage,
-      });
-      versionedIds.add(rec.id);
-    }
+    versionedIds.add(record.id);
   }
 
   memoryBackfilled = true;
