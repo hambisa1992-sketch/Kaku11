@@ -597,7 +597,7 @@ export const marketIntelligencePrices = pgTable('market_intelligence_prices', {
   category: text('category').notNull(),
   region: text('region').notNull(),
   priceValue: doublePrecision('price_value').notNull(),
-  currency: text('currency').notNull().default('ETB'),
+  currency: text('currency').notNull(),
   unit: text('unit').notNull(),
   sourceType: text('source_type').notNull(), // 'official_stats' | 'historical' | 'supplier_submitted' | 'verified_quotation' | 'estimated' | 'forecast' | 'unverified_observation'
   sourceName: text('source_name').notNull(),
@@ -608,7 +608,7 @@ export const marketIntelligencePrices = pgTable('market_intelligence_prices', {
   evidenceNotes: text('evidence_notes').notNull(),
   collectionMethod: text('collection_method'),
   sampleSize: text('sample_size'),
-  priceScope: text('price_scope').default('single_market'),
+  priceScope: text('price_scope'),
   isRepresentativeNationalAverage: boolean('is_representative_national_average').notNull().default(false),
   regionalComparisonNote: text('regional_comparison_note'),
   verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
