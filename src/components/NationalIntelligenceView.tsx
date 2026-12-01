@@ -719,7 +719,7 @@ export function NationalIntelligenceView({
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
                   <span className="text-xs text-slate-500">Regions Not Yet Assessed</span>
                   <p className="text-2xl font-semibold font-mono tabular-nums text-amber-700 mt-1">
-                    {coverage.summary.regionsNotAssessed}
+                    {coverage.summary.regionsNotAssessed ?? 'Not collected'}
                   </p>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-xl p-4">
