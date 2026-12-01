@@ -10,7 +10,8 @@ export async function getMarketIntelligencePrices(filters?: { category?: string;
     .where(eq(marketIntelligencePrices.verificationStatus, 'VERIFIED'))
     .orderBy(desc(marketIntelligencePrices.createdAt));
 
-  return rows.filter((row) => hasPublicFactualProvenance(row) && (
+  return rows.filter((row) => {
+    if (!hasPublicFactualProvenance(row)) return false;
     const categoryMatches = !filters?.category || filters.category === 'all' ||
       row.category.toLowerCase().includes(filters.category.toLowerCase());
     const regionMatches = !filters?.region || filters.region === 'all' ||
