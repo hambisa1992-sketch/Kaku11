@@ -293,6 +293,9 @@ export const nationalProjects = pgTable('national_projects', {
   supportingSources: jsonb('supporting_sources').$type<
     Array<{ name: string; url: string; publishedDate: string }>
   >(),
+  sourcePublisher: text('source_publisher'),
+  sourcePublishedAt: text('source_published_at'),
+  geographicScope: text('geographic_scope'),
   lastVerifiedAt: text('last_verified_at').notNull(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
@@ -311,6 +314,9 @@ export const nationalProjectHistory = pgTable('national_project_history', {
   changeReason: text('change_reason').notNull(),
   changedBy: text('changed_by').notNull().default('system'),
   sourceUrl: text('source_url'),
+  sourcePublisher: text('source_publisher'),
+  sourcePublishedAt: text('source_published_at'),
+  geographicScope: text('geographic_scope'),
   recordedAt: timestamp('recorded_at').defaultNow().notNull(),
 });
 
