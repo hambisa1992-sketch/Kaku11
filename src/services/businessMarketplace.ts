@@ -70,8 +70,11 @@ export async function searchBusinessesWithAI(promptText: string) {
   if (matchedCategory) {
     conditions.push(eq(businessDirectory.category, matchedCategory));
   }
-  if (locationKeyword) {
-    conditions.push(ilike(businessDirectory.cityTown, `%${locationKeyword}%`));
+  if (matchedLocation) {
+    conditions.push(or(
+      ilike(businessDirectory.cityTown, `%${matchedLocation.cityTown}%`),
+      ilike(businessDirectory.region, `%${matchedLocation.region}%`)
+    )!);
   }
 
   let businesses = await db
