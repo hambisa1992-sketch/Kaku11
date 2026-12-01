@@ -364,6 +364,13 @@ export async function reviseNationalMemoryRecord(
   const nextPublishedAt = patch.publishedAt || existing.publishedAt;
   const nextEventDate = patch.eventDate ?? existing.eventDate ?? null;
 
+  assertFactualProvenance({
+    sourceUrl: nextSourceUrl,
+    sourcePublisher: nextSourcePublisher,
+    publishedAt: nextPublishedAt,
+    geographicScope: nextGeographicCoverage,
+  });
+
   const [updated] = await db
     .update(knowledgeRecords)
     .set({
