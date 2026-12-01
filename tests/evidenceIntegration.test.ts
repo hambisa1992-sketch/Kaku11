@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { createPool, db } from '../src/db/index.ts';
-import { knowledgeRecordVersions, knowledgeRecords, nationalProjectHistory, nationalProjects } from '../src/db/schema.ts';
+import { businessDirectory, businessVerificationItems, knowledgeRecordVersions, knowledgeRecords, nationalProjectHistory, nationalProjects } from '../src/db/schema.ts';
 import {
   createNationalMemoryRecord,
   getNationalMemoryRecordWithHistory,
@@ -14,11 +14,20 @@ import { getEntityDirectory, getEthiopiaOpportunityGraph } from '../src/services
 import { getNationalAssets } from '../src/services/nationalAssets.ts';
 import { getTravelDestinationsWithBusinesses } from '../src/services/travelCompanion.ts';
 import { updateObservatoryProjectWithHistory } from '../src/services/nationalObservatory.ts';
+import { updateVerificationDimensionItem } from '../src/services/trustNetwork.ts';
 
 const createdIds: number[] = [];
 const createdProjectIds: number[] = [];
+const createdBusinessIds: number[] = [];
+const createdVerificationItemIds: number[] = [];
 
 after(async () => {
+  for (const id of createdVerificationItemIds) {
+    await db.delete(businessVerificationItems).where(eq(businessVerificationItems.id, id));
+  }
+  for (const id of createdBusinessIds) {
+    await db.delete(businessDirectory).where(eq(businessDirectory.id, id));
+  }
   for (const id of createdProjectIds) {
     await db.delete(nationalProjectHistory).where(eq(nationalProjectHistory.projectId, id));
     await db.delete(nationalProjects).where(eq(nationalProjects.id, id));
@@ -90,6 +99,53 @@ test('project status changes archive complete before-and-after states with new e
   assert.equal(result.historyEntry.newStatus, 'Under construction');
   assert.ok(result.historyEntry.previousState);
   assert.ok(result.historyEntry.newState);
+});
+
+test('business verification cannot be promoted without dated source provenance', async () => {
+  const suffix = `business-integration-${Date.now()}`;
+  const [business] = await db.insert(businessDirectory).values({
+    slug: suffix,
+    name: `CI test business ${suffix}`,
+    category: 'test_fixture',
+    region: 'Test region',
+    cityTown: 'Test town',
+    address: 'Test address only',
+    summary: 'Test-only business profile; not a real listing.',
+    description: 'Synthetic CI fixture, not a factual business listing.',
+    contactPhone: '+0000000000',
+    verificationStatus: 'UNVERIFIED',
+    status: 'pending_review',
+  }).returning();
+  createdBusinessIds.push(business.id);
+
+  const [item] = await db.insert(businessVerificationItems).values({
+    businessId: business.id,
+    dimension: 'business_identity',
+    evidenceType: 'test_document',
+    evidenceReference: 'CI-only fixture',
+    verificationMethod: 'automated_integration_test',
+    status: 'under_review',
+  }).returning();
+  createdVerificationItemIds.push(item.id);
+
+  await assert.rejects(
+    updateVerificationDimensionItem(item.id, {
+      status: 'verified',
+      reviewedBy: 'ci@example.invalid',
+    }),
+    /Factual record cannot be published/,
+  );
+
+  const verified = await updateVerificationDimensionItem(item.id, {
+    status: 'verified',
+    reviewedBy: 'ci@example.invalid',
+    sourcePublisher: 'KAKU CI test fixture',
+    sourceUrl: `https://example.org/${suffix}/license`,
+    sourcePublishedAt: '2026-02-01',
+    geographicScope: 'Test fixture scope only',
+  });
+  assert.equal(verified.status, 'verified');
+  assert.equal(verified.sourcePublisher, 'KAKU CI test fixture');
 });
 
 test('National Memory keeps AI discoveries pending and preserves prior evidence on revision', async () => {
