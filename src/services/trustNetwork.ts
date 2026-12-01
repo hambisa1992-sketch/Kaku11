@@ -8,6 +8,7 @@ import {
   auditLogs
 } from '../db/schema.ts';
 import { eq, desc, and, or, ilike } from 'drizzle-orm';
+import { assertFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export const VERIFICATION_DIMENSIONS = [
   { key: 'business_identity', label: 'Business Identity', description: 'Legal entity identity and authorized representatives' },
@@ -68,10 +69,23 @@ export async function updateVerificationDimensionItem(
     reviewNotes?: string;
     reviewedBy: string;
     expirationDate?: string;
+    sourcePublisher?: string;
+    sourceUrl?: string;
+    sourcePublishedAt?: string;
+    geographicScope?: string;
   }
 ) {
   const [existing] = await db.select().from(businessVerificationItems).where(eq(businessVerificationItems.id, itemId));
   if (!existing) throw new Error('Verification item not found');
+
+  if (params.status === 'verified') {
+    assertFactualProvenance({
+      sourceUrl: params.sourceUrl,
+      sourcePublisher: params.sourcePublisher,
+      publishedAt: params.sourcePublishedAt,
+      geographicScope: params.geographicScope,
+    });
+  }
 
   const history = (existing.auditHistory as Array<any>) || [];
   const updatedHistory = [
@@ -89,6 +103,10 @@ export async function updateVerificationDimensionItem(
       status: params.status,
       reviewNotes: params.reviewNotes,
       reviewedBy: params.reviewedBy,
+      sourcePublisher: params.sourcePublisher || existing.sourcePublisher,
+      sourceUrl: params.sourceUrl || existing.sourceUrl,
+      sourcePublishedAt: params.sourcePublishedAt || existing.sourcePublishedAt,
+      geographicScope: params.geographicScope || existing.geographicScope,
       verificationDate: params.status === 'verified' ? new Date().toISOString().slice(0, 10) : existing.verificationDate,
       expirationDate: params.expirationDate || existing.expirationDate,
       auditHistory: updatedHistory
