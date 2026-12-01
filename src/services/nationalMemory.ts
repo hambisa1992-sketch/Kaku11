@@ -325,14 +325,19 @@ export async function reviseNationalMemoryRecord(
   const isAiOrigin = existing.dataOrigin === 'ai_hypothesis' || existing.dataOrigin === 'ai_generated';
   const isAiPromotion =
     isAiOrigin && (nextVerification === 'VERIFIED' || nextVerification === 'CORROBORATED' || nextClassification === 'verified_fact');
+  const factualContentChanged = Boolean(
+    patch.title || patch.summary || patch.content || patch.eventDate ||
+    patch.evidenceClassification || patch.implementationStatus
+  );
+  const requiresNewEvidence = factualContentChanged ||
+    nextVerification === 'VERIFIED' || nextVerification === 'CORROBORATED' ||
+    patch.changeType === 'source_corroboration';
 
-  if (isAiPromotion) {
-    if (patch.changeType !== 'source_corroboration') {
-      throw new Error('AI-generated discoveries remain unverified until a source-corroboration review.');
-    }
-    if (!patch.sourceUrl || !patch.sourcePublisher || !patch.publishedAt || !patch.geographicCoverage) {
-      throw new Error('AI discovery promotion requires new source URL, publisher, publication date, and geographic scope.');
-    }
+  if (isAiPromotion && patch.changeType !== 'source_corroboration') {
+    throw new Error('AI-generated discoveries remain unverified until a source-corroboration review.');
+  }
+
+  if (requiresNewEvidence) {
     assertFactualProvenance({
       sourceUrl: patch.sourceUrl,
       sourcePublisher: patch.sourcePublisher,
@@ -341,12 +346,21 @@ export async function reviseNationalMemoryRecord(
     });
   }
 
+  if (nextVerification === 'PUBLISHED' || patch.reviewStatus === 'published') {
+    assertFactualProvenance({
+      sourceUrl: patch.sourceUrl || existing.sourceUrl,
+      sourcePublisher: patch.sourcePublisher || existing.sourceName,
+      publishedAt: patch.publishedAt || existing.publishedAt,
+      geographicScope: patch.geographicCoverage || existing.geographicCoverage,
+    });
+  }
+
   const nextSourceUrl = patch.sourceUrl || existing.sourceUrl;
   const nextSourcePublisher = patch.sourcePublisher || existing.sourceName;
   const nextGeographicCoverage = patch.geographicCoverage || existing.geographicCoverage;
   const nextImpl = patch.implementationStatus || existing.implementationStatus;
   const nextPublishedAt = patch.publishedAt || existing.publishedAt;
-  const nextEventDate = patch.eventDate || existing.eventDate || existing.publishedAt;
+  const nextEventDate = patch.eventDate ?? existing.eventDate ?? null;
 
   const [updated] = await db
     .update(knowledgeRecords)
