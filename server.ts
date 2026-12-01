@@ -25,8 +25,19 @@ import {
 import { AuthRequest, optionalAuth, requireAuth, requireRole } from './src/middleware/auth.ts';
 import { rateLimit } from './src/middleware/rateLimit.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from './src/lib/security.ts';
-import { isCalendarDate } from './src/lib/evidencePolicy.ts';
+import { hasPublicFactualProvenance, isCalendarDate } from './src/lib/evidencePolicy.ts';
 import { toPublicRfq } from './src/lib/businessSecurity.ts';
+const hasProjectEvidence = (project: typeof nationalProjects.$inferSelect): boolean =>
+  hasPublicFactualProvenance({
+    sourceUrl: project.supportingSources?.[0]?.url,
+    sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+    sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+    geographicScope: project.geographicScope,
+    verificationStatus: project.verificationStatus,
+    dataOrigin: project.dataOrigin,
+  });
+
+
 import { AiServiceError, aiProvider } from './src/services/aiProvider.ts';
 import {
   runDueSources,
@@ -311,6 +322,8 @@ app.get('/api/overview', async (_req, res) => {
           publishedAt: knowledgeRecords.publishedAt,
           reportingPeriod: knowledgeRecords.reportingPeriod,
           entities: knowledgeRecords.entities,
+          geographicCoverage: knowledgeRecords.geographicCoverage,
+          reviewStatus: knowledgeRecords.reviewStatus,
         })
         .from(knowledgeRecords)
          .where(and(eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference')))
@@ -323,9 +336,9 @@ app.get('/api/overview', async (_req, res) => {
     ]);
 
     res.json({
-      records,
-      indicators,
-      projects,
+      records: records.filter(hasPublicFactualProvenance),
+      indicators: indicators.filter(hasPublicFactualProvenance),
+      projects: projects.filter(hasProjectEvidence),
       sourcesCount: activeSources.length,
       recentJobs: jobs,
     });
@@ -388,7 +401,7 @@ app.get('/api/knowledge', async (req, res) => {
       .orderBy(desc(knowledgeRecords.publishedAt), desc(knowledgeRecords.id))
       .limit(80);
 
-    res.json({ records: rows });
+    res.json({ records: rows.filter(hasPublicFactualProvenance) });
   } catch (error) {
     console.error('Knowledge query failed:', error);
     res.status(500).json({ error: 'Failed to retrieve knowledge records.' });
@@ -404,7 +417,7 @@ app.get('/api/knowledge/:slug', async (req, res) => {
       .where(eq(knowledgeRecords.slug, req.params.slug))
       .limit(1);
 
-    if (!record || record.reviewStatus !== 'published') {
+    if (!record || record.reviewStatus !== 'published' || !hasPublicFactualProvenance(record)) {
       return res.status(404).json({ error: 'Knowledge record not found.' });
     }
 
@@ -438,7 +451,7 @@ app.get('/api/projects', async (req, res) => {
       ? await db.select().from(nationalProjects).where(and(...conditions))
       : await db.select().from(nationalProjects);
 
-    res.json({ projects: rows });
+    res.json({ projects: rows.filter(hasProjectEvidence) });
   } catch (error) {
     console.error('Projects query failed:', error);
     res.status(500).json({ error: 'Failed to retrieve national projects.' });
@@ -457,7 +470,7 @@ app.get('/api/map', async (req, res) => {
       db.select().from(nationalProjects).where(and(ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED'))),
     ]);
 
-    const projectMarkers = projects.map((p) => ({
+    const projectMarkers = projects.filter(hasProjectEvidence).map((p) => ({
       id: `project-${p.id}`,
       name: p.name,
       category: 'project',
@@ -475,7 +488,7 @@ app.get('/api/map', async (req, res) => {
     const locationMarkers =
       category === 'project'
         ? []
-        : locations.map((l) => ({
+        : locations.filter(hasPublicFactualProvenance).map((l) => ({
             id: `loc-${l.id}`,
             name: l.name,
             category: l.category,
@@ -806,7 +819,7 @@ app.get('/api/business-marketplace', async (req, res) => {
 
     res.json({
       categories: BUSINESS_CATEGORIES,
-      businesses: rows,
+      businesses: rows.filter(hasPublicFactualProvenance),
     });
   } catch (error) {
     console.error('Business marketplace list failed:', error);
@@ -823,7 +836,7 @@ app.get('/api/businesses/:slug', async (req, res) => {
       .where(and(eq(businessDirectory.slug, req.params.slug), eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED')))
       .limit(1);
 
-    if (!business) {
+    if (!business || !hasPublicFactualProvenance(business)) {
       return res.status(404).json({ error: 'Business profile not found.' });
     }
 
