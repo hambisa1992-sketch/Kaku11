@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, ne, or } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   commercialListings,
@@ -1305,9 +1305,9 @@ export async function ensureCanonicalKnowledgeGraph(): Promise<void> {
 
   // Connect existing published knowledge_records, projects, and indicators into entity_source_evidence
   const [allRecords, allProjects, allIndicators] = await Promise.all([
-    db.select().from(knowledgeRecords).where(eq(knowledgeRecords.reviewStatus, 'published')),
-    db.select().from(nationalProjects),
-    db.select().from(economicIndicators),
+    db.select().from(knowledgeRecords).where(and(eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference'))),
+    db.select().from(nationalProjects).where(and(eq(nationalProjects.verificationStatus, 'VERIFIED'), ne(nationalProjects.dataOrigin, 'seed_reference'))),
+    db.select().from(economicIndicators).where(and(eq(economicIndicators.verificationStatus, 'VERIFIED'), ne(economicIndicators.dataOrigin, 'seed_reference'))),
   ]);
 
   for (const rec of allRecords) {
@@ -1570,7 +1570,7 @@ export async function getEntityDirectory(filters: {
   domain?: string;
   q?: string;
 }) {
-  const conditions = [];
+  const conditions = [eq(entities.verificationStatus, 'VERIFIED')];
   if (filters.entityType && filters.entityType !== 'all') {
     conditions.push(eq(entities.entityType, filters.entityType));
   }
@@ -1580,10 +1580,10 @@ export async function getEntityDirectory(filters: {
 
   const [entityRows, aliasRows, linkRows, evidenceRows] = await Promise.all([
     conditions.length
-      ? db.select().from(entities).where(and(...conditions)).orderBy(entities.name)
-      : db.select().from(entities).orderBy(entities.name),
+      ? db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), ...conditions)).orderBy(entities.name)
+      : db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED')).orderBy(entities.name),
     db.select().from(entityAliases),
-    db.select().from(entityLinks),
+    db.select().from(entityLinks).where(eq(entityLinks.verificationStatus, 'VERIFIED')),
     db.select().from(entitySourceEvidence),
   ]);
 
@@ -1621,7 +1621,7 @@ export async function getEntityDirectory(filters: {
 }
 
 export async function getEntityDetailBySlug(slug: string) {
-  const [entity] = await db.select().from(entities).where(eq(entities.slug, slug)).limit(1);
+  const [entity] = await db.select().from(entities).where(and(eq(entities.slug, slug), eq(entities.verificationStatus, 'VERIFIED'))).limit(1);
   if (!entity) return null;
 
   const [aliases, locations, links, evRows] = await Promise.all([
@@ -1630,7 +1630,7 @@ export async function getEntityDetailBySlug(slug: string) {
     db
       .select()
       .from(entityLinks)
-      .where(or(eq(entityLinks.fromEntityId, entity.id), eq(entityLinks.toEntityId, entity.id))),
+      .where(and(eq(entityLinks.verificationStatus, 'VERIFIED'), or(eq(entityLinks.fromEntityId, entity.id), eq(entityLinks.toEntityId, entity.id)))),
     db.select().from(entitySourceEvidence).where(eq(entitySourceEvidence.entityId, entity.id)),
   ]);
 
@@ -1638,7 +1638,7 @@ export async function getEntityDetailBySlug(slug: string) {
     new Set(links.flatMap((l) => [l.fromEntityId, l.toEntityId]).filter((id) => id !== entity.id))
   );
   const relatedEntities = relatedEntityIds.length
-    ? await db.select().from(entities).where(inArray(entities.id, relatedEntityIds))
+    ? await db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), inArray(entities.id, relatedEntityIds)))
     : [];
   const relMap = new Map(relatedEntities.map((r) => [r.id, r]));
 
@@ -1703,7 +1703,7 @@ export async function getEntityDetailBySlug(slug: string) {
 export async function getEthiopiaOpportunityGraph() {
 
   const [allEntities, allLinks] = await Promise.all([
-    db.select().from(entities),
+    db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED')),
     db.select().from(entityLinks),
   ]);
 
