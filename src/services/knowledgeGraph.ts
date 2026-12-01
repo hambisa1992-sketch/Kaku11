@@ -1701,7 +1701,6 @@ export async function getEntityDetailBySlug(slug: string) {
 }
 
 export async function getEthiopiaOpportunityGraph() {
-  await ensureCanonicalKnowledgeGraph();
 
   const [allEntities, allLinks] = await Promise.all([
     db.select().from(entities),
