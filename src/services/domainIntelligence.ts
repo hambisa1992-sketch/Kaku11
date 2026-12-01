@@ -1,5 +1,6 @@
 import { and, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 import {
   commercialListings,
   domainProfiles,
@@ -246,7 +247,7 @@ export const DOMAIN_DEFINITIONS: DomainDefinition[] = [
 ];;
 
 export async function getRegionsDirectory() {
-  const regions = await db.select().from(ethiopiaRegions).where(eq(ethiopiaRegions.verificationStatus, 'VERIFIED')).orderBy(ethiopiaRegions.name);
+  const regions = (await db.select().from(ethiopiaRegions).where(eq(ethiopiaRegions.verificationStatus, 'VERIFIED')).orderBy(ethiopiaRegions.name)).filter(hasPublicFactualProvenance);
   return { regions };
 }
 
@@ -256,7 +257,7 @@ export async function getRegionDetailBySlug(slug: string) {
     .from(ethiopiaRegions)
     .where(and(eq(ethiopiaRegions.slug, slug), eq(ethiopiaRegions.verificationStatus, 'VERIFIED')))
     .limit(1);
-  if (!region) return null;
+  if (!region || !hasPublicFactualProvenance(region)) return null;
 
   const shortName = region.name
     .replace(' Regional State', '')
@@ -278,6 +279,9 @@ export async function getRegionDetailBySlug(slug: string) {
         sourceName: knowledgeRecords.sourceName,
         sourceUrl: knowledgeRecords.sourceUrl,
         publishedAt: knowledgeRecords.publishedAt,
+        reportingPeriod: knowledgeRecords.reportingPeriod,
+        geographicCoverage: knowledgeRecords.geographicCoverage,
+        reviewStatus: knowledgeRecords.reviewStatus,
       })
       .from(knowledgeRecords)
       .where(and(eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference'), ilike(knowledgeRecords.region, pattern)))
@@ -289,9 +293,16 @@ export async function getRegionDetailBySlug(slug: string) {
 
   return {
     region,
-    profiles,
-    records,
-    projects,
+    profiles: profiles.filter(hasPublicFactualProvenance),
+    records: records.filter(hasPublicFactualProvenance),
+    projects: projects.filter((project) => hasPublicFactualProvenance({
+      sourceUrl: project.supportingSources?.[0]?.url,
+      sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+      sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+      geographicScope: project.geographicScope,
+      verificationStatus: project.verificationStatus,
+      dataOrigin: project.dataOrigin,
+    })),
     entities: relatedEntities,
   };
 }
@@ -331,13 +342,15 @@ export async function getDomainIntelligenceBundle(domainId: string) {
           sourceUrl: knowledgeRecords.sourceUrl,
           publishedAt: knowledgeRecords.publishedAt,
           reportingPeriod: knowledgeRecords.reportingPeriod,
+          geographicCoverage: knowledgeRecords.geographicCoverage,
+          reviewStatus: knowledgeRecords.reviewStatus,
           entities: knowledgeRecords.entities,
         })
         .from(knowledgeRecords)
         .where(eq(knowledgeRecords.reviewStatus, 'published'))
         .orderBy(desc(knowledgeRecords.publishedAt), desc(knowledgeRecords.id))
         .limit(120),
-      db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED')).orderBy(entities.name),
+      db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference'))).orderBy(entities.name),
       db.select().from(economicIndicators).where(and(eq(economicIndicators.verificationStatus, 'VERIFIED'), ne(economicIndicators.dataOrigin, 'seed_reference'))),
       db.select().from(nationalProjects).where(and(eq(nationalProjects.verificationStatus, 'VERIFIED'), ne(nationalProjects.dataOrigin, 'seed_reference'))).orderBy(desc(nationalProjects.lastVerifiedAt)),
       db.select().from(mapLocations).where(eq(mapLocations.verificationStatus, 'VERIFIED')),
@@ -355,7 +368,7 @@ export async function getDomainIntelligenceBundle(domainId: string) {
     agriculture: /coffee|arabica|wheat|teff|sesame|oilseed|flower|floriculture|agriculture|livestock|forest|mining|mineral/i,
   };
 
-  const matchedRecords = allRecords.filter((r) => {
+  const matchedRecords = allRecords.filter(hasPublicFactualProvenance).filter((r) => {
     if (r.domain === domain) return true;
     if (domainKeywordRegex[domain]) {
       return (
@@ -381,12 +394,12 @@ export async function getDomainIntelligenceBundle(domainId: string) {
     government: ['macro', 'monetary', 'investment'],
   };
   const relevantIndCats = indicatorCategoryFilter[domain] || ['macro'];
-  const matchedIndicators = allIndicators.filter((i) => relevantIndCats.includes(i.category));
+  const matchedIndicators = allIndicators.filter(hasPublicFactualProvenance).filter((i) => relevantIndCats.includes(i.category));
 
   // Relevant map markers for domain
   const mapMarkers = [
     ...profiles
-      .filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number')
+      .filter((p) => hasPublicFactualProvenance(p) && typeof p.latitude === 'number' && typeof p.longitude === 'number')
       .map((p) => ({
         id: `prof-${p.id}`,
         name: p.title,
@@ -402,6 +415,14 @@ export async function getDomainIntelligenceBundle(domainId: string) {
         verificationStatus: p.verificationStatus,
       })),
     ...allProjects
+      .filter((p) => hasPublicFactualProvenance({
+        sourceUrl: p.supportingSources?.[0]?.url,
+        sourceName: p.sourcePublisher || p.supportingSources?.[0]?.name,
+        sourcePublishedAt: p.sourcePublishedAt || p.supportingSources?.[0]?.publishedDate,
+        geographicScope: p.geographicScope,
+        verificationStatus: p.verificationStatus,
+        dataOrigin: p.dataOrigin,
+      }))
       .filter(
         (p) =>
           domain === 'infrastructure' ||
@@ -419,11 +440,12 @@ export async function getDomainIntelligenceBundle(domainId: string) {
         latitude: p.latitude,
         longitude: p.longitude,
         summary: p.description,
-        sourceName: p.supportingSources?.[0]?.name || p.responsibleOrg,
-        sourceUrl: p.supportingSources?.[0]?.url || 'https://www.ena.et/web/eng',
+        sourceName: p.sourcePublisher || p.supportingSources?.[0]?.name,
+        sourceUrl: p.supportingSources?.[0]?.url,
         verificationStatus: p.verificationStatus,
       })),
     ...allLocations
+      .filter(hasPublicFactualProvenance)
       .filter((l) => {
         if (domain === 'tourism') return l.category === 'tourism';
         if (domain === 'discovery') return l.category === 'region_capital' || l.category === 'tourism';
@@ -451,7 +473,7 @@ export async function getDomainIntelligenceBundle(domainId: string) {
   // Relevant commercial directory entries (strictly isolated & displayed only on business/investment/tourism)
   const relevantCommercial =
     domain === 'business' || domain === 'investment' || domain === 'tourism'
-      ? listings
+      ? listings.filter(hasPublicFactualProvenance)
       : [];
 
   return {
@@ -465,7 +487,7 @@ export async function getDomainIntelligenceBundle(domainId: string) {
         ? allProjects
         : [],
     mapMarkers,
-    regions,
+    regions: regions.filter(hasPublicFactualProvenance),
     commercialListings: relevantCommercial,
     sourcesCount: allSources.filter((s) => s.isActive).length,
     liveRecordsCount: matchedRecords.filter((r) => r.dataOrigin === 'live_collected').length,
