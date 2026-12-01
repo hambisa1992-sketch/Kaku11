@@ -1822,7 +1822,6 @@ app.post('/api/rfqs', rateLimit(5, 60 * 1000), async (req, res) => {
 
 const addQuoteSchema = z.object({
   supplierId: z.number().int().positive(),
-  supplierName: z.string().min(2).max(160),
   price: z.string().min(1).max(100),
   quantity: z.string().min(1).max(100),
   specifications: z.string().min(2).max(500),
@@ -1841,6 +1840,9 @@ app.post('/api/rfqs/:id/quote', requireAuth, rateLimit(10, 60 * 1000), async (re
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid quotation payload.' });
   }
   try {
+    if (!req.dbUser || !(await hasBusinessWorkspaceAccess(parsed.data.supplierId, req.dbUser.uid))) {
+      return res.status(403).json({ error: 'Only an authorized member of the supplying business can submit its quotation.' });
+    }
     const updated = await addQuotationToRfq(id, { ...parsed.data, verificationStatus: 'unverified' });
     const { buyerEmail: _buyerEmail, buyerPhone: _buyerPhone, ...publicRfq } = updated;
     res.json({ rfq: publicRfq });
