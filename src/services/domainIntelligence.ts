@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   commercialListings,
@@ -2502,7 +2502,7 @@ export async function ensurePhase3BDomainData(): Promise<void> {
   }
 
   // 2. Link domain_profiles to canonical entities where available
-  const entityRows = await db.select({ id: entities.id, canonicalId: entities.canonicalId }).from(entities);
+  const entityRows = await db.select({ id: entities.id, canonicalId: entities.canonicalId }).from(entities).where(eq(entities.verificationStatus, 'VERIFIED'));
   const entityMap = new Map(entityRows.map((e) => [e.canonicalId, e.id]));
 
   const slugToCanonicalEntity: Record<string, string> = {
@@ -2613,7 +2613,7 @@ export async function ensurePhase3BDomainData(): Promise<void> {
 }
 
 export async function getRegionsDirectory() {
-  const regions = await db.select().from(ethiopiaRegions).orderBy(ethiopiaRegions.name);
+  const regions = await db.select().from(ethiopiaRegions).where(eq(ethiopiaRegions.verificationStatus, 'VERIFIED')).orderBy(ethiopiaRegions.name);
   return { regions };
 }
 
@@ -2621,7 +2621,7 @@ export async function getRegionDetailBySlug(slug: string) {
   const [region] = await db
     .select()
     .from(ethiopiaRegions)
-    .where(eq(ethiopiaRegions.slug, slug))
+    .where(and(eq(ethiopiaRegions.slug, slug), eq(ethiopiaRegions.verificationStatus, 'VERIFIED')))
     .limit(1);
   if (!region) return null;
 
@@ -2632,7 +2632,7 @@ export async function getRegionDetailBySlug(slug: string) {
   const pattern = `%${shortName}%`;
 
   const [profiles, records, projects, relatedEntities] = await Promise.all([
-    db.select().from(domainProfiles).where(ilike(domainProfiles.region, pattern)),
+    db.select().from(domainProfiles).where(and(eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'), ilike(domainProfiles.region, pattern))),
     db
       .select({
         id: knowledgeRecords.id,
@@ -2647,11 +2647,11 @@ export async function getRegionDetailBySlug(slug: string) {
         publishedAt: knowledgeRecords.publishedAt,
       })
       .from(knowledgeRecords)
-      .where(and(eq(knowledgeRecords.reviewStatus, 'published'), ilike(knowledgeRecords.region, pattern)))
+      .where(and(eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference'), ilike(knowledgeRecords.region, pattern)))
       .orderBy(desc(knowledgeRecords.publishedAt))
       .limit(20),
-    db.select().from(nationalProjects).where(ilike(nationalProjects.region, pattern)),
-    db.select().from(entities).where(ilike(entities.region, pattern)),
+    db.select().from(nationalProjects).where(and(eq(nationalProjects.verificationStatus, 'VERIFIED'), ne(nationalProjects.dataOrigin, 'seed_reference'), ilike(nationalProjects.region, pattern))),
+    db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), ilike(entities.region, pattern))),
   ]);
 
   return {
@@ -2679,7 +2679,7 @@ export async function getDomainIntelligenceBundle(domainId: string) {
 
   const [profiles, allRecords, allEntities, allIndicators, allProjects, allLocations, allSources, listings, regions] =
     await Promise.all([
-      db.select().from(domainProfiles).where(eq(domainProfiles.domain, domain)).orderBy(domainProfiles.id),
+      db.select().from(domainProfiles).where(and(eq(domainProfiles.domain, domain), eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'))).orderBy(domainProfiles.id),
       db
         .select({
           id: knowledgeRecords.id,
@@ -2704,12 +2704,12 @@ export async function getDomainIntelligenceBundle(domainId: string) {
         .where(eq(knowledgeRecords.reviewStatus, 'published'))
         .orderBy(desc(knowledgeRecords.publishedAt), desc(knowledgeRecords.id))
         .limit(120),
-      db.select().from(entities).orderBy(entities.name),
-      db.select().from(economicIndicators),
-      db.select().from(nationalProjects).orderBy(desc(nationalProjects.lastVerifiedAt)),
-      db.select().from(mapLocations),
+      db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED')).orderBy(entities.name),
+      db.select().from(economicIndicators).where(and(eq(economicIndicators.verificationStatus, 'VERIFIED'), ne(economicIndicators.dataOrigin, 'seed_reference'))),
+      db.select().from(nationalProjects).where(and(eq(nationalProjects.verificationStatus, 'VERIFIED'), ne(nationalProjects.dataOrigin, 'seed_reference'))).orderBy(desc(nationalProjects.lastVerifiedAt)),
+      db.select().from(mapLocations).where(eq(mapLocations.verificationStatus, 'VERIFIED')),
       db.select().from(sources).orderBy(desc(sources.reliabilityScore)),
-      db.select().from(commercialListings).where(eq(commercialListings.status, 'active')),
+      db.select().from(commercialListings).where(and(eq(commercialListings.status, 'active'), eq(commercialListings.verificationStatus, 'VERIFIED'))),
       domain === 'discovery' || domain === 'tourism'
         ? db.select().from(ethiopiaRegions).orderBy(ethiopiaRegions.name)
         : Promise.resolve([]),
