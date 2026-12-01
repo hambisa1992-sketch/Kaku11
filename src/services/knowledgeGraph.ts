@@ -14,6 +14,15 @@ import {
 } from '../db/schema.ts';
 import { sanitizeUntrustedText, slugify } from '../lib/security.ts';
 
+const TRANSLITERATION_EQUIVALENTS: Array<[RegExp, string]> = [];
+const GENERIC_QUERY_TERMS = new Set([
+  'ethiopia', 'ethiopian', 'national', 'federal', 'regional', 'region',
+  'ministry', 'office', 'commission', 'authority', 'service', 'sector',
+  'bank', 'park', 'port', 'project', 'research', 'university', 'center',
+  'hub', 'group', 'policy', 'reform', 'program', 'proclamation',
+  'export', 'exports', 'trade', 'city', 'town', 'country',
+]);
+
 export function normalizeAlias(raw: string): string {
   let normalized = raw
     .normalize('NFKC')
