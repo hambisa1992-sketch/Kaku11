@@ -396,8 +396,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
           </label>
           <select value={region} onChange={(event) => setRegion(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm" aria-label="Filter by region">
             <option value="all">All regions & cities</option>
-            {ETHIOPIAN_REGIONS.map((item) => <option key={item} value={item}>{item}</option>)}
-            {Array.from(new Set(destinations.map((item) => item.region))).filter((item) => !ETHIOPIAN_REGIONS.includes(item)).sort().map((item) => <option key={item} value={item}>{item}</option>)}
+            {knownRegions.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
           <select value={category} onChange={(event) => setCategory(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm" aria-label="Filter by destination type">
             <option value="all">All destination types</option>
