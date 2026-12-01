@@ -236,7 +236,7 @@ export const entitySourceEvidence = pgTable('entity_source_evidence', {
   }),
   sourceId: integer('source_id').references(() => sources.id, { onDelete: 'set null' }),
   roleInRecord: text('role_in_record').notNull().default('subject'),
-  confidence: integer('confidence').notNull().default(85),
+  confidence: integer('confidence'),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
