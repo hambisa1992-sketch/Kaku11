@@ -219,6 +219,7 @@ export async function getJobsSkillsIntelligence(filters?: {
   const rows = await db
     .select()
     .from(jobsSkillsIntelligence)
+    .where(eq(jobsSkillsIntelligence.verificationStatus, 'VERIFIED'))
     .orderBy(desc(jobsSkillsIntelligence.lastVerifiedAt));
 
   const q = filters?.q?.trim().toLowerCase() || '';
