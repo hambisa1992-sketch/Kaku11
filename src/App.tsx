@@ -1,9 +1,6 @@
 import { apiFetch } from './lib/api';
 import { useEffect, useState } from 'react';
 import addisSkyline from './assets/images/ethiopia_addis_skyline_1795777007563.jpg';
-import coffeeHighlands from './assets/images/ethiopia_highland_coffee_1795777008651.jpg';
-import lalibelaHeritage from './assets/images/ethiopia_heritage_lalibela_1795777008419.jpg';
-import simienLandscape from './assets/images/ethiopia_simien_landscape_1795777008881.jpg';
 import { LogOut, ShieldCheck, User } from 'lucide-react';
 import { AdminConsole } from './components/AdminConsole';
 import { BusinessMarketplaceView } from './components/BusinessMarketplaceView';
@@ -453,122 +450,6 @@ function KakuPlatform() {
             ) : (
               <EconomicSnapshot indicators={indicators} />
             )}
-
-            {/* Authentic Editorial Spotlights */}
-            <section className="space-y-6">
-              <div className="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                <div>
-                  <p className="text-xs font-medium tracking-widest uppercase text-[#2592B1] mb-1">
-                    Curated Country Discovery
-                  </p>
-                  <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900">
-                    Commodities, Heritage & Landscapes
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => openDomain('all')}
-                  className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] cursor-pointer"
-                >
-                  Browse All Briefings →
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
-                  <div className="aspect-[4/3] bg-slate-100">
-                    <ImageWithFallback
-                      src={coffeeHighlands}
-                      alt="Ethiopian highland arabica coffee harvest in terraced mountains"
-                    />
-                  </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-                    <div>
-                      <p className="text-xs text-slate-500">Business & Trade · Sidama & Oromia</p>
-                      <h3 className="text-lg font-semibold text-slate-900 font-editorial mt-1">
-                        Arabica Coffee & Export Commodities
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                        Examine Ethiopia’s primary foreign-exchange commodities, coffee origin
-                        corridors, and export regulatory pathways.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => askAssistant("What are Ethiopia's major exports and coffee regions?")}
-                      className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
-                    >
-                      Research Export Profile →
-                    </button>
-                  </div>
-                </article>
-
-                <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
-                  <div className="aspect-[4/3] bg-slate-100">
-                    <ImageWithFallback
-                      src={lalibelaHeritage}
-                      alt="Monolithic carved volcanic stone heritage architecture in northern Ethiopia"
-                    />
-                  </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-                    <div>
-                      <p className="text-xs text-slate-500">Heritage & Discovery · UNESCO Register</p>
-                      <h3 className="text-lg font-semibold text-slate-900 font-editorial mt-1">
-                        Ancient Architecture & Living Culture
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                        Explore Ethiopia’s UNESCO World Heritage sites from Lalibela and Axum to
-                        Harar Jugol and the Gedeo Cultural Landscape.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openDomain('discovery')}
-                      className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
-                    >
-                      Explore Discovery Archive →
-                    </button>
-                  </div>
-                </article>
-
-                <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
-                  <div className="aspect-[4/3] bg-slate-100">
-                    <ImageWithFallback
-                      src={simienLandscape}
-                      alt="Simien Mountains highland escarpment at dawn in northern Ethiopia"
-                    />
-                  </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-                    <div>
-                      <p className="text-xs text-slate-500">Tourism & Ecology · Northern & Bale Highlands</p>
-                      <h3 className="text-lg font-semibold text-slate-900 font-editorial mt-1">
-                        National Parks & Highland Circuits
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                        Discover Simien and Bale Mountains ecosystems, regional flight routes, and
-                        practical travel intelligence.
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-4">
-                      <button
-                        type="button"
-                        onClick={() => navigateToView('tourism')}
-                        className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
-                      >
-                        Explore Tourism →
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigateToView('projects')}
-                        className="text-xs font-semibold text-[#084868] hover:text-[#2592B1] text-left cursor-pointer"
-                      >
-                        Open Live Ethiopia Map →
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              </div>
-            </section>
 
             {/* Latest Verified Developments & Briefings */}
             <KnowledgeExplorer initialRecords={records} initialDomain="all" />
