@@ -468,6 +468,7 @@ export const tourismDestinationIntake = pgTable('tourism_destination_intake', {
   submitterEmail: text('submitter_email').notNull(),
   status: text('status').notNull().default('pending_review'),
   duplicateCandidateId: integer('duplicate_candidate_id'),
+  duplicateCandidateType: text('duplicate_candidate_type'),
   reviewerNotes: text('reviewer_notes'),
   reviewedBy: text('reviewed_by'),
   reviewedAt: timestamp('reviewed_at'),
