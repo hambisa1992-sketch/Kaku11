@@ -50,6 +50,7 @@ export function hasPublicFactualProvenance(record: {
   publishedAt?: unknown;
   reportingPeriod?: unknown;
   observationPeriod?: unknown;
+  observedDate?: unknown;
   referenceYear?: unknown;
   geographicScope?: unknown;
   geographicCoverage?: unknown;
@@ -65,6 +66,7 @@ export function hasPublicFactualProvenance(record: {
     record.publishedAt,
     record.reportingPeriod,
     record.observationPeriod,
+    record.observedDate,
     record.referenceYear,
   ].some((value) => {
     if (typeof value !== 'string' && typeof value !== 'number') return false;
