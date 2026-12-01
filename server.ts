@@ -2535,9 +2535,9 @@ const createMemorySchema = z.object({
   content: z.string().min(15).max(5000),
   domain: z.string().min(2).max(80),
   recordType: z.enum(['briefing', 'news', 'analysis', 'official_announcement', 'dataset', 'guide']),
-  verificationStatus: z.enum(['VERIFIED', 'CORROBORATED', 'PUBLISHED', 'PENDING', 'DISPUTED', 'UNVERIFIED']),
+  verificationStatus: z.enum(['PUBLISHED', 'PENDING', 'DISPUTED', 'UNVERIFIED']),
   evidenceClassification: z
-    .enum(['verified_fact', 'official_announcement', 'reported_information', 'estimate', 'analysis', 'forecast', 'unverified_claim'])
+    .enum(['official_announcement', 'reported_information', 'estimate', 'analysis', 'forecast', 'unverified_claim'])
     .optional(),
   implementationStatus: z
     .enum(['announced', 'enacted', 'under_implementation', 'completed', 'planned', 'disputed', 'not_applicable'])
