@@ -338,7 +338,7 @@ export async function retrieveCrossDomainEvidence(
         verificationStatus: prof.verificationStatus,
         sourceName: prof.sourceName,
         sourceUrl: prof.sourceUrl,
-        publishedAt: prof.sourcePublishedAt,
+        publishedAt: prof.sourcePublishedAt || 'unknown',
         region: prof.region,
       },
     });
@@ -373,7 +373,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'verified_fact',
         sourceName: reg.sourceName,
         sourceUrl: reg.sourceUrl,
-        publishedAt: reg.sourcePublishedAt,
+        publishedAt: reg.sourcePublishedAt || 'unknown',
         region: reg.name,
       },
     });
@@ -424,7 +424,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'analysis',
         sourceName: city.sourceName,
         sourceUrl: city.sourceUrl,
-        publishedAt: city.sourcePublishedAt,
+        publishedAt: city.sourcePublishedAt || 'unknown',
         region: city.regionName,
       },
     });
@@ -466,7 +466,7 @@ export async function retrieveCrossDomainEvidence(
             : 'verified_fact',
         sourceName: asset.sourceName,
         sourceUrl: asset.sourceUrl,
-        publishedAt: asset.sourcePublishedAt,
+        publishedAt: asset.sourcePublishedAt || 'unknown',
         region: asset.region,
       },
     });
@@ -540,7 +540,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'reported_information',
         sourceName: job.sourceName,
         sourceUrl: job.sourceUrl,
-        publishedAt: job.sourcePublishedAt,
+        publishedAt: job.sourcePublishedAt || 'unknown',
         region: job.region,
       },
     });
@@ -570,7 +570,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'official_announcement',
         sourceName: svc.sourceName,
         sourceUrl: svc.sourceUrl,
-        publishedAt: svc.sourcePublishedAt,
+        publishedAt: svc.sourcePublishedAt || 'unknown',
         region: svc.geographicScope || null,
       },
     });
@@ -603,7 +603,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: cl.verificationStatus === 'CORROBORATED' ? 'verified_fact' : 'reported_information',
         sourceName: cl.sourceName,
         sourceUrl: cl.sourceUrl,
-        publishedAt: cl.sourcePublishedAt,
+        publishedAt: cl.sourcePublishedAt || 'unknown',
         region: cl.region,
       },
     });
