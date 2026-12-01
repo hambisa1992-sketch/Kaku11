@@ -153,7 +153,7 @@ export async function retrieveCrossDomainEvidence(
     db.select().from(ethiopiaRegions).where(eq(ethiopiaRegions.verificationStatus, 'VERIFIED')).limit(20),
     db.select().from(cityProfiles).where(eq(cityProfiles.verificationStatus, 'VERIFIED')).limit(30),
     db.select().from(cityTransformationMilestones).where(eq(cityTransformationMilestones.verificationStatus, 'VERIFIED')).limit(60),
-    db.select().from(entities).where(eq(entities.entityType, 'location')).limit(40),
+    db.select().from(entities).where(and(eq(entities.entityType, 'location'), eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference'))).limit(40),
     db.select().from(nationalAssets).where(eq(nationalAssets.verificationStatus, 'VERIFIED')).limit(60),
     db.select().from(benchmarkIndicators).where(eq(benchmarkIndicators.verificationStatus, 'VERIFIED')).limit(100),
     db.select().from(jobsSkillsIntelligence).where(eq(jobsSkillsIntelligence.verificationStatus, 'VERIFIED')).limit(40),
@@ -254,13 +254,13 @@ export async function retrieveCrossDomainEvidence(
         item: {
           id: 100000 + p.id,
           title: `${p.name} (Project Status: ${p.status})`,
-          summary: `${p.description} Completion note: ${p.completionSummary || 'In tracking'}. Expected benefits: ${p.expectedBenefits}`,
+          summary: `${p.description} ${p.completionSummary || 'Completion details not supplied.'} Expected benefits: ${p.expectedBenefits}`, 
           domain: 'infrastructure',
           verificationStatus: p.verificationStatus,
-          evidenceClassification: p.verificationStatus === 'DISPUTED' ? 'reported_information' : 'official_announcement',
-          sourceName: p.supportingSources?.[0]?.name || 'Source not supplied',
+          evidenceClassification: p.verificationStatus === 'VERIFIED' ? 'verified_fact' : 'reported_information',
+          sourceName: p.sourcePublisher || p.supportingSources?.[0]?.name || 'Unknown publisher',
           sourceUrl: p.supportingSources?.[0]?.url || null,
-          publishedAt: p.supportingSources?.[0]?.publishedDate || 'Not provided',
+          publishedAt: p.sourcePublishedAt || p.supportingSources?.[0]?.publishedDate || 'Unknown date',
           region: p.region,
         },
       });
@@ -338,7 +338,7 @@ export async function retrieveCrossDomainEvidence(
         verificationStatus: prof.verificationStatus,
         sourceName: prof.sourceName,
         sourceUrl: prof.sourceUrl,
-        publishedAt: prof.lastVerifiedAt,
+        publishedAt: prof.sourcePublishedAt,
         region: prof.region,
       },
     });
@@ -373,7 +373,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'verified_fact',
         sourceName: reg.sourceName,
         sourceUrl: reg.sourceUrl,
-        publishedAt: reg.lastVerifiedAt,
+        publishedAt: reg.sourcePublishedAt,
         region: reg.name,
       },
     });
@@ -386,7 +386,7 @@ export async function retrieveCrossDomainEvidence(
   for (const city of cities.filter(hasPublicFactualProvenance)) {
     const cityEnt = locEntityMap.get(city.entityId);
     if (!cityEnt) continue;
-    const cityMs = cityMilestones.filter((m) => m.entityId === city.entityId);
+    const cityMs = cityMilestones.filter((m) => m.entityId === city.entityId && hasPublicFactualProvenance(m));
     const msText = cityMs.map((m) => `${m.title} ${m.historicalBaseline} ${m.currentState}`).join(' ');
     const haystack = `${cityEnt.name} ${city.regionName} ${city.economicBase} ${city.infrastructureProfile} ${city.tourismProfile} ${msText}`.toLowerCase();
 
@@ -424,7 +424,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'analysis',
         sourceName: city.sourceName,
         sourceUrl: city.sourceUrl,
-        publishedAt: city.lastVerifiedAt,
+        publishedAt: city.sourcePublishedAt,
         region: city.regionName,
       },
     });
@@ -466,7 +466,7 @@ export async function retrieveCrossDomainEvidence(
             : 'verified_fact',
         sourceName: asset.sourceName,
         sourceUrl: asset.sourceUrl,
-        publishedAt: asset.lastVerifiedAt,
+        publishedAt: asset.sourcePublishedAt,
         region: asset.region,
       },
     });
@@ -505,7 +505,7 @@ export async function retrieveCrossDomainEvidence(
           evidenceClassification: 'verified_fact',
           sourceName: first.sourceName,
           sourceUrl: first.sourceUrl,
-          publishedAt: first.lastSyncedAt,
+          publishedAt: first.sourcePublishedAt || String(first.referenceYear),
           region: 'International Comparison',
         },
       });
@@ -540,7 +540,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'reported_information',
         sourceName: job.sourceName,
         sourceUrl: job.sourceUrl,
-        publishedAt: job.lastVerifiedAt,
+        publishedAt: job.sourcePublishedAt,
         region: job.region,
       },
     });
@@ -570,8 +570,8 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'official_announcement',
         sourceName: svc.sourceName,
         sourceUrl: svc.officialUrl,
-        publishedAt: svc.lastVerifiedAt,
-        region: 'National',
+        publishedAt: svc.sourcePublishedAt,
+        region: svc.geographicScope || null,
       },
     });
   }
@@ -603,7 +603,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: cl.verificationStatus === 'CORROBORATED' ? 'verified_fact' : 'reported_information',
         sourceName: cl.sourceName,
         sourceUrl: cl.sourceUrl,
-        publishedAt: cl.lastVerifiedAt,
+        publishedAt: cl.sourcePublishedAt,
         region: cl.region,
       },
     });
@@ -642,7 +642,7 @@ export async function retrieveCrossDomainEvidence(
                 : 'reported_information',
         sourceName: mp.sourceName,
         sourceUrl: mp.sourceUrl,
-        publishedAt: mp.observedDate,
+        publishedAt: mp.sourcePublishedAt || mp.observedDate,
         region: mp.region,
       },
     });
