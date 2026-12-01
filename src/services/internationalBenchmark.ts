@@ -194,7 +194,7 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
               displayValue: displayVal,
               referenceYear: yearNum,
               dataOrigin: 'world_bank_live_api',
-              verificationStatus: 'VERIFIED',
+              verificationStatus: 'PUBLISHED',
               missingReason: null,
               geographicScope: c.name,
               lastSyncedAt: today,
@@ -239,7 +239,7 @@ export async function compareEthiopiaBenchmarks(options?: {
   countries?: string[];
 }) {
 
-  const conditions = [eq(benchmarkIndicators.verificationStatus, 'VERIFIED')];
+  const conditions = [inArray(benchmarkIndicators.verificationStatus, ['VERIFIED', 'PUBLISHED'])];
   if (options?.countries && options.countries.length > 0) {
     conditions.push(inArray(benchmarkIndicators.countryCode, Array.from(new Set(options.countries.map((code) => code.trim().toUpperCase()).filter(Boolean)))));
   }
