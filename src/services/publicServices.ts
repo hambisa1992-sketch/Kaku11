@@ -199,7 +199,7 @@ export async function getPublicServices(filters?: {
   institution?: string;
   q?: string;
 }) {
-  await ensurePublicServicesSeed();
+
   const rows = await db.select().from(publicServices);
   const q = filters?.q?.trim().toLowerCase() || '';
 
