@@ -480,8 +480,10 @@ app.get('/api/map', async (req, res) => {
       latitude: p.latitude,
       longitude: p.longitude,
       summary: p.description,
-      sourceName: p.supportingSources?.[0]?.name || 'Source not supplied',
+      sourceName: p.sourcePublisher || p.supportingSources?.[0]?.name || null,
       sourceUrl: p.supportingSources?.[0]?.url || null,
+      sourcePublishedAt: p.sourcePublishedAt || p.supportingSources?.[0]?.publishedDate || null,
+      geographicScope: p.geographicScope || null,
       verificationStatus: p.verificationStatus,
     }));
 
@@ -500,6 +502,8 @@ app.get('/api/map', async (req, res) => {
             summary: l.summary,
             sourceName: l.sourceName,
             sourceUrl: l.sourceUrl,
+            sourcePublishedAt: l.sourcePublishedAt,
+            geographicScope: l.geographicScope,
             verificationStatus: l.verificationStatus,
           }));
 
