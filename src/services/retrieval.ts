@@ -473,7 +473,7 @@ export async function retrieveCrossDomainEvidence(
   }
 
   // Phase 3D: International Benchmarking retrieval (triggered when comparing peer countries or topics)
-  const isCompareQuery = /compar|kenya|rwanda|ghana|morocco|vietnam|benchmark|peer|electricity|literacy|internet/i.test(query);
+  const isCompareQuery = /compar|benchmark|peer|cross.country|international/i.test(query);
   if (isCompareQuery) {
     const byInd = new Map<string, typeof benchmarks>();
     for (const b of benchmarks.filter(hasPublicFactualProvenance)) {
