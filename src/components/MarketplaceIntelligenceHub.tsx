@@ -200,6 +200,7 @@ export function MarketplaceIntelligenceHub() {
   };
 
   const loadCopilotData = async (bizId: number) => {
+    if (!bizId) { setCopilotData(null); return; }
     try {
       const res = await apiFetch(`/api/businesses/${bizId}/workspace`);
       if (res.ok) {
@@ -211,6 +212,7 @@ export function MarketplaceIntelligenceHub() {
   };
 
   const loadVerificationDimensions = async (bizId: number) => {
+    if (!bizId) { setDimensions([]); return; }
     try {
       const res = await apiFetch(`/api/businesses/${bizId}/dimensions`);
       if (res.ok) {
