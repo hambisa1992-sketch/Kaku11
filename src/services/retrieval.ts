@@ -16,6 +16,7 @@ import {
   nationalProjects,
   publicServices,
 } from '../db/schema.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 import { RetrievedEvidence } from './aiProvider.ts';
 import { findGraphContextForQuery } from './knowledgeGraph.ts';
 
@@ -172,7 +173,7 @@ export async function retrieveCrossDomainEvidence(
 
   const candidates: Array<{ score: number; domain: string; item: RetrievedEvidence }> = [];
 
-  for (const r of records) {
+  for (const r of records.filter(hasPublicFactualProvenance)) {
     const haystack = `${r.title} ${r.summary} ${r.content} ${r.domain} ${r.region || ''} ${
       r.entities?.topics?.join(' ') || ''
     } ${r.entities?.locations?.join(' ') || ''}`.toLowerCase();
@@ -231,7 +232,14 @@ export async function retrieveCrossDomainEvidence(
     });
   }
 
-  for (const p of projects) {
+  for (const p of projects.filter((record) => hasPublicFactualProvenance({
+    sourceUrl: record.supportingSources?.[0]?.url,
+    sourceName: record.sourcePublisher || record.supportingSources?.[0]?.name,
+    sourcePublishedAt: record.sourcePublishedAt || record.supportingSources?.[0]?.publishedDate,
+    geographicScope: record.geographicScope,
+    verificationStatus: record.verificationStatus,
+    dataOrigin: record.dataOrigin,
+  }))) {
     const haystack = `${p.name} ${p.description} ${p.sector} ${p.region} ${p.locationName} ${p.status}`.toLowerCase();
     let score = 0;
     for (const token of tokens) {
@@ -259,7 +267,7 @@ export async function retrieveCrossDomainEvidence(
     }
   }
 
-  for (const ind of indicators) {
+  for (const ind of indicators.filter(hasPublicFactualProvenance)) {
     const haystack = `${ind.label} ${ind.value} ${ind.category} ${ind.notes || ''}`.toLowerCase();
     let score = 0;
     for (const token of tokens) {
@@ -280,14 +288,14 @@ export async function retrieveCrossDomainEvidence(
           evidenceClassification: isForecast ? 'forecast' : ind.verificationStatus === 'VERIFIED' ? 'verified_fact' : 'estimate',
           sourceName: ind.sourceName,
           sourceUrl: ind.sourceUrl,
-          publishedAt: ind.updatedDate,
-          region: 'National',
+          publishedAt: ind.sourcePublishedAt || ind.reportingPeriod,
+          region: ind.geographicScope || null,
         },
       });
     }
   }
 
-  for (const prof of profiles) {
+  for (const prof of profiles.filter(hasPublicFactualProvenance)) {
     const detailsText = prof.details ? JSON.stringify(prof.details) : '';
     const altText = Array.isArray(prof.alternativeNames) ? prof.alternativeNames.join(' ') : '';
     const haystack = `${prof.title} ${altText} ${prof.domain} ${prof.category} ${prof.subcategory} ${prof.region} ${prof.zoneOrCity || ''} ${prof.summary} ${detailsText}`.toLowerCase();
@@ -336,7 +344,7 @@ export async function retrieveCrossDomainEvidence(
     });
   }
 
-  for (const reg of regions) {
+  for (const reg of regions.filter(hasPublicFactualProvenance)) {
     const localText = reg.localNames ? Object.values(reg.localNames).join(' ') : '';
     const haystack = `${reg.name} ${localText} ${reg.capital} ${reg.majorZones.join(' ')} ${reg.majorTowns.join(' ')} ${reg.languagesSpoken.join(' ')} ${reg.communities.join(' ')} ${reg.geographySummary} ${reg.economyHighlights} ${reg.agricultureHighlights} ${reg.tourismHighlights} ${reg.educationHighlights}`.toLowerCase();
 
@@ -375,7 +383,7 @@ export async function retrieveCrossDomainEvidence(
   const locEntityMap = new Map(locationEntities.map((e) => [e.id, e]));
   const coverageGaps: string[] = [];
 
-  for (const city of cities) {
+  for (const city of cities.filter(hasPublicFactualProvenance)) {
     const cityEnt = locEntityMap.get(city.entityId);
     if (!cityEnt) continue;
     const cityMs = cityMilestones.filter((m) => m.entityId === city.entityId);
@@ -423,7 +431,7 @@ export async function retrieveCrossDomainEvidence(
   }
 
   // Phase 3D: National Asset Intelligence retrieval
-  for (const asset of assets) {
+  for (const asset of assets.filter(hasPublicFactualProvenance)) {
     const haystack = `${asset.name} ${asset.assetCategory} ${asset.operationalStatus} ${asset.region} ${asset.locationName} ${asset.responsibleInstitution} ${asset.summary}`.toLowerCase();
     let lexicalScore = 0;
     let matchedTokens = 0;
@@ -468,7 +476,7 @@ export async function retrieveCrossDomainEvidence(
   const isCompareQuery = /compar|kenya|rwanda|ghana|morocco|vietnam|benchmark|peer|electricity|literacy|internet/i.test(query);
   if (isCompareQuery) {
     const byInd = new Map<string, typeof benchmarks>();
-    for (const b of benchmarks) {
+    for (const b of benchmarks.filter(hasPublicFactualProvenance)) {
       if (!byInd.has(b.indicatorCode)) byInd.set(b.indicatorCode, []);
       byInd.get(b.indicatorCode)!.push(b);
     }
@@ -505,7 +513,7 @@ export async function retrieveCrossDomainEvidence(
   }
 
   // Phase 3D Addendum: Jobs & Skills Intelligence retrieval
-  for (const job of jobsSkills) {
+  for (const job of jobsSkills.filter(hasPublicFactualProvenance)) {
     const skillsList = Array.isArray(job.skillsRequired) ? job.skillsRequired.join(' ') : '';
     const haystack = `${job.title} ${job.sector} ${job.region} ${job.trainingProvider} ${job.summary} ${skillsList}`.toLowerCase();
     let score = 0;
@@ -539,7 +547,7 @@ export async function retrieveCrossDomainEvidence(
   }
 
   // Phase 3D Addendum: Public Service Discovery retrieval (explicitly non-MESOB guide)
-  for (const svc of services) {
+  for (const svc of services.filter(hasPublicFactualProvenance)) {
     const docsText = Array.isArray(svc.requiredDocuments) ? svc.requiredDocuments.join(' ') : '';
     const stepsText = Array.isArray(svc.processSteps) ? svc.processSteps.join(' ') : '';
     const haystack = `${svc.name} ${svc.category} ${svc.responsibleInstitution} ${svc.eligibility} ${docsText} ${stepsText}`.toLowerCase();
@@ -569,7 +577,7 @@ export async function retrieveCrossDomainEvidence(
   }
 
   // Phase 3D Addendum: Climate & Resilience Intelligence retrieval (non-emergency disclaimer)
-  for (const cl of climateRows) {
+  for (const cl of climateRows.filter(hasPublicFactualProvenance)) {
     const haystack = `${cl.title} ${cl.hazardOrDomain} ${cl.region} ${cl.summary} ${cl.agriculturalImpact} ${cl.resilienceProjectStatus}`.toLowerCase();
     let score = 0;
     for (const token of tokens) {
@@ -602,7 +610,7 @@ export async function retrieveCrossDomainEvidence(
   }
 
   // Phase 3D Addendum: Market & Cost-of-Living Intelligence retrieval
-  for (const mp of marketRows) {
+  for (const mp of marketRows.filter(hasPublicFactualProvenance)) {
     const haystack = `${mp.itemName} ${mp.category} ${mp.region} ${mp.evidenceNotes} ${mp.collectionMethod || ''} ${mp.regionalComparisonNote || ''}`.toLowerCase();
     let score = 0;
     for (const token of tokens) {
