@@ -511,8 +511,7 @@ export interface NationalCoverageReport {
   nonExistencePrinciple: string;
   summary: {
     regionsTracked: number;
-    wellCoveredRegions: number;
-    sparseRegions: number;
+    regionsNotAssessed: number;
     sectorsTracked: number;
     federalInstitutionsTracked: number;
     totalPublishedRecords: number;
@@ -525,7 +524,7 @@ export interface NationalCoverageReport {
     name: string;
     capital: string;
     status: string;
-    computedConfidence: 'high' | 'moderate' | 'partial' | 'sparse';
+    computedConfidence: 'not_assessed';
     counts: {
       knowledgeRecords: number;
       domainProfiles: number;
