@@ -103,7 +103,6 @@ export async function getCityDossierBySlug(slug: string) {
         sourcePublishedAt: businessDirectory.sourcePublishedAt,
         geographicScope: businessDirectory.geographicScope,
         verificationStatus: businessDirectory.verificationStatus,
-        dataOrigin: businessDirectory.sourceName,
       })
       .from(businessDirectory)
       .where(ilike(businessDirectory.cityTown, cityNamePattern))
