@@ -155,7 +155,7 @@ export async function retrieveCrossDomainEvidence(
     db.select().from(cityTransformationMilestones).where(eq(cityTransformationMilestones.verificationStatus, 'VERIFIED')).limit(60),
     db.select().from(entities).where(and(eq(entities.entityType, 'location'), eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference'))).limit(40),
     db.select().from(nationalAssets).where(eq(nationalAssets.verificationStatus, 'VERIFIED')).limit(60),
-    db.select().from(benchmarkIndicators).where(eq(benchmarkIndicators.verificationStatus, 'VERIFIED')).limit(100),
+    db.select().from(benchmarkIndicators).where(inArray(benchmarkIndicators.verificationStatus, ['VERIFIED', 'PUBLISHED'])).limit(100),
     db.select().from(jobsSkillsIntelligence).where(eq(jobsSkillsIntelligence.verificationStatus, 'VERIFIED')).limit(40),
     db.select().from(publicServices).where(eq(publicServices.verificationStatus, 'VERIFIED')).limit(40),
     db.select().from(climateResilienceIntel).where(eq(climateResilienceIntel.verificationStatus, 'VERIFIED')).limit(40),
