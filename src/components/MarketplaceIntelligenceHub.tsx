@@ -985,7 +985,7 @@ export function MarketplaceIntelligenceHub() {
                   className="w-full px-4 py-2 rounded-xl bg-slate-900/80 text-white border border-teal-500/50 text-sm font-semibold"
                 >
                   <option value={3}>3 Days (Addis & Escarpment)</option>
-                  <option value={5}>5 Days (Historic Route & Simien)</option>
+                  <option value={5}>5 Days</option>
                   <option value={7}>7 Days (Grand Northern Circuit)</option>
                   <option value={10}>10 Days (Complete Heritage & Rift Valley)</option>
                 </select>
@@ -1762,7 +1762,7 @@ export function MarketplaceIntelligenceHub() {
                   value={contributeForm.title}
                   onChange={(e) => setContributeForm({ ...contributeForm, title: e.target.value })}
                   className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                  placeholder="e.g. Assessment of Highland Barley Yields in Arsi Zone (2025)"
+                  placeholder="Enter the title exactly as stated in the source"
                 />
               </div>
 
