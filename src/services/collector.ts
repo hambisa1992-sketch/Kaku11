@@ -792,7 +792,7 @@ async function syncPublicHtmlHeadlines(
         isSeedData: false,
         language: source.language || 'en',
         region: classified.entities.locations[0] || null,
-        geographicCoverage: classified.entities.locations.length ? classified.entities.locations.join(', ') : null,
+        geographicCoverage: normalizeGeographicScope(classified.entities.locations),
         issuingInstitution: source.publisher,
         evidenceClassification: classification,
         implementationStatus: implStatus,
