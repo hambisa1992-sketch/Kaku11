@@ -1,6 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { jobsSkillsIntelligence } from '../db/schema.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export async function getJobsSkillsIntelligence(filters?: {
   sector?: string;
@@ -8,9 +9,9 @@ export async function getJobsSkillsIntelligence(filters?: {
   recordKind?: string;
   q?: string;
 }) {
-  const rows = await db.select().from(jobsSkillsIntelligence)
+  const rows = (await db.select().from(jobsSkillsIntelligence)
     .where(eq(jobsSkillsIntelligence.verificationStatus, 'VERIFIED'))
-    .orderBy(desc(jobsSkillsIntelligence.lastVerifiedAt));
+    .orderBy(desc(jobsSkillsIntelligence.lastVerifiedAt))).filter(hasPublicFactualProvenance);
 
   const query = filters?.q?.trim().toLowerCase() || '';
   const records = rows.filter((row) => {
