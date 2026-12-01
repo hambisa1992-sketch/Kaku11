@@ -53,16 +53,20 @@ export async function searchBusinessesWithAI(promptText: string) {
   else if (/repair|maintenance|hvac|electric|plumb/i.test(lower)) matchedCategory = 'repair_maintenance';
   else if (/agriculture|farmer|coffee cooperative|seed/i.test(lower)) matchedCategory = 'agricultural_suppliers';
 
-  let locationKeyword = '';
-  if (/addis ababa|bole|mexico|kazanchis|atlas/i.test(lower)) locationKeyword = 'Addis Ababa';
-  else if (/bishoftu|debre zeit/i.test(lower)) locationKeyword = 'Bishoftu';
-  else if (/hawassa|awassa/i.test(lower)) locationKeyword = 'Hawassa';
-  else if (/lalibela/i.test(lower)) locationKeyword = 'Lalibela';
-  else if (/nekemte/i.test(lower)) locationKeyword = 'Nekemte';
-  else if (/bale/i.test(lower)) locationKeyword = 'Bale';
-  else if (/modjo/i.test(lower)) locationKeyword = 'Modjo';
+  const knownBusinessLocations = await db
+    .select({ cityTown: businessDirectory.cityTown, region: businessDirectory.region })
+    .from(businessDirectory)
+    .where(and(eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED')));
 
-  const conditions = [eq(businessDirectory.status, 'active')];
+  const matchedLocation = knownBusinessLocations.find((location) =>
+    lower.includes(location.cityTown.toLowerCase()) || lower.includes(location.region.toLowerCase())
+  );
+  const locationKeyword = matchedLocation?.cityTown || matchedLocation?.region || '';
+
+  const conditions = [
+    eq(businessDirectory.status, 'active'),
+    eq(businessDirectory.verificationStatus, 'VERIFIED'),
+  ];
   if (matchedCategory) {
     conditions.push(eq(businessDirectory.category, matchedCategory));
   }
@@ -84,6 +88,7 @@ export async function searchBusinessesWithAI(promptText: string) {
       .from(businessDirectory)
       .where(and(
         eq(businessDirectory.status, 'active'),
+        eq(businessDirectory.verificationStatus, 'VERIFIED'),
         or(
           ilike(businessDirectory.name, pattern),
           ilike(businessDirectory.summary, pattern),
@@ -94,7 +99,7 @@ export async function searchBusinessesWithAI(promptText: string) {
   }
 
   if (businesses.length === 0) {
-    businesses = await db.select().from(businessDirectory).where(eq(businessDirectory.status, 'active')).limit(5);
+    businesses = await db.select().from(businessDirectory).where(and(eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED'))).limit(5);
   }
 
   const recommendations = businesses.map((b) => {
