@@ -456,6 +456,9 @@ export interface CommunitySubmissionItem {
   organizationName: string | null;
   summary: string;
   sourceUrl: string | null;
+  sourcePublisher: string | null;
+  sourcePublishedAt: string | null;
+  geographicScope: string | null;
   submitterName: string;
   submitterEmail: string;
   status: string;
