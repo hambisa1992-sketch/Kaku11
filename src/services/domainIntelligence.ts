@@ -366,7 +366,7 @@ export async function getDomainIntelligenceBundle(domainId: string) {
         .orderBy(desc(knowledgeRecords.publishedAt), desc(knowledgeRecords.id))
         .limit(120),
       db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference'))).orderBy(entities.name),
-      db.select().from(economicIndicators).where(and(eq(economicIndicators.verificationStatus, 'VERIFIED'), ne(economicIndicators.dataOrigin, 'seed_reference'))),
+      db.select().from(economicIndicators).where(and(inArray(economicIndicators.verificationStatus, ['VERIFIED', 'PUBLISHED']), ne(economicIndicators.dataOrigin, 'seed_reference'))),
       db.select().from(nationalProjects).where(and(eq(nationalProjects.verificationStatus, 'VERIFIED'), ne(nationalProjects.dataOrigin, 'seed_reference'))).orderBy(desc(nationalProjects.lastVerifiedAt)),
       db.select().from(mapLocations).where(eq(mapLocations.verificationStatus, 'VERIFIED')),
       db.select().from(sources).orderBy(desc(sources.reliabilityScore)),
