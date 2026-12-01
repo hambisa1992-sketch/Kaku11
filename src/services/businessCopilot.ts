@@ -131,7 +131,7 @@ export async function getBusinessWorkspaceData(businessId: number, userUid: stri
       wonLeadsCount,
       estimatedPipelineValue: leads
         .filter((lead) => lead.stage !== 'lost')
-        .reduce((sum, lead) => sum + (parseFloat(lead.estimatedValue?.replace(/[^\\d.-]/g, '') || '0') || 0), 0),
+        .reduce((sum, lead) => sum + (parseFloat(lead.estimatedValue?.replace(/[^0-9.-]/g, '') || '0') || 0), 0),
       averageResponseTimeHours: totalInquiries > 0 ? 3.5 : 0,
       listingViews: 142 + (business.id * 18),
     },
