@@ -338,6 +338,8 @@ export const economicIndicators = pgTable('economic_indicators', {
   reportingPeriod: text('reporting_period').notNull(),
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
+  sourcePublishedAt: text('source_published_at'),
+  geographicScope: text('geographic_scope'),
   updatedDate: text('updated_date').notNull(),
   verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
   dataOrigin: text('data_origin').notNull().default('unknown'),
