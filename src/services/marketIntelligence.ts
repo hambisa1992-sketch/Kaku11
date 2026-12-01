@@ -180,7 +180,6 @@ export async function ensureMarketIntelligenceSeed() {
 }
 
 export async function getMarketIntelligencePrices(filters?: { category?: string; region?: string }) {
-  await ensureMarketIntelligenceSeed();
 
   const all = await db
     .select()
