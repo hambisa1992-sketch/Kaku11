@@ -261,7 +261,7 @@ export async function retrieveCrossDomainEvidence(
           sourceName: p.sourcePublisher || p.supportingSources?.[0]?.name || 'Unknown publisher',
           sourceUrl: p.supportingSources?.[0]?.url || null,
           publishedAt: p.sourcePublishedAt || p.supportingSources?.[0]?.publishedDate || 'Unknown date',
-          region: p.region,
+          region: p.geographicScope || undefined,
         },
       });
     }
@@ -339,7 +339,7 @@ export async function retrieveCrossDomainEvidence(
         sourceName: prof.sourceName,
         sourceUrl: prof.sourceUrl,
         publishedAt: prof.sourcePublishedAt || 'unknown',
-        region: prof.region,
+        region: prof.geographicScope || undefined,
       },
     });
   }
@@ -374,7 +374,7 @@ export async function retrieveCrossDomainEvidence(
         sourceName: reg.sourceName,
         sourceUrl: reg.sourceUrl,
         publishedAt: reg.sourcePublishedAt || 'unknown',
-        region: reg.name,
+        region: reg.geographicScope || reg.name || undefined,
       },
     });
   }
@@ -425,7 +425,7 @@ export async function retrieveCrossDomainEvidence(
         sourceName: city.sourceName,
         sourceUrl: city.sourceUrl,
         publishedAt: city.sourcePublishedAt || 'unknown',
-        region: city.regionName,
+        region: city.geographicScope || city.regionName || undefined,
       },
     });
   }
@@ -467,7 +467,7 @@ export async function retrieveCrossDomainEvidence(
         sourceName: asset.sourceName,
         sourceUrl: asset.sourceUrl,
         publishedAt: asset.sourcePublishedAt || 'unknown',
-        region: asset.region,
+        region: asset.geographicScope || asset.region || undefined,
       },
     });
   }
@@ -541,7 +541,7 @@ export async function retrieveCrossDomainEvidence(
         sourceName: job.sourceName,
         sourceUrl: job.sourceUrl,
         publishedAt: job.sourcePublishedAt || 'unknown',
-        region: job.region,
+        region: job.geographicScope || job.region || undefined,
       },
     });
   }
@@ -571,7 +571,7 @@ export async function retrieveCrossDomainEvidence(
         sourceName: svc.sourceName,
         sourceUrl: svc.sourceUrl,
         publishedAt: svc.sourcePublishedAt || 'unknown',
-        region: svc.geographicScope || null,
+        region: svc.geographicScope || undefined,
       },
     });
   }
@@ -603,8 +603,8 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: cl.verificationStatus === 'CORROBORATED' ? 'verified_fact' : 'reported_information',
         sourceName: cl.sourceName,
         sourceUrl: cl.sourceUrl,
-        publishedAt: cl.sourcePublishedAt || 'unknown',
-        region: cl.region,
+        publishedAt: cl.sourcePublishedAt || cl.observationPeriod || 'unknown',
+        region: cl.geographicScope || cl.region || undefined,
       },
     });
   }
@@ -643,7 +643,7 @@ export async function retrieveCrossDomainEvidence(
         sourceName: mp.sourceName,
         sourceUrl: mp.sourceUrl,
         publishedAt: mp.sourcePublishedAt || mp.observedDate,
-        region: mp.region,
+        region: mp.geographicScope || mp.region || undefined,
       },
     });
   }
