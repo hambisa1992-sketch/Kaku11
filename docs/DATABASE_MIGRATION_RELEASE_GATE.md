@@ -24,6 +24,7 @@ The automatic `prestart` schema push has been removed. The repository now expose
 - Automatic schema push at application startup: removed.
 - Explicit Drizzle migration commands: available.
 - Existing migration journal and generated SQL for this branch: not present in the repository at the time of this review.
+- Because no baseline journal exists, `db:generate` may create a full initial schema migration rather than a safe incremental change. Do not apply that output to production until a schema-only snapshot of the actual production database has been captured and reconciled against the repository schema.
 - Production schema compatibility: not verified; no production database was accessed.
 - Production rows: not inspected or changed.
 - Release status: BLOCKED until a migration is generated, reviewed, tested against a safe database copy, and deliberately applied.
