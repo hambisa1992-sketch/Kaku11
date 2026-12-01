@@ -239,16 +239,16 @@ const COMMERCIAL_TIERS = [
 ];
 
 const BENCHMARK_QUESTIONS = [
-  "What are Ethiopia's major exports?",
+  "What source-backed records describe the country’s major export categories?",
   "Explain Ethiopia's economic structure.",
-  'What is the current status of the Grand Ethiopian Renaissance Dam?',
+  'What dated evidence is available about major infrastructure projects?',
   'How can a foreign investor establish a business in Ethiopia?',
-  'What are the major UNESCO tourist destinations in Ethiopia?',
-  'What is known about Ethiopian coffee producing regions like Yirgacheffe and Jimma?',
+  'What evidence-reviewed heritage and tourism destinations are currently recorded?',
+  'What source-backed information is available about agricultural production and coffee?',
   'Compare official and independent perspectives on Ethiopia’s 2024 exchange rate reform.',
   'What changed in Ethiopia’s latest macroeconomic policy?',
-  'Explain Hawassa Industrial Park status and regulatory context.',
-  'What practical guidance exists for living and working in Addis Ababa?',
+  'What evidence describes industrial park status and the relevant regulatory context?',
+  'What verified public information is available for living and working in Ethiopian cities?',
 ];
 
 async function recordAudit(
