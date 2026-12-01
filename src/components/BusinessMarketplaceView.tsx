@@ -102,11 +102,9 @@ export function BusinessMarketplaceView() {
   const [registerForm, setRegisterForm] = useState({
     name: '',
     category: 'hotels_lodges',
-    region: 'Addis Ababa',
-    cityTown: 'Addis Ababa',
+    region: '',
+    cityTown: '',
     address: '',
-    latitude: 9.0105,
-    longitude: 38.7612,
     summary: '',
     description: '',
     servicesOfferedString: '',
@@ -301,7 +299,7 @@ export function BusinessMarketplaceView() {
                 type="text"
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
-                placeholder="e.g., What is the best hotel in Addis Ababa? Find affordable hotels near Bole Airport..."
+                placeholder="Describe the type of verified business or supplier you need, and any location stated in your request..."
                 className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#084868]"
               />
             </div>
@@ -317,10 +315,9 @@ export function BusinessMarketplaceView() {
           <div className="flex flex-wrap gap-2 text-[11px] text-slate-500 pt-1">
             <span className="font-medium text-slate-700">Try asking:</span>
             {[
-              'What is the best hotel in Addis Ababa?',
-              'Find Ethiopian restaurants in Hawassa',
-              'Where can I rent a 4x4 in Lalibela?',
-              'Find wholesale electronics suppliers in Addis Ababa',
+              'Find evidence-reviewed providers in a selected category',
+              'Compare available suppliers using their published records',
+              'Search for services in a location present in the directory',
             ].map((q, idx) => (
               <button
                 key={idx}
@@ -832,7 +829,7 @@ export function BusinessMarketplaceView() {
                   <input
                     required
                     type="text"
-                    placeholder="e.g., Addis Ababa, Oromia, Amhara"
+                    placeholder="Enter the region stated in your business evidence"
                     value={registerForm.region}
                     onChange={(e) => setRegisterForm({ ...registerForm, region: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg"
@@ -843,7 +840,7 @@ export function BusinessMarketplaceView() {
                   <input
                     required
                     type="text"
-                    placeholder="e.g., Addis Ababa, Bishoftu, Hawassa"
+                    placeholder="Enter the city or town stated in your business evidence"
                     value={registerForm.cityTown}
                     onChange={(e) => setRegisterForm({ ...registerForm, cityTown: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg"
