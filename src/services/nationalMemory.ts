@@ -147,6 +147,8 @@ export async function ensureNationalMemoryBaseline(): Promise<void> {
         changeReason: 'Initial National Memory baseline snapshot preserving original record state.',
         changedBy: 'kaku_memory_system',
         sourceUrl: rec.sourceUrl,
+        sourcePublisher: rec.sourceName,
+        geographicCoverage: rec.geographicCoverage,
       });
       versionedIds.add(rec.id);
     }
@@ -289,6 +291,8 @@ export async function createNationalMemoryRecord(input: {
     changeReason: 'Initial National Memory entry created.',
     changedBy: input.actorEmail,
     sourceUrl: created.sourceUrl,
+    sourcePublisher: created.sourceName,
+    geographicCoverage: created.geographicCoverage,
   });
 
   return { record: created, duplicateDetected: false };
@@ -307,6 +311,9 @@ export async function reviseNationalMemoryRecord(
     publishedAt?: string;
     changeType: 'editorial_correction' | 'status_update' | 'source_corroboration' | 'retraction';
     changeReason: string;
+    sourceUrl?: string;
+    sourcePublisher?: string;
+    geographicCoverage?: string;
   },
   actorEmail: string
 ) {
@@ -354,14 +361,22 @@ export async function reviseNationalMemoryRecord(
   const nextVerification = patch.verificationStatus || existing.verificationStatus;
   const nextClassification = patch.evidenceClassification || existing.evidenceClassification;
 
-  if (
-    (existing.dataOrigin === 'ai_hypothesis' || existing.dataOrigin === 'ai_generated') &&
-    (nextVerification === 'VERIFIED' || nextClassification === 'verified_fact') &&
-    patch.changeType !== 'source_corroboration'
-  ) {
-    throw new Error('AI-generated hypotheses cannot be promoted to VERIFIED or verified_fact without source_corroboration.');
+  const isAiOrigin = existing.dataOrigin === 'ai_hypothesis' || existing.dataOrigin === 'ai_generated';
+  const isAiPromotion =
+    isAiOrigin && (nextVerification === 'VERIFIED' || nextVerification === 'CORROBORATED' || nextClassification === 'verified_fact');
+
+  if (isAiPromotion) {
+    if (patch.changeType !== 'source_corroboration') {
+      throw new Error('AI-generated discoveries remain unverified until a source-corroboration review.');
+    }
+    if (!patch.sourceUrl || !patch.sourcePublisher || !patch.publishedAt || !patch.geographicCoverage) {
+      throw new Error('AI discovery promotion requires new source URL, publisher, publication date, and geographic scope.');
+    }
   }
 
+  const nextSourceUrl = patch.sourceUrl || existing.sourceUrl;
+  const nextSourcePublisher = patch.sourcePublisher || existing.sourceName;
+  const nextGeographicCoverage = patch.geographicCoverage || existing.geographicCoverage;
   const nextImpl = patch.implementationStatus || existing.implementationStatus;
   const nextPublishedAt = patch.publishedAt || existing.publishedAt;
   const nextEventDate = patch.eventDate || existing.eventDate || existing.publishedAt;
@@ -377,6 +392,9 @@ export async function reviseNationalMemoryRecord(
       implementationStatus: nextImpl,
       publishedAt: nextPublishedAt,
       eventDate: nextEventDate,
+      sourceUrl: nextSourceUrl,
+      sourceName: nextSourcePublisher,
+      geographicCoverage: nextGeographicCoverage,
       versionNumber: nextVersion,
       verifiedAt: nextVerification === 'VERIFIED' ? new Date() : existing.verifiedAt,
       updatedAt: new Date(),
@@ -400,7 +418,9 @@ export async function reviseNationalMemoryRecord(
       changeType: patch.changeType,
       changeReason: sanitizeUntrustedText(patch.changeReason, 500),
       changedBy: actorEmail,
-      sourceUrl: existing.sourceUrl,
+      sourceUrl: nextSourceUrl,
+      sourcePublisher: nextSourcePublisher,
+      geographicCoverage: nextGeographicCoverage,
     })
     .returning();
 
