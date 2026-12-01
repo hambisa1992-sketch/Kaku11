@@ -151,6 +151,13 @@ const EMPTY_PARTNER_SUBMISSION = {
   submitterEmail: '',
 };
 
+const EMPTY_DESTINATION_SUBMISSION = {
+  title: '', category: 'nature', region: '', zone: '', woreda: '', locality: '',
+  kebele: '', village: '', settlementType: 'unknown', latitude: '', longitude: '',
+  coordinateSourceUrl: '', summary: '', sourceName: '', sourceUrl: '',
+  sourcePublishedAt: '', evidenceNotes: '', submitterName: '', submitterEmail: '',
+};
+
 const ETHIOPIAN_REGIONS = [
   'Afar Region',
   'Amhara Region',
@@ -207,7 +214,11 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
   const [partnerSubmitting, setPartnerSubmitting] = useState(false);
   const [partnerError, setPartnerError] = useState('');
   const [partnerSuccess, setPartnerSuccess] = useState('');
-  const [partnerSubmission, setPartnerSubmission] = useState(EMPTY_PARTNER_SUBMISSION);
+  const [partnerSubmission, setPartnerSubmission] = useState(EMPTY_PARTNER_SUBMISSION);  const [destinationFormOpen, setDestinationFormOpen] = useState(false);
+  const [destinationSubmitting, setDestinationSubmitting] = useState(false);
+  const [destinationError, setDestinationError] = useState('');
+  const [destinationSuccess, setDestinationSuccess] = useState('');
+  const [destinationSubmission, setDestinationSubmission] = useState(EMPTY_DESTINATION_SUBMISSION);
   const dialogRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -321,6 +332,28 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
     } finally {
       setPartnerSubmitting(false);
     }
+  };
+
+
+  const updateDestinationField = (field: keyof typeof EMPTY_DESTINATION_SUBMISSION, value: string) => {
+    setDestinationSubmission((current) => ({ ...current, [field]: value }));
+  };
+
+  const submitDestinationSuggestion = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setDestinationSubmitting(true); setDestinationError(''); setDestinationSuccess('');
+    try {
+      const hasLat = destinationSubmission.latitude.trim() !== '';
+      const hasLon = destinationSubmission.longitude.trim() !== '';
+      if (hasLat !== hasLon) throw new Error('Enter both latitude and longitude, or leave both blank.');
+      const response = await apiFetch('/api/tourism/intake', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...destinationSubmission, latitude: hasLat ? Number(destinationSubmission.latitude) : null, longitude: hasLon ? Number(destinationSubmission.longitude) : null, coordinateSourceUrl: destinationSubmission.coordinateSourceUrl.trim() || null, sourcePublishedAt: destinationSubmission.sourcePublishedAt.trim() || null, zone: destinationSubmission.zone.trim() || null, woreda: destinationSubmission.woreda.trim() || null, locality: destinationSubmission.locality.trim() || null, kebele: destinationSubmission.kebele.trim() || null, village: destinationSubmission.village.trim() || null, evidenceNotes: destinationSubmission.evidenceNotes.trim() || null }),
+      });
+      const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Unable to submit this destination.');
+      setDestinationSuccess(data.message || 'Your destination suggestion is in the editorial review queue.');
+      setDestinationSubmission(EMPTY_DESTINATION_SUBMISSION);
+    } catch (err) { setDestinationError(err instanceof Error ? err.message : 'Unable to submit this destination right now.'); }
+    finally { setDestinationSubmitting(false); }
   };
 
 
@@ -482,9 +515,38 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
               <button type="button" onClick={() => onAskAssistant('Compare Ethiopian destinations for a visitor. Compare access, seasonality, experiences, available evidence, known limitations and safety-advisory freshness. Do not invent road distances, hotel prices or current safety conditions.')} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Compare places</button>
               <button type="button" onClick={() => onAskAssistant('Find lesser-known rural and community-based tourism places in Ethiopia. Organize by region and provide source links, location confidence, access information and clearly marked evidence gaps. Do not fabricate destinations or services.')} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Discover hidden places</button>
               <button type="button" onClick={() => { setPartnerFormOpen((open) => !open); setPartnerError(''); setPartnerSuccess(''); }} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Suggest a local partner</button>
+              <button type="button" onClick={() => { setDestinationFormOpen((open) => !open); setDestinationError(''); setDestinationSuccess(''); }} className="rounded-full border border-[#b8d4da] bg-white px-4 py-2.5 text-xs font-semibold text-[#07384b]">Suggest a destination</button>
             </div>
           </div>
         </div>
+        {destinationFormOpen && <section className="rounded-2xl border border-[#c9dfe4] bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#1685a0]">Grow Ethiopia’s destination map</p><h3 className="mt-1 text-lg font-bold text-[#07384b]">Suggest a place for KAKU to research</h3><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600">Suggest a major attraction or a small rural place. A public source is required. Suggestions remain unpublished until editorial review.</p></div><button type="button" onClick={() => setDestinationFormOpen(false)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500" aria-label="Close destination suggestion form"><X className="h-4 w-4" /></button></div>
+          {destinationSuccess && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">{destinationSuccess}</p>}
+          {destinationError && <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{destinationError}</p>}
+          <form onSubmit={submitDestinationSuggestion} className="mt-5 grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-slate-700">Destination name<input required minLength={4} maxLength={200} value={destinationSubmission.title} onChange={(e) => updateDestinationField('title', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Type<select value={destinationSubmission.category} onChange={(e) => updateDestinationField('category', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="nature">Nature</option><option value="heritage">Heritage</option><option value="culture">Culture</option><option value="adventure">Adventure</option><option value="wildlife">Wildlife</option><option value="water">Lake / river / waterfall</option><option value="city">City</option><option value="community">Community tourism</option><option value="other">Other</option></select></label>
+            <label className="block text-xs font-medium text-slate-700">Region / chartered city<select required value={destinationSubmission.region} onChange={(e) => updateDestinationField('region', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="">Choose region</option>{ETHIOPIAN_REGIONS.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+            <label className="block text-xs font-medium text-slate-700">Zone<input value={destinationSubmission.zone} onChange={(e) => updateDestinationField('zone', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Woreda<input value={destinationSubmission.woreda} onChange={(e) => updateDestinationField('woreda', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Town / locality<input value={destinationSubmission.locality} onChange={(e) => updateDestinationField('locality', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Kebele<input value={destinationSubmission.kebele} onChange={(e) => updateDestinationField('kebele', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Village<input value={destinationSubmission.village} onChange={(e) => updateDestinationField('village', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Settlement<select value={destinationSubmission.settlementType} onChange={(e) => updateDestinationField('settlementType', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="unknown">Not sure</option><option value="urban">Urban</option><option value="rural">Rural</option><option value="mixed">Mixed</option></select></label>
+            <label className="block text-xs font-medium text-slate-700">Latitude<input type="number" step="any" value={destinationSubmission.latitude} onChange={(e) => updateDestinationField('latitude', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Longitude<input type="number" step="any" value={destinationSubmission.longitude} onChange={(e) => updateDestinationField('longitude', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700 sm:col-span-2">Coordinate source URL<input type="url" value={destinationSubmission.coordinateSourceUrl} onChange={(e) => updateDestinationField('coordinateSourceUrl', e.target.value)} placeholder="https://…" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700 sm:col-span-2">Description<textarea required minLength={15} maxLength={1500} rows={3} value={destinationSubmission.summary} onChange={(e) => updateDestinationField('summary', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Source publisher<input required value={destinationSubmission.sourceName} onChange={(e) => updateDestinationField('sourceName', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Source date (if known)<input value={destinationSubmission.sourcePublishedAt} onChange={(e) => updateDestinationField('sourcePublishedAt', e.target.value)} placeholder="YYYY-MM-DD or unknown" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700 sm:col-span-2">Original source URL<input required type="url" value={destinationSubmission.sourceUrl} onChange={(e) => updateDestinationField('sourceUrl', e.target.value)} placeholder="https://…" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700 sm:col-span-2">Evidence notes<textarea value={destinationSubmission.evidenceNotes} onChange={(e) => updateDestinationField('evidenceNotes', e.target.value)} rows={2} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Your name<input required minLength={2} value={destinationSubmission.submitterName} onChange={(e) => updateDestinationField('submitterName', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="block text-xs font-medium text-slate-700">Your email<input required type="email" value={destinationSubmission.submitterEmail} onChange={(e) => updateDestinationField('submitterEmail', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
+            <label className="flex items-start gap-2 text-[11px] text-slate-500 sm:col-span-2"><input required type="checkbox" className="mt-0.5" /><span>I understand this is a research suggestion, not a published listing, and it will be reviewed before publication.</span></label>
+            <div className="flex items-center gap-3 sm:col-span-2"><button type="submit" disabled={destinationSubmitting} className="rounded-full bg-[#07384b] px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-60">{destinationSubmitting ? 'Submitting…' : 'Submit destination for review'}</button><span className="text-[11px] text-slate-500">Possible duplicates are flagged for review.</span></div>
+          </form>
+        </section>}
         {partnerFormOpen && <section className="rounded-2xl border border-[#c9dfe4] bg-white p-5 shadow-sm sm:p-6"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#1685a0]">Build the local tourism network</p><h3 className="mt-1 text-lg font-bold text-[#07384b]">Suggest a hotel, guide or travel service</h3><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600">Send a public-facing provider for editorial review. Suggestions are not published automatically, and KAKU does not imply endorsement or confirm credentials until checks are completed.</p></div><button type="button" onClick={() => setPartnerFormOpen(false)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500" aria-label="Close partner suggestion form"><X className="h-4 w-4" /></button></div>
           {partnerSuccess && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">{partnerSuccess}</p>}
           {partnerError && <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{partnerError}</p>}
