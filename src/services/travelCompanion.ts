@@ -9,10 +9,6 @@ export interface TravelRecommendationRequest {
   preferredActivities?: string[];
 }
 
-function isReviewedDestination(row: typeof domainProfiles.$inferSelect): boolean {
-  return row.verificationStatus === 'VERIFIED' && row.dataOrigin !== 'seed_reference';
-}
-
 export async function generateTravelItinerary(req: TravelRecommendationRequest) {
   const allDestinations = await db.select().from(domainProfiles).where(
     and(eq(domainProfiles.domain, 'tourism'), eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'))
