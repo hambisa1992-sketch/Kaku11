@@ -52,6 +52,7 @@ export async function getDevelopmentObservatory(filters?: {
       ).length,
       disputed: allRows.filter((project) => project.verificationStatus === 'DISPUTED').length,
     },
+    announcementVsCompletionNotice: 'Project announcements, plans, construction progress and operational completion are distinct lifecycle states. Only evidence-reviewed records are displayed.',
     coverageNotice: allRows.length === 0
       ? 'No evidence-reviewed national project records are currently available.'
       : 'Project status is limited to evidence-reviewed records. Announcements and forecasts are not treated as completed outcomes.',
