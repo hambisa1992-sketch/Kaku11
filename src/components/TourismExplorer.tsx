@@ -120,6 +120,26 @@ type TourismBundle = {
   definition?: { label?: string; subtitle?: string; overview?: string; disclaimer?: string };
 };
 
+type TourismSource = {
+  id: string;
+  group: string;
+  name: string;
+  publisher: string;
+  jurisdiction: string;
+  description: string;
+  url: string;
+  sourceType: string;
+  integrationStatus: string;
+  contentRightsStatus: string;
+  languages: string[];
+};
+
+type TourismSourceBundle = {
+  sources?: TourismSource[];
+  summary?: { registered?: number; discoveryOnly?: number; connectorConfigured?: number; collecting?: number; editoriallyReviewed?: number };
+  notice?: string;
+};
+
 const EMPTY_PARTNER_SUBMISSION = {
   providerName: '',
   serviceType: 'Tour operator',
@@ -148,23 +168,7 @@ const ETHIOPIAN_REGIONS = [
   'Dire Dawa',
 ];
 
-const NATIONAL_TOURISM_SOURCES = [
-  { group: 'National tourism', name: 'Visit Ethiopia', description: 'National destination discovery, heritage, culture and visitor information.', url: 'https://www.visitethiopia.et/', role: 'National tourism publisher' },
-  { group: 'City tourism', name: 'Addis Ababa Tourism', description: 'City attractions, museums, parks and visitor information.', url: 'https://aatc.gov.et/', role: 'City tourism source' },
-  { group: 'Regional tourism', name: 'Oromia Tourism Commission', description: 'Regional destinations, nature, heritage and rural tourism discovery.', url: 'https://oromiatourismcommission.et/destinations/', role: 'Regional tourism source' },
-  { group: 'Regional tourism', name: 'South Ethiopia Tourism Bureau', description: 'Regional tourism information and destination leads.', url: 'https://setourismbureau.gov.et/', role: 'Regional tourism source' },
-  { group: 'Regional tourism', name: 'Central Ethiopia Culture & Tourism Bureau', description: 'Regional culture, heritage and destination information.', url: 'https://www.cerboct.gov.et/', role: 'Regional tourism source' },
-  { group: 'City tourism', name: 'Bahir Dar Tourism', description: 'Local visitor information and attractions around Bahir Dar.', url: 'https://visitbahirdartourism.et/', role: 'City tourism source' },
-  { group: 'Regional tourism', name: 'East Hararghe Culture & Tourism', description: 'Local heritage and tourism information for East Hararghe.', url: 'https://www.ehzculture.gov.et/', role: 'Zone-level tourism source' },
-  { group: 'Regional information', name: 'Southwest Ethiopia Regional Communications', description: 'Regional government information and source leads for local destinations.', url: 'https://southwestcommunications.gov.et/', role: 'Regional source lead' },
-  { group: 'Regional tourism', name: 'Visit Afar', description: 'Afar destinations, Danakil landscapes, heritage and regional visitor guidance.', url: 'https://visit-afar.com/', role: 'Regional tourism portal' },
-  { group: 'Regional tourism', name: 'Somali Regional State Culture & Tourism Bureau', description: 'Somali Region heritage, culture, tourism research and destination information.', url: 'https://srsboct.gov.et/', role: 'Regional tourism bureau' },
-  { group: 'National institutions', name: 'Ethiopian Ministry of Tourism', description: 'National tourism policy, reports, institutions and official information.', url: 'https://mot.gov.et/', role: 'Federal tourism institution' },
-  { group: 'Regional discovery', name: 'Government Communication Service · Regional States', description: 'Directory of regional government communication portals to help discover additional local source publishers.', url: 'https://www.gcs.gov.et/en/regional-states/', role: 'Regional source directory' },
-  { group: 'Regional tourism', name: 'Visit Oromia', description: 'Oromia destination discovery and regional tourism information.', url: 'https://visitoromia.org/destinations', role: 'Regional tourism portal' },
-  { group: 'Nature & protected areas', name: 'Ethiopian Wildlife Conservation Authority', description: 'Protected areas and wildlife conservation information.', url: 'https://ewca.gov.et/', role: 'Protected-area authority' },
-  { group: 'World heritage', name: 'UNESCO World Heritage Centre · Ethiopia', description: 'Internationally documented World Heritage properties and state-party records.', url: 'https://whc.unesco.org/en/statesparties/et', role: 'International heritage source' },
-] as const;
+
 const textValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
 function evidenceStatusLabel(value?: string | null) {
@@ -190,6 +194,7 @@ function hasCoordinates(place: Destination) {
 
 export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: string) => void }) {
   const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [tourismSources, setTourismSources] = useState<TourismSource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -207,6 +212,17 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
 
   useEffect(() => {
     let active = true;
+    apiFetch('/api/tourism/sources')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Tourism source registry is temporarily unavailable.');
+        return response.json() as Promise<TourismSourceBundle>;
+      })
+      .then((bundle) => {
+        if (active) setTourismSources(Array.isArray(bundle.sources) ? bundle.sources : []);
+      })
+      .catch(() => {
+        if (active) setTourismSources([]);
+      });
     apiFetch('/api/domains/tourism')
       .then(async (response) => {
         if (!response.ok) throw new Error('Tourism catalogue is temporarily unavailable.');
@@ -494,22 +510,22 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
             <h2 className="mt-1 font-editorial text-2xl font-semibold text-[#07384b]">Ethiopia’s tourism knowledge, connected</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">KAKU is building one searchable destination experience from national, regional, city, heritage and protected-area sources. These publishers remain the original sources; open them to check their latest information and attribution.</p>
           </div>
-          <span className="rounded-full bg-[#edf6f7] px-3 py-1.5 text-[11px] font-semibold text-[#07516a]">{NATIONAL_TOURISM_SOURCES.length} source portals</span>
+          <span className="rounded-full bg-[#edf6f7] px-3 py-1.5 text-[11px] font-semibold text-[#07516a]">{tourismSources.length} source portals</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {NATIONAL_TOURISM_SOURCES.map((source) => (
+          {tourismSources.map((source) => (
             <article key={source.name} className="flex min-w-0 flex-col rounded-xl border border-slate-200 p-4 transition hover:border-[#9ccbd7] hover:shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#1685a0]">{source.group}</span>
-                <span className="text-[10px] text-slate-400">{source.role}</span>
+                <span className="text-[10px] text-slate-400">{source.jurisdiction}</span>
               </div>
               <h3 className="mt-2 text-sm font-semibold text-[#07384b]">{source.name}</h3>
               <p className="mt-1 flex-1 text-xs leading-5 text-slate-600">{source.description}</p>
-              <a href={source.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Open original source <ArrowUpRight className="h-3 w-3" /></a>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{source.integrationStatus.replaceAll('_', ' ')}</span><a href={source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Open original source <ArrowUpRight className="h-3 w-3" /></a></div>
             </article>
           ))}
         </div>
-        <p className="text-[11px] leading-5 text-slate-500">Source-directory links are discovery leads, not proof that every page is currently reachable or that its content has been imported. KAKU publishes destination claims only with their own source records and editorial review. No partnership or endorsement is implied.</p>
+        <p className="text-[11px] leading-5 text-slate-500">All {tourismSources.length} entries are currently discovery-only: no automated connector or content-rights clearance is claimed. A source becomes integrated only after access, permitted-use, provenance and editorial-review checks. These links do not imply partnership or endorsement.</p>
       </section>
       {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</div>}
       {loading && <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading the national destination catalogue…</div>}
