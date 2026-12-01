@@ -636,11 +636,11 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
     const classification = deriveEvidenceClassification({
       recordType: 'analysis',
       sourceCategory: source.category,
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'UNVERIFIED',
     });
     const implStatus = deriveImplementationStatus({
       recordType: 'analysis',
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'UNVERIFIED',
       title,
       summary: classified.evidenceSummary || journal,
     });
@@ -659,8 +659,8 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
         dataOrigin: 'live_collected',
         isSeedData: false,
         language: 'en',
-        region: classified.entities.locations[0] || 'National',
-        geographicCoverage: classified.entities.locations[0] ? 'regional' : 'national',
+        region: classified.entities.locations[0] || null,
+        geographicCoverage: classified.entities.locations[0] ? 'regional' : null,
         issuingInstitution: journal,
         evidenceClassification: classification,
         implementationStatus: implStatus,
@@ -669,7 +669,7 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
         sourceName: journal,
         sourceUrl: link,
         contentHash: hash,
-        publishedAt: pubDate || 'Not provided',
+        publishedAt: pubDate || 'unknown',
         eventDate: pubDate,
         versionNumber: 1,
         entities: classified.entities,
@@ -800,7 +800,7 @@ async function syncPublicHtmlHeadlines(
         sourceName: source.publisher,
         sourceUrl: item.link,
         contentHash: hash,
-        publishedAt: pubDate || 'Not provided',
+        publishedAt: pubDate || 'unknown',
         eventDate: pubDate,
         versionNumber: 1,
         entities: classified.entities,
@@ -932,7 +932,7 @@ export async function runSourceCollection(
 
         const usableExcerpt = normalizeFeedExcerpt(item.excerpt);
         const hasUsableExcerpt = usableExcerpt.length > 0;
-        const recordVerificationStatus = hasUsableExcerpt ? 'PUBLISHED' : 'PENDING';
+        const recordVerificationStatus = 'UNVERIFIED';
         const classified = await aiProvider.classifyCollectedItem(
           item.title,
           usableExcerpt,
@@ -970,12 +970,12 @@ export async function runSourceCollection(
             domain: classified.domain,
             recordType: rssRecType,
             verificationStatus: recordVerificationStatus,
-            reviewStatus: 'published',
+            reviewStatus: 'pending_review',
             dataOrigin: 'live_collected',
             isSeedData: false,
             language: source.language || 'en',
-            region: classified.entities.locations[0] || 'National',
-            geographicCoverage: classified.entities.locations[0] ? 'regional' : 'national',
+            region: classified.entities.locations[0] || null,
+            geographicCoverage: classified.entities.locations[0] ? 'regional' : null,
             issuingInstitution: source.publisher,
             evidenceClassification: rssClassification,
             implementationStatus: rssImplStatus,
