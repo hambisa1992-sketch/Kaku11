@@ -1,5 +1,6 @@
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '../db/index.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 import { claimEvidence, knowledgeRecords } from '../db/schema.ts';
 
 export type EvidenceVerdict =
@@ -144,13 +145,40 @@ export async function getCorroborationReport(): Promise<EvaluatedClaimCluster[]>
       recordTitle: knowledgeRecords.title,
       recordSlug: knowledgeRecords.slug,
       recordDomain: knowledgeRecords.domain,
+      recordSourceName: knowledgeRecords.sourceName,
+      recordSourceUrl: knowledgeRecords.sourceUrl,
+      recordPublishedAt: knowledgeRecords.publishedAt,
+      recordGeographicCoverage: knowledgeRecords.geographicCoverage,
+      recordVerificationStatus: knowledgeRecords.verificationStatus,
+      recordReviewStatus: knowledgeRecords.reviewStatus,
+      recordDataOrigin: knowledgeRecords.dataOrigin,
     })
     .from(claimEvidence)
     .innerJoin(knowledgeRecords, eq(claimEvidence.knowledgeRecordId, knowledgeRecords.id))
     .where(and(eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference')));
 
+  const eligibleRows = rows.filter((row) =>
+    hasPublicFactualProvenance({
+      sourceUrl: row.recordSourceUrl,
+      sourceName: row.recordSourceName,
+      publishedAt: row.recordPublishedAt,
+      geographicCoverage: row.recordGeographicCoverage,
+      verificationStatus: row.recordVerificationStatus,
+      reviewStatus: row.recordReviewStatus,
+      dataOrigin: row.recordDataOrigin,
+    }) &&
+    hasPublicFactualProvenance({
+      sourceUrl: row.claim.sourceUrl,
+      sourcePublisher: row.claim.sourcePublisher,
+      sourcePublishedAt: row.claim.publishedDate,
+      geographicScope: row.recordGeographicCoverage,
+      verificationStatus: row.claim.confidenceStatus,
+      reviewStatus: row.recordReviewStatus,
+      dataOrigin: row.recordDataOrigin,
+    })
+  );
   const clusters = new Map<string, ClaimEvaluationInput[]>();
-  for (const row of rows) {
+  for (const row of eligibleRows) {
     const c = row.claim;
     const key = c.claimKey || `rec-${c.knowledgeRecordId}-${c.id}`;
     const list = clusters.get(key) || [];
