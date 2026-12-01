@@ -2,22 +2,94 @@ import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { createPool, db } from '../src/db/index.ts';
-import { knowledgeRecordVersions, knowledgeRecords } from '../src/db/schema.ts';
+import { knowledgeRecordVersions, knowledgeRecords, nationalProjectHistory, nationalProjects } from '../src/db/schema.ts';
 import {
   createNationalMemoryRecord,
   getNationalMemoryRecordWithHistory,
   queryNationalMemory,
   reviseNationalMemoryRecord,
 } from '../src/services/nationalMemory.ts';
+import { getCitiesDirectory } from '../src/services/cityIntelligence.ts';
+import { getEntityDirectory, getEthiopiaOpportunityGraph } from '../src/services/knowledgeGraph.ts';
+import { getNationalAssets } from '../src/services/nationalAssets.ts';
+import { getTravelDestinationsWithBusinesses } from '../src/services/travelCompanion.ts';
+import { updateObservatoryProjectWithHistory } from '../src/services/nationalObservatory.ts';
 
 const createdIds: number[] = [];
+const createdProjectIds: number[] = [];
 
 after(async () => {
+  for (const id of createdProjectIds) {
+    await db.delete(nationalProjectHistory).where(eq(nationalProjectHistory.projectId, id));
+    await db.delete(nationalProjects).where(eq(nationalProjects.id, id));
+  }
   for (const id of createdIds) {
     await db.delete(knowledgeRecordVersions).where(eq(knowledgeRecordVersions.knowledgeRecordId, id));
     await db.delete(knowledgeRecords).where(eq(knowledgeRecords.id, id));
   }
   await createPool().end();
+});
+
+test('empty national datasets remain empty instead of generating example records', async () => {
+  const [cities, assets, entities, graph, travel] = await Promise.all([
+    getCitiesDirectory(),
+    getNationalAssets(),
+    getEntityDirectory({}),
+    getEthiopiaOpportunityGraph(),
+    getTravelDestinationsWithBusinesses(),
+  ]);
+  assert.equal(cities.totalCities, 0);
+  assert.equal(assets.assets.length, 0);
+  assert.equal(entities.entities.length, 0);
+  assert.equal(graph.summary.totalNodes, 0);
+  assert.equal(graph.summary.totalEdges, 0);
+  assert.equal(travel.destinations.length, 0);
+  assert.equal(travel.businesses.length, 0);
+});
+
+test('project status changes archive complete before-and-after states with new evidence', async () => {
+  const suffix = `project-integration-${Date.now()}`;
+  const [project] = await db.insert(nationalProjects).values({
+    slug: suffix,
+    name: `CI test project ${suffix}`,
+    description: 'Test-only project record for history validation; not a national project.',
+    sector: 'test_fixture',
+    region: 'Test scope',
+    locationName: 'Test location only',
+    responsibleOrg: 'KAKU CI fixture',
+    announcedDate: '2026-01-01',
+    status: 'Planned',
+    expectedBenefits: 'No real-world benefits; test fixture only.',
+    verificationStatus: 'VERIFIED',
+    dataOrigin: 'test_fixture',
+    supportingSources: [{
+      name: 'KAKU CI test fixture',
+      url: `https://example.org/${suffix}`,
+      publishedDate: '2026-01-01',
+    }],
+    sourcePublisher: 'KAKU CI test fixture',
+    sourcePublishedAt: '2026-01-01',
+    geographicScope: 'Test fixture scope only',
+    lastVerifiedAt: '2026-01-01',
+  }).returning();
+  createdProjectIds.push(project.id);
+
+  const result = await updateObservatoryProjectWithHistory(project.id, {
+    status: 'Under construction',
+    verificationStatus: 'VERIFIED',
+    changeReason: 'CI integration test checks source-backed project history.',
+    sourceUrl: `https://example.org/${suffix}/update`,
+    sourcePublisher: 'KAKU CI revised fixture',
+    sourcePublishedAt: '2026-02-01',
+    geographicScope: 'Test fixture scope only, revised',
+  }, 'ci@example.invalid');
+
+  assert.ok(result);
+  assert.equal(result.project.status, 'Under construction');
+  assert.equal(result.historyEntry.previousStatus, 'Planned');
+  assert.equal(result.historyEntry.newStatus, 'Under construction');
+  assert.ok(result.historyEntry.previousState);
+  assert.ok(result.historyEntry.newState);
 });
 
 test('National Memory keeps AI discoveries pending and preserves prior evidence on revision', async () => {
