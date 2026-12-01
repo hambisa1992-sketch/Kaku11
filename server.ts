@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { and, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from './src/db/index.ts';
 import {
@@ -313,11 +313,11 @@ app.get('/api/overview', async (_req, res) => {
           entities: knowledgeRecords.entities,
         })
         .from(knowledgeRecords)
-        .where(eq(knowledgeRecords.reviewStatus, 'published'))
+         .where(and(eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference')))
         .orderBy(desc(knowledgeRecords.publishedAt), desc(knowledgeRecords.id))
         .limit(36),
-      db.select().from(economicIndicators),
-      db.select().from(nationalProjects).orderBy(desc(nationalProjects.lastVerifiedAt)),
+      db.select().from(economicIndicators).where(ne(economicIndicators.dataOrigin, 'seed_reference')),
+      db.select().from(nationalProjects).where(ne(nationalProjects.dataOrigin, 'seed_reference')).orderBy(desc(nationalProjects.lastVerifiedAt)),
       db.select().from(sources).where(eq(sources.isActive, true)),
       db.select().from(ingestionJobs).orderBy(desc(ingestionJobs.startedAt)).limit(10),
     ]);
@@ -426,7 +426,7 @@ app.get('/api/projects', async (req, res) => {
     const sector = typeof req.query.sector === 'string' ? req.query.sector.trim() : '';
     const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
 
-    const conditions = [];
+    const conditions = [ne(nationalProjects.dataOrigin, 'seed_reference')];
     if (sector && sector !== 'all') {
       conditions.push(eq(nationalProjects.sector, sector));
     }
@@ -452,9 +452,9 @@ app.get('/api/map', async (req, res) => {
 
     const [locations, projects] = await Promise.all([
       category && category !== 'all' && category !== 'project'
-        ? db.select().from(mapLocations).where(eq(mapLocations.category, category))
-        : db.select().from(mapLocations),
-      db.select().from(nationalProjects),
+        ? db.select().from(mapLocations).where(and(eq(mapLocations.category, category), eq(mapLocations.verificationStatus, 'VERIFIED')))
+        : db.select().from(mapLocations).where(eq(mapLocations.verificationStatus, 'VERIFIED')),
+      db.select().from(nationalProjects).where(and(ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED'))),
     ]);
 
     const projectMarkers = projects.map((p) => ({
@@ -487,7 +487,7 @@ app.get('/api/map', async (req, res) => {
             summary: l.summary,
             sourceName: l.sourceName,
             sourceUrl: l.sourceUrl,
-            verificationStatus: 'PUBLISHED',
+            verificationStatus: l.verificationStatus,
           }));
 
     res.json({
