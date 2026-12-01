@@ -1,66 +1,64 @@
-# KAKU Seed Data Audit — First Pass
+# KAKU National Data Integrity Audit
 
-Audit date: 2026-11-29  
-Scope: static seed definitions in `src/services/seedData.ts`, the evidence-status presentation, and the collection path. This is a source-code audit, not a direct inspection of every production database row or every external publisher page.
+Audit date: 2026-12-01
 
-## Findings and corrective actions
+## Decision
 
-### 1. Undated macroeconomic seed values
+KAKU must not contain hardcoded national facts presented as live or verified information. This applies to statistics, prices, rankings, destinations, institutions, projects, infrastructure corridors, and business listings.
 
-The initial seed contained:
-- Real GDP growth: 7.1%, with no explicit reference year.
-- Nominal GDP: $163.7B, with no explicit reference year.
-- Population: 126.5M, with no explicit reference year.
+Application code may define product behaviour, security rules, labels and domain taxonomies. It must not invent or seed national factual records.
 
-These values could be mistaken for current figures. The initial seed now withholds them until a successful World Bank API refresh and labels them Pending Review. The World Bank API collector writes the actual reference year into `reportingPeriod` when it successfully retrieves a value.
+## Changes applied in this branch
 
-The corresponding correction also applies to existing rows only when `data_origin = seed_reference`. Live API values are explicitly excluded and will not be overwritten.
+- `src/services/seedData.ts` no longer inserts national facts or source-registry entries. A new or empty database remains empty until real data is ingested.
+- Removed hardcoded regional and domain profile baselines, city profiles, national asset lists, project baselines, market-price baselines, opportunity leads, corroboration claims, canonical entity/link catalogues, and tourism destination/itinerary examples from their runtime service modules.
+- Automatic seed calls were removed from domain, city, asset, benchmark, project, labour, public-service, climate, market, and graph retrieval paths.
+- The homepage no longer presents static commodity, heritage, and destination spotlights as current KAKU records.
+- The map no longer draws hardcoded infrastructure corridors or a hand-authored national perimeter. It plots only reviewed database coordinates.
+- Tourism and business search locations, destination lists, itinerary inputs, and business selectors now derive from database records rather than fixed example locations or business names.
+- New factual knowledge records require a safe source URL, publisher, valid publication date, and explicit geographic scope.
+- AI-classified collection results remain unverified and pending editorial review.
+- Approved community contributions enter National Memory only after the required provenance is supplied.
+- Self-submitted businesses remain unverified and pending review. Missing coordinates remain null rather than receiving a default point.
+- Project status changes require new source evidence and create a history entry.
+- Knowledge revisions preserve the prior version and its source URL, publisher, and geographic scope.
+- Economic indicator API refreshes archive the previous value before updating it.
+- Search, project, map, tourism, business, and domain retrieval paths filter out seed-reference or unreviewed factual records.
 
-### 2. High-impact policy indicators with generic source URLs
+## Evidence and publication standard
 
-The seeded NBE exchange-rate regime and IMF ECF indicators linked to institutional landing pages rather than the exact directive/press release or program document. They are now Pending Review until exact supporting documents and currentness checks are attached. Existing seed-reference rows receive the same narrow correction; live API rows are not affected.
+Every published factual record must retain:
+1. Exact source URL.
+2. Publisher or issuing institution.
+3. Publication date or reporting period, distinguished from KAKU's collection/check date.
+4. Geographic scope.
+5. Verification and editorial-review state.
+6. Historical versions or snapshots when facts change.
 
-### 3. Curated briefings without sufficient claim-level evidence
+AI discovery is not verification. A source being official or reputable does not automatically verify every claim. Missing values remain unknown or not yet collected; they are never replaced with fabricated numbers, dates, locations, rankings, prices, or business names.
 
-The following eight seed briefings were marked Pending Review:
-- Major exports and agricultural commodity profile
-- Foreign investment establishment guide
-- UNESCO heritage and tourism destinations
-- Geography, federal regions, history and languages overview
-- Higher education, public universities and TVET overview
-- Public health infrastructure overview
-- Living and working in Addis Ababa guide
-- Telecommunications liberalization and digital finance
+## Legacy database data
 
-The investment guide is especially consequential: its capital thresholds and market-access statements need to be checked against the current investment proclamation, regulations, directives, and sector-specific restrictions. A general EIC homepage is not adequate legal evidence.
+This is a code and retrieval audit, not a direct inspection of the production database or every historical record.
 
-The export profile had only one broad World Bank overview reference for a detailed ranking of export commodities. That is insufficient to establish the full merchandise-export basket and relative ranking. It remains Pending Review until the claims are tied to current trade statistics and exact sources.
+Existing database rows are not deleted by this change. Public retrieval now excludes legacy `seed_reference` records and requires verified status for the affected factual datasets. New verification-status columns default to `UNVERIFIED`. Historical rows with ambiguous provenance must be reviewed before being re-published.
 
-The FX reform briefing remains Disputed in the seed baseline; its supporting source links also need to be replaced with exact evidence documents.
+No production data has been deleted, and this branch has not been merged or deployed.
 
-### 4. Collection evidence
+## Remaining verification work
 
-- RSS/Atom descriptions now pass through a boilerplate filter for common paywall, subscription, cookie, and access prompts.
-- An RSS headline with no usable excerpt remains discoverable but is Pending Review and explicitly described as headline-only.
-- HTML headline-only collection is always Pending Review. KAKU no longer uses an AI-generated interpretation of a headline as the record summary or article evidence.
-- A usable feed excerpt is labeled Source-reported, not Verified. AI classification remains a routing aid, not verification.
+- Inspect production database contents and confirm the schema changes apply safely under the current Render/Drizzle deployment process.
+- Audit every remaining factual table and every frontend fallback for evidence completeness.
+- Verify that all authorized import paths populate publisher, URL, date/reporting period, geographic scope, and status consistently.
+- Complete integration tests for source ingestion, contribution approval, AI review, history preservation, map filtering, and empty-data states.
+- Confirm the UI visibly distinguishes Verified, Corroborated, Source-reported, Pending Review, Disputed, Outdated, and Unknown.
 
-### 5. Status language
+## Release acceptance
 
-The legacy `PUBLISHED` status is now displayed as **Source-reported**, with a tooltip explaining that publication by a source does not mean KAKU independently verified each claim. Unknown statuses display as **Status not specified**, rather than silently defaulting to Published.
-
-The distinction between KAKU's last-check date and the publisher's release date is also explicit in the economic snapshot.
-
-## Remaining audit work
-
-This first pass does not certify the whole platform. The following work remains:
-1. Inspect production database rows and all 12 domain bundles for stale seed records, generic URLs, missing dates, unsupported verification statuses, and AI-generated summaries.
-2. Replace landing-page links with exact source documents, legal instruments, datasets, and article URLs.
-3. Verify every material economic indicator's source series, unit, reference period, release date, and actual/estimate/forecast basis.
-4. Audit project status, cost, location, implementation dates, and responsible institutions against dated primary evidence.
-5. Check that corroboration counts genuinely independent origins rather than syndicated or press-release copies.
-6. Review all high-impact legal, investment, health, public-service, and safety content with appropriate primary sources and editorial review.
-
-## Safety of database correction
-
-The code applies the narrow legacy corrections during seed initialization only to rows whose origin is still `seed_reference`. It does not overwrite `live_api` indicator values or non-seed knowledge records. No schema migration is introduced.
+A release is not considered fully compliant until:
+- no production-facing path displays hardcoded national factual records;
+- all published factual records have traceable provenance and explicit scope;
+- AI discoveries cannot bypass human review;
+- changed records preserve their earlier versions;
+- empty datasets display a clear unknown/not-collected state;
+- every dashboard, map, report and search result reads from the shared evidence-backed database.
