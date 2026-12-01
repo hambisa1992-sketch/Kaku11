@@ -196,6 +196,7 @@ export async function getClimateResilienceIntel(filters?: {
   const rows = await db
     .select()
     .from(climateResilienceIntel)
+    .where(eq(climateResilienceIntel.verificationStatus, 'VERIFIED'))
     .orderBy(desc(climateResilienceIntel.lastVerifiedAt));
 
   const q = filters?.q?.trim().toLowerCase() || '';
