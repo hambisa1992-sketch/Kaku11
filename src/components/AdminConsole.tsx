@@ -187,6 +187,25 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     verificationStatus: string,
     reviewStatus: string
   ) => {
+    const changeReason = window.prompt('Explain the editorial decision and evidence reviewed:');
+    if (!changeReason?.trim()) return;
+
+    const evidence: Record<string, string> = {};
+    if (verificationStatus === 'VERIFIED' || verificationStatus === 'CORROBORATED') {
+      const sourcePublisher = window.prompt('New corroborating source publisher:');
+      if (!sourcePublisher?.trim()) return;
+      const sourceUrl = window.prompt('New corroborating source URL:');
+      if (!sourceUrl?.trim()) return;
+      const publishedAt = window.prompt('Source publication date (YYYY-MM-DD):');
+      if (!publishedAt?.trim()) return;
+      const geographicCoverage = window.prompt('Geographic scope stated by the source:');
+      if (!geographicCoverage?.trim()) return;
+      evidence.sourcePublisher = sourcePublisher.trim();
+      evidence.sourceUrl = sourceUrl.trim();
+      evidence.publishedAt = publishedAt.trim();
+      evidence.geographicCoverage = geographicCoverage.trim();
+    }
+
     setActionBusy(`verify-${id}`);
     try {
       const token = await getIdToken();
@@ -196,11 +215,16 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ verificationStatus, reviewStatus }),
+        body: JSON.stringify({ verificationStatus, reviewStatus, changeReason: changeReason.trim(), ...evidence }),
       });
-      if (!res.ok) throw new Error('Verification update failed');
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || 'Verification update failed.');
+      }
       await loadAdminData();
       onDataChanged();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'Verification update failed.');
     } finally {
       setActionBusy(null);
     }
