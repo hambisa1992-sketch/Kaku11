@@ -41,7 +41,6 @@ export async function getRfqs() {
 
 export async function addQuotationToRfq(rfqId: number, quote: {
   supplierId: number;
-  supplierName: string;
   price: string;
   quantity: string;
   specifications: string;
@@ -52,9 +51,19 @@ export async function addQuotationToRfq(rfqId: number, quote: {
 }) {
   const [rfq] = await db.select().from(businessRfqs).where(eq(businessRfqs.id, rfqId));
   if (!rfq) throw new Error('RFQ not found');
+  const [supplier] = await db.select({
+    id: businessDirectory.id,
+    name: businessDirectory.name,
+  }).from(businessDirectory).where(eq(businessDirectory.id, quote.supplierId)).limit(1);
+  if (!supplier) throw new Error('Supplier business not found');
 
   const currentQuotes = (rfq.quotations as Array<any>) || [];
-  const updatedQuotes = [...currentQuotes, { ...quote, submittedAt: new Date().toISOString() }];
+  const updatedQuotes = [...currentQuotes, {
+    ...quote,
+    supplierName: supplier.name,
+    verificationStatus: 'unverified',
+    submittedAt: new Date().toISOString(),
+  }];
 
   const [updated] = await db.update(businessRfqs)
     .set({
