@@ -66,6 +66,7 @@ const CONFIDENCE_STYLES: Record<string, string> = {
   moderate: 'bg-sky-50 text-sky-800 border-sky-200',
   partial: 'bg-amber-50 text-amber-800 border-amber-200',
   sparse: 'bg-red-50 text-red-800 border-red-200',
+  not_assessed: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
 export function NationalIntelligenceView({
@@ -766,7 +767,7 @@ export function NationalIntelligenceView({
                               CONFIDENCE_STYLES[r.computedConfidence]
                             }`}
                           >
-                            {r.computedConfidence}
+                            {r.computedConfidence === 'not_assessed' ? 'Not assessed' : r.computedConfidence}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums">{r.counts.knowledgeRecords}</td>
