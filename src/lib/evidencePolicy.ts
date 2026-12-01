@@ -86,7 +86,7 @@ export function hasPublicFactualProvenance(record: {
     scope.trim() &&
     ['VERIFIED', 'CORROBORATED', 'PUBLISHED'].includes(status) &&
     record.dataOrigin !== 'seed_reference' &&
-    record.reviewStatus !== 'pending_review',
+    (record.reviewStatus === undefined || record.reviewStatus === null || record.reviewStatus === 'published'),
   );
 }
 
