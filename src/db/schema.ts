@@ -126,6 +126,8 @@ export const knowledgeRecordVersions = pgTable('knowledge_record_versions', {
   changeReason: text('change_reason').notNull(),
   changedBy: text('changed_by').notNull().default('system'),
   sourceUrl: text('source_url').notNull(),
+  sourcePublisher: text('source_publisher'),
+  geographicCoverage: text('geographic_coverage'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
