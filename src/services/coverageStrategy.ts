@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { businessDirectory, ethiopiaRegions } from '../db/schema.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export interface CoverageAnalytics {
   totalBusinesses: number;
@@ -19,14 +20,16 @@ export async function getRegionalCoverageAnalytics(): Promise<CoverageAnalytics>
     db.select().from(ethiopiaRegions).where(eq(ethiopiaRegions.verificationStatus, 'VERIFIED')),
   ]);
 
+  const eligibleBusinesses = businesses.filter(hasPublicFactualProvenance);
+  const eligibleRegions = regions.filter(hasPublicFactualProvenance);
   const regionCounts: Record<string, number> = {};
   const categoryCounts: Record<string, number> = {};
-  for (const business of businesses) {
+  for (const business of eligibleBusinesses) {
     regionCounts[business.region] = (regionCounts[business.region] || 0) + 1;
     categoryCounts[business.category] = (categoryCounts[business.category] || 0) + 1;
   }
 
-  const byRegion = regions.map((region) => ({
+  const byRegion = eligibleRegions.map((region) => ({
     region: region.name,
     count: regionCounts[region.name] || 0,
     coverageTier: 'not_assessed' as const,
@@ -35,11 +38,11 @@ export async function getRegionalCoverageAnalytics(): Promise<CoverageAnalytics>
   const byCategory = Object.entries(categoryCounts).map(([category, count]) => ({ category, count }));
 
   return {
-    totalBusinesses: businesses.length,
+    totalBusinesses: eligibleBusinesses.length,
     byRegion,
     byCategory,
     missingGaps: [],
-    coverageNotice: businesses.length === 0
+    coverageNotice: eligibleBusinesses.length === 0
       ? 'No evidence-reviewed business listings are currently available. Regional and sector coverage has not yet been assessed.'
       : 'Counts include only evidence-reviewed business listings. Coverage tiers and national gaps are not inferred from listing counts.',
   };
