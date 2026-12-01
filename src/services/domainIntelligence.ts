@@ -266,7 +266,7 @@ export async function getRegionDetailBySlug(slug: string) {
     .replace(' Peoples’ Region', '');
   const pattern = `%${shortName}%`;
 
-  const [profiles, records, projects, relatedEntities] = await Promise.all([
+  const [profiles, records, projects, relatedEntities, relatedEntityEvidence] = await Promise.all([
     db.select().from(domainProfiles).where(and(eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'), ilike(domainProfiles.region, pattern))),
     db
       .select({
@@ -290,6 +290,7 @@ export async function getRegionDetailBySlug(slug: string) {
       .limit(20),
     db.select().from(nationalProjects).where(and(eq(nationalProjects.verificationStatus, 'VERIFIED'), ne(nationalProjects.dataOrigin, 'seed_reference'), ilike(nationalProjects.region, pattern))),
     db.select().from(entities).where(and(eq(entities.verificationStatus, 'VERIFIED'), ilike(entities.region, pattern))),
+    db.select().from(entitySourceEvidence),
   ]);
 
   return {
@@ -304,7 +305,20 @@ export async function getRegionDetailBySlug(slug: string) {
       verificationStatus: project.verificationStatus,
       dataOrigin: project.dataOrigin,
     })),
-    entities: relatedEntities,
+    entities: relatedEntities.filter((entity) =>
+      relatedEntityEvidence.some((link) =>
+        link.entityId === entity.id &&
+        ((link.knowledgeRecordId !== null && records.some((record) => record.id === link.knowledgeRecordId && hasPublicFactualProvenance(record))) ||
+         (link.nationalProjectId !== null && projects.some((project) => project.id === link.nationalProjectId && hasPublicFactualProvenance({
+           sourceUrl: project.supportingSources?.[0]?.url,
+           sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+           sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+           geographicScope: project.geographicScope,
+           verificationStatus: project.verificationStatus,
+           dataOrigin: project.dataOrigin,
+         }))))
+      )
+    ),
   };
 }
 
