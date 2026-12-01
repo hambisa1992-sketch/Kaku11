@@ -22,61 +22,6 @@ function project(lat: number, lng: number): [number, number] {
   return [x, y];
 }
 
-// Calibrated simplified national perimeter polygon of Ethiopia from real lat/lng waypoints
-const ETHIOPIA_OUTLINE_COORDS: Array<[number, number]> = [
-  [14.88, 37.9],
-  [14.55, 39.2],
-  [13.6, 40.3],
-  [12.7, 41.3],
-  [12.4, 42.3],
-  [11.7, 41.9],
-  [11.0, 42.95],
-  [10.0, 43.3],
-  [8.98, 44.0],
-  [8.0, 48.0],
-  [6.7, 47.2],
-  [5.0, 45.1],
-  [4.2, 41.9],
-  [3.9, 40.9],
-  [3.5, 39.0],
-  [4.4, 36.1],
-  [4.6, 35.4],
-  [5.4, 34.4],
-  [6.3, 34.1],
-  [7.7, 33.1],
-  [8.4, 33.0],
-  [9.4, 34.1],
-  [10.7, 34.6],
-  [11.3, 35.0],
-  [12.7, 36.0],
-  [13.8, 36.5],
-  [14.5, 36.6],
-  [14.88, 37.9],
-];
-
-// Major verified transport & logistics corridors
-const CORRIDORS: Array<{ name: string; points: Array<[number, number]>; type: string }> = [
-  {
-    name: 'Addis Ababa–Djibouti Railway Corridor',
-    type: 'railway',
-    points: [
-      [8.9806, 38.7578],
-      [8.54, 39.27],
-      [9.5931, 41.8661],
-      [11.0, 42.9],
-    ],
-  },
-  {
-    name: 'Modjo–Hawassa Expressway Spine',
-    type: 'road',
-    points: [
-      [8.5867, 39.1211],
-      [7.9267, 38.7167],
-      [7.0621, 38.4763],
-    ],
-  },
-];
-
 const LAYER_OPTIONS = [
   { id: 'all', label: 'All Layers' },
   { id: 'project', label: 'Development Projects' },
@@ -132,14 +77,7 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
     return projects.find((p) => p.id === pid) || null;
   }, [selectedMarker, projects]);
 
-  const outlinePath = useMemo(() => {
-    return (
-      ETHIOPIA_OUTLINE_COORDS.map(([lat, lng], idx) => {
-        const [x, y] = project(lat, lng);
-        return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-      }).join(' ') + ' Z'
-    );
-  }, []);
+
 
   return (
     <section className="space-y-6">
@@ -152,8 +90,7 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
             Ethiopia Live Intelligence Map
           </h2>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Verified coordinates for regional capitals, UNESCO destinations, industrial parks,
-            agricultural zones, and national development corridors.
+            Only evidence-reviewed coordinates from KAKU’s shared database are plotted. Locations without reviewed geographic evidence are not displayed.
           </p>
         </div>
 
@@ -190,7 +127,7 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
         <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 text-xs text-slate-500">
             <span className="font-mono tabular-nums">
-              {filteredMarkers.length} verified locations · 3.2°N–15.0°N, 32.8°E–48.2°E
+              {filteredMarkers.length} evidence-reviewed locations
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -269,36 +206,6 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
                 );
               })}
 
-              {/* Ethiopia territory perimeter */}
-              <path
-                d={outlinePath}
-                fill="#FFFFFF"
-                stroke="#084868"
-                strokeWidth="1.75"
-                strokeLinejoin="round"
-              />
-
-              {/* Major verified corridors */}
-              {CORRIDORS.map((corridor) => {
-                const d = corridor.points
-                  .map(([lat, lng], idx) => {
-                    const [x, y] = project(lat, lng);
-                    return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-                  })
-                  .join(' ');
-                return (
-                  <path
-                    key={corridor.name}
-                    d={d}
-                    fill="none"
-                    stroke={corridor.type === 'railway' ? '#BB9445' : '#2592B1'}
-                    strokeWidth="2.2"
-                    strokeDasharray={corridor.type === 'railway' ? '6 4' : undefined}
-                    opacity={0.75}
-                  />
-                );
-              })}
-
               {/* Markers */}
               {filteredMarkers.map((marker) => {
                 const [x, y] = project(marker.latitude, marker.longitude);
@@ -347,9 +254,6 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#0F766E]" /> Industrial Park
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-4 border-t-2 border-dashed border-[#BB9445]" /> Addis–Djibouti Rail
             </span>
           </div>
         </div>
