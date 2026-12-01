@@ -215,7 +215,7 @@ export async function getJobsSkillsIntelligence(filters?: {
   recordKind?: string;
   q?: string;
 }) {
-  await ensureJobsSkillsSeed();
+
   const rows = await db
     .select()
     .from(jobsSkillsIntelligence)
