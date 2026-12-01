@@ -39,11 +39,22 @@ async function ensureRateLimitTable(): Promise<void> {
  * Enforces an atomic, shared fixed-window limit in PostgreSQL.
  * The hashed bucket key avoids storing raw client IP addresses in this table.
  */
-export function rateLimit(maxRequests: number, windowMs: number) {
+export interface RateLimitOptions {
+  /** Stable logical endpoint scope; use this for parameterized routes. */
+  scope?: string;
+  /** Use authenticated account identity instead of the request IP. */
+  identity?: 'ip' | 'user';
+}
+
+export function rateLimit(maxRequests: number, windowMs: number, options: RateLimitOptions = {}) {
   return (req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const routeKey = `${req.method}:${req.baseUrl}${req.path}`;
-    const bucketKey = sha256(`${clientIp}:${routeKey}`);
+    const authRequest = req as import('express').Request & { dbUser?: { uid: string } };
+    const identity = options.identity === 'user'
+      ? `user:${authRequest.dbUser?.uid || `anonymous:${clientIp}`}`
+      : `ip:${clientIp}`;
+    const routeKey = options.scope || `${req.method}:${req.baseUrl}${req.path}`;
+    const bucketKey = sha256(`${identity}:${routeKey}`);
 
     void (async () => {
       await ensureRateLimitTable();
@@ -75,9 +86,7 @@ export function rateLimit(maxRequests: number, windowMs: number) {
         | { request_count: number; retry_after_seconds: number }
         | undefined;
 
-      if (!row) {
-        throw new Error('Rate-limit counter did not return a result.');
-      }
+      if (!row) throw new Error('Rate-limit counter did not return a result.');
 
       if (Number(row.request_count) > maxRequests) {
         res.setHeader('Retry-After', String(Math.max(1, Number(row.retry_after_seconds) || 1)));
