@@ -14,6 +14,7 @@ import {
   claimEvidence,
   commercialListings,
   communitySubmissions,
+  tourismDestinationIntake,
   economicIndicators,
   ingestionJobs,
   knowledgeRecords,
@@ -23,6 +24,7 @@ import {
   users,
 } from './src/db/schema.ts';
 import { AuthRequest, optionalAuth, requireAuth, requireRole } from './src/middleware/auth.ts';
+import { normalizeTourismName } from './src/services/tourismIntake.ts';
 import { rateLimit } from './src/middleware/rateLimit.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from './src/lib/security.ts';
 import { AiServiceError, aiProvider } from './src/services/aiProvider.ts';
@@ -713,6 +715,135 @@ app.post('/api/submissions', rateLimit(10, 60 * 1000), async (req, res) => {
   } catch (error) {
     console.error('Community submission failed:', error);
     res.status(500).json({ error: 'Unable to save community submission.' });
+  }
+});
+
+const tourismDestinationIntakeSchema = z.object({
+  title: z.string().min(4).max(200),
+  category: z.enum(['nature', 'heritage', 'culture', 'adventure', 'wildlife', 'water', 'city', 'community', 'other']),
+  region: z.string().min(2).max(120),
+  zone: z.string().max(120).optional().nullable(),
+  woreda: z.string().max(120).optional().nullable(),
+  locality: z.string().max(120).optional().nullable(),
+  kebele: z.string().max(120).optional().nullable(),
+  village: z.string().max(120).optional().nullable(),
+  settlementType: z.enum(['urban', 'rural', 'mixed', 'unknown']).default('unknown'),
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
+  coordinateSourceUrl: z.string().url().refine(isSafeHttpUrl, 'Coordinate source must be a safe public URL').optional().nullable(),
+  summary: z.string().min(15).max(1500),
+  sourceName: z.string().min(2).max(160),
+  sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Source must be a safe public URL'),
+  sourcePublishedAt: z.string().max(30).optional().nullable(),
+  evidenceNotes: z.string().max(1200).optional().nullable(),
+  submitterName: z.string().min(2).max(120),
+  submitterEmail: z.string().email().max(160),
+}).superRefine((value, context) => {
+  if ((value.latitude == null) !== (value.longitude == null)) {
+    context.addIssue({ code: 'custom', message: 'Provide both latitude and longitude, or leave both blank.', path: ['latitude'] });
+  }
+});
+
+app.post('/api/tourism/intake', rateLimit(5, 60 * 1000), async (req, res) => {
+  const parsed = tourismDestinationIntakeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid destination suggestion.' });
+  }
+  try {
+    const data = parsed.data;
+    const normalizedName = normalizeTourismName(data.title);
+    const normalizedRegion = normalizeTourismName(data.region);
+    const [possibleDuplicate] = await db.select({ id: tourismDestinationIntake.id })
+      .from(tourismDestinationIntake)
+      .where(and(
+        eq(tourismDestinationIntake.normalizedName, normalizedName),
+        eq(tourismDestinationIntake.normalizedRegion, normalizedRegion)
+      ))
+      .orderBy(desc(tourismDestinationIntake.createdAt))
+      .limit(1);
+
+    const [created] = await db.insert(tourismDestinationIntake).values({
+      title: sanitizeUntrustedText(data.title, 200),
+      normalizedName,
+      category: data.category,
+      region: sanitizeUntrustedText(data.region, 120),
+      normalizedRegion,
+      zone: data.zone ? sanitizeUntrustedText(data.zone, 120) : null,
+      woreda: data.woreda ? sanitizeUntrustedText(data.woreda, 120) : null,
+      locality: data.locality ? sanitizeUntrustedText(data.locality, 120) : null,
+      kebele: data.kebele ? sanitizeUntrustedText(data.kebele, 120) : null,
+      village: data.village ? sanitizeUntrustedText(data.village, 120) : null,
+      settlementType: data.settlementType,
+      latitude: data.latitude ?? null,
+      longitude: data.longitude ?? null,
+      coordinateSourceUrl: data.coordinateSourceUrl || null,
+      summary: sanitizeUntrustedText(data.summary, 1500),
+      sourceName: sanitizeUntrustedText(data.sourceName, 160),
+      sourceUrl: data.sourceUrl,
+      sourcePublishedAt: data.sourcePublishedAt || null,
+      evidenceNotes: data.evidenceNotes ? sanitizeUntrustedText(data.evidenceNotes, 1200) : null,
+      submitterName: sanitizeUntrustedText(data.submitterName, 120),
+      submitterEmail: data.submitterEmail.trim().toLowerCase(),
+      status: 'pending_review',
+      duplicateCandidateId: possibleDuplicate?.id ?? null,
+    }).returning();
+
+    return res.status(201).json({
+      submission: created,
+      duplicateCandidate: possibleDuplicate ? { id: possibleDuplicate.id } : null,
+      message: possibleDuplicate
+        ? 'Your suggestion was saved for review and flagged for a possible duplicate. It will not be published automatically.'
+        : 'Your destination suggestion was saved for editorial review. It will not be published automatically.',
+    });
+  } catch (error) {
+    console.error('Tourism destination intake failed:', error);
+    return res.status(500).json({ error: 'Unable to save this destination suggestion.' });
+  }
+});
+
+app.get('/api/admin/tourism/intake', requireAuth, requireRole(['admin', 'editor']), async (req, res) => {
+  try {
+    const status = typeof req.query.status === 'string' ? req.query.status : 'pending_review';
+    const allowedStatuses = ['pending_review', 'needs_more_evidence', 'possible_duplicate', 'approved_for_editorial_import', 'rejected'];
+    if (!allowedStatuses.includes(status)) return res.status(400).json({ error: 'Unsupported review status.' });
+    const rows = await db.select().from(tourismDestinationIntake)
+      .where(eq(tourismDestinationIntake.status, status))
+      .orderBy(desc(tourismDestinationIntake.createdAt))
+      .limit(100);
+    return res.json({ submissions: rows, status, limit: 100 });
+  } catch (error) {
+    console.error('Tourism intake review queue failed:', error);
+    return res.status(500).json({ error: 'Unable to load tourism review queue.' });
+  }
+});
+
+const tourismIntakeReviewSchema = z.object({
+  status: z.enum(['needs_more_evidence', 'possible_duplicate', 'approved_for_editorial_import', 'rejected']),
+  reviewerNotes: z.string().min(5).max(1500),
+});
+
+app.patch('/api/admin/tourism/intake/:id/review', requireAuth, requireRole(['admin', 'editor']), async (req: AuthRequest, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid intake record ID.' });
+  const parsed = tourismIntakeReviewSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid review decision.' });
+  try {
+    const [updated] = await db.update(tourismDestinationIntake).set({
+      status: parsed.data.status,
+      reviewerNotes: sanitizeUntrustedText(parsed.data.reviewerNotes, 1500),
+      reviewedBy: req.dbUser?.email || req.user?.uid || 'authorized-reviewer',
+      reviewedAt: new Date(),
+    }).where(eq(tourismDestinationIntake.id, id)).returning();
+    if (!updated) return res.status(404).json({ error: 'Destination suggestion not found.' });
+    return res.json({
+      submission: updated,
+      message: parsed.data.status === 'approved_for_editorial_import'
+        ? 'Approved for a separate editorial import step. This decision does not publish a destination.'
+        : 'Review decision saved.',
+    });
+  } catch (error) {
+    console.error('Tourism intake review decision failed:', error);
+    return res.status(500).json({ error: 'Unable to save review decision.' });
   }
 });
 
