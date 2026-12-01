@@ -330,8 +330,8 @@ export async function reviseNationalMemoryRecord(
     patch.evidenceClassification || patch.implementationStatus
   );
   const requiresNewEvidence = factualContentChanged ||
-    nextVerification === 'VERIFIED' || nextVerification === 'CORROBORATED' ||
-    patch.changeType === 'source_corroboration';
+    nextVerification === 'VERIFIED' || nextVerification === 'CORROBORATED' || nextVerification === 'PUBLISHED' ||
+    patch.reviewStatus === 'published' || patch.changeType === 'source_corroboration';
 
   if (isAiPromotion && patch.changeType !== 'source_corroboration') {
     throw new Error('AI-generated discoveries remain unverified until a source-corroboration review.');
