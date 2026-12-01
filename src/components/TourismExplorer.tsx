@@ -148,6 +148,18 @@ const ETHIOPIAN_REGIONS = [
   'Dire Dawa',
 ];
 
+const NATIONAL_TOURISM_SOURCES = [
+  { group: 'National tourism', name: 'Visit Ethiopia', description: 'National destination discovery, heritage, culture and visitor information.', url: 'https://www.visitethiopia.et/', role: 'National tourism publisher' },
+  { group: 'City tourism', name: 'Addis Ababa Tourism', description: 'City attractions, museums, parks and visitor information.', url: 'https://aatc.gov.et/', role: 'City tourism source' },
+  { group: 'Regional tourism', name: 'Oromia Tourism Commission', description: 'Regional destinations, nature, heritage and rural tourism discovery.', url: 'https://oromiatourismcommission.et/destinations/', role: 'Regional tourism source' },
+  { group: 'Regional tourism', name: 'South Ethiopia Tourism Bureau', description: 'Regional tourism information and destination leads.', url: 'https://setourismbureau.gov.et/', role: 'Regional tourism source' },
+  { group: 'Regional tourism', name: 'Central Ethiopia Culture & Tourism Bureau', description: 'Regional culture, heritage and destination information.', url: 'https://www.cerboct.gov.et/', role: 'Regional tourism source' },
+  { group: 'City tourism', name: 'Bahir Dar Tourism', description: 'Local visitor information and attractions around Bahir Dar.', url: 'https://visitbahirdartourism.et/', role: 'City tourism source' },
+  { group: 'Regional tourism', name: 'East Hararghe Culture & Tourism', description: 'Local heritage and tourism information for East Hararghe.', url: 'https://ehzculture.gov.et/', role: 'Zone-level tourism source' },
+  { group: 'Regional information', name: 'Southwest Ethiopia Regional Communications', description: 'Regional government information and source leads for local destinations.', url: 'https://southwestcommunications.gov.et/', role: 'Regional source lead' },
+  { group: 'Nature & protected areas', name: 'Ethiopian Wildlife Conservation Authority', description: 'Protected areas and wildlife conservation information.', url: 'https://ewca.gov.et/', role: 'Protected-area authority' },
+  { group: 'World heritage', name: 'UNESCO World Heritage Centre · Ethiopia', description: 'Internationally documented World Heritage properties and state-party records.', url: 'https://whc.unesco.org/en/statesparties/et', role: 'International heritage source' },
+] as const;
 const textValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
 function evidenceStatusLabel(value?: string | null) {
@@ -470,6 +482,30 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
         </section>}
       </section>
 
+      <section className="space-y-4 rounded-2xl border border-[#dce8eb] bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#1685a0]">One national discovery network</p>
+            <h2 className="mt-1 font-editorial text-2xl font-semibold text-[#07384b]">Ethiopia’s tourism knowledge, connected</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">KAKU is building one searchable destination experience from national, regional, city, heritage and protected-area sources. These publishers remain the original sources; open them to check their latest information and attribution.</p>
+          </div>
+          <span className="rounded-full bg-[#edf6f7] px-3 py-1.5 text-[11px] font-semibold text-[#07516a]">{NATIONAL_TOURISM_SOURCES.length} source portals</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {NATIONAL_TOURISM_SOURCES.map((source) => (
+            <article key={source.name} className="flex min-w-0 flex-col rounded-xl border border-slate-200 p-4 transition hover:border-[#9ccbd7] hover:shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#1685a0]">{source.group}</span>
+                <span className="text-[10px] text-slate-400">{source.role}</span>
+              </div>
+              <h3 className="mt-2 text-sm font-semibold text-[#07384b]">{source.name}</h3>
+              <p className="mt-1 flex-1 text-xs leading-5 text-slate-600">{source.description}</p>
+              <a href={source.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Open original source <ArrowUpRight className="h-3 w-3" /></a>
+            </article>
+          ))}
+        </div>
+        <p className="text-[11px] leading-5 text-slate-500">Source-directory links are discovery leads, not proof that every page is currently reachable or that its content has been imported. KAKU publishes destination claims only with their own source records and editorial review. No partnership or endorsement is implied.</p>
+      </section>
       {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</div>}
       {loading && <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading the national destination catalogue…</div>}
       {!loading && !error && destinations.length === 0 && (
