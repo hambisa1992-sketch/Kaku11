@@ -246,7 +246,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Publish failed');
-      setFeedback(`Published curated knowledge record: ${json.record.title}`);
+      setFeedback(`Saved ${json.record.title} to National Memory with status ${json.record.verificationStatus}.`);
       setNewRecord({
         title: '',
         summary: '',
@@ -436,7 +436,10 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
         },
         body: JSON.stringify({ status, reviewerNotes }),
       });
-      if (!res.ok) throw new Error('Submission review update failed');
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || 'Submission review update failed');
+      }
       setFeedback(`Submission #${id} marked ${status}.`);
       await loadAdminData();
     } catch (err) {
@@ -889,15 +892,31 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
                   <p className="text-slate-500">
                     Submitted by {sub.submitterName} ({sub.submitterEmail})
                     {sub.organizationName ? ` · Org: ${sub.organizationName}` : ''}
-                    {sub.sourceUrl ? ` · Source: ${sub.sourceUrl}` : ''}
                   </p>
+                  <div className="rounded-md bg-slate-50 p-2 text-slate-600 space-y-1">
+                    <p>Publisher: {sub.sourcePublisher || 'Unknown / not supplied'}</p>
+                    <p>Source: {sub.sourceUrl || 'Not supplied'}</p>
+                    <p>Publication date: {sub.sourcePublishedAt || 'Unknown / not supplied'}</p>
+                    <p>Geographic scope: {sub.geographicScope || 'Unknown / not supplied'}</p>
+                  </div>
                   {sub.status === 'pending_review' && (
+                    <>
+                    {sub.submissionType === 'business_listing' ? (
+                      <p className="text-amber-800">Business listings must use the dedicated business verification workflow.</p>
+                    ) : (!sub.sourceUrl || !sub.sourcePublisher || !sub.sourcePublishedAt || !sub.geographicScope) ? (
+                      <p className="text-amber-800">Approval is blocked until source URL, publisher, publication date and geographic scope are supplied.</p>
+                    ) : null}
                     <div className="flex items-center gap-2 pt-1">
                       <button
                         type="button"
-                        disabled={actionBusy === `sub-${sub.id}`}
+                        disabled={
+                          actionBusy === `sub-${sub.id}` ||
+                          sub.submissionType === 'business_listing' ||
+                          !sub.sourceUrl || !sub.sourcePublisher ||
+                          !sub.sourcePublishedAt || !sub.geographicScope
+                        }
                         onClick={() =>
-                          handleReviewSubmission(sub.id, 'approved', 'Verified by editorial desk')
+                          handleReviewSubmission(sub.id, 'approved', 'Evidence reviewed by editorial desk')
                         }
                         className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#084868] text-white rounded-md cursor-pointer"
                       >
@@ -916,6 +935,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
                         <span>Reject</span>
                       </button>
                     </div>
+                    </>
                   )}
                 </div>
               ))}
