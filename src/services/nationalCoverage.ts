@@ -192,7 +192,7 @@ export async function getNationalCoverageIntelligence() {
         verificationStatus: inst.verificationStatus,
         officialUrl: inst.officialUrl,
         linkedRecordsCount: linkedRecords.length,
-        coverageConfidence: linkedRecords.length >= 3 ? 'high' : linkedRecords.length >= 1 ? 'moderate' : 'sparse',
+        coverageConfidence: 'not_assessed',
       };
     });
 
@@ -202,8 +202,9 @@ export async function getNationalCoverageIntelligence() {
       'Missing or sparse data in KAKU indicates uncollected, unpublished, or unverified evidence—never non-existence in Ethiopia.',
     summary: {
       regionsTracked: regionCoverage.length,
-      wellCoveredRegions: regionCoverage.filter((r) => r.computedConfidence === 'high' || r.computedConfidence === 'moderate').length,
-      sparseRegions: regionCoverage.filter((r) => r.computedConfidence === 'sparse').length,
+      wellCoveredRegions: 0,
+      sparseRegions: 0,
+      regionsNotAssessed: regionCoverage.length,
       sectorsTracked: sectorCoverage.length,
       federalInstitutionsTracked: federalInstitutions.length,
       totalPublishedRecords: records.length,
