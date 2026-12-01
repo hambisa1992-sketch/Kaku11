@@ -95,7 +95,11 @@ export async function updateVerificationDimensionItem(
       status: params.status,
       changedBy: params.reviewedBy,
       timestamp: new Date().toISOString(),
-      note: params.reviewNotes || 'Status updated by auditor'
+      note: params.reviewNotes || 'Status updated by auditor',
+      sourcePublisher: params.sourcePublisher || existing.sourcePublisher,
+      sourceUrl: params.sourceUrl || existing.sourceUrl,
+      sourcePublishedAt: params.sourcePublishedAt || existing.sourcePublishedAt,
+      geographicScope: params.geographicScope || existing.geographicScope
     }
   ];
 
