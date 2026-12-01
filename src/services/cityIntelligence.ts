@@ -72,9 +72,8 @@ export async function getCityDossierBySlug(slug: string) {
 
   const cityNamePattern = `%${entity.name}%`;
 
-  const [aliases, locations, milestones, projects, assets, businesses, records] = await Promise.all([
+  const [aliases, milestones, projects, assets, businesses, records] = await Promise.all([
     db.select().from(entityAliases).where(eq(entityAliases.entityId, entity.id)),
-    Promise.resolve([]),
     db
       .select()
       .from(cityTransformationMilestones)
