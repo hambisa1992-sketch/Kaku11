@@ -7,6 +7,7 @@ import {
   sources,
 } from '../db/schema.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../lib/security.ts';
+import { assertFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export type EvidenceClassification =
   | 'verified_fact'
@@ -177,6 +178,12 @@ export async function createNationalMemoryRecord(input: {
   isAiGenerated?: boolean;
   actorEmail: string;
 }) {
+  assertFactualProvenance({
+    sourceUrl: input.sourceUrl,
+    sourcePublisher: input.sourceName,
+    publishedAt: input.publishedAt,
+    geographicScope: input.geographicCoverage,
+  });
   if (!isSafeHttpUrl(input.sourceUrl)) {
     throw new Error('Source URL must be a valid public http/https URL.');
   }
@@ -250,13 +257,13 @@ export async function createNationalMemoryRecord(input: {
       isSeedData: false,
       language: 'en',
       region: sanitizeUntrustedText(input.region || 'National', 100),
-      geographicCoverage: input.geographicCoverage || (input.region !== 'National' ? 'regional' : 'national'),
+      geographicCoverage: input.geographicCoverage!.trim(),
       issuingInstitution: sanitizeUntrustedText(input.issuingInstitution || input.sourceName, 160),
       evidenceClassification: safeClassification,
       implementationStatus: implStatus,
       sourceName: sanitizeUntrustedText(input.sourceName, 160),
       sourceUrl: input.sourceUrl.trim(),
-      sourceReliabilityScore: input.sourceReliabilityScore ?? 85,
+      sourceReliabilityScore: input.sourceReliabilityScore,
       retentionPolicy: input.retentionPolicy || 'permanent_national_archive',
       accessScope: input.accessScope || 'public_published',
       contentHash: hash,
