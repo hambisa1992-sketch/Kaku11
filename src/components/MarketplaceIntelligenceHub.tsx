@@ -48,9 +48,10 @@ export function MarketplaceIntelligenceHub() {
   const [paymentData, setPaymentData] = useState<any>(null);
   const [contributions, setContributions] = useState<any[]>([]);
   const [destinationsData, setDestinationsData] = useState<any>(null);
+  const [businessOptions, setBusinessOptions] = useState<any[]>([]);
 
   // Business Copilot state
-  const [copilotBizId, setCopilotBizId] = useState<number>(1);
+  const [copilotBizId, setCopilotBizId] = useState<number>(0);
   const [copilotData, setCopilotData] = useState<any>(null);
   const [newLeadForm, setNewLeadForm] = useState({
     contactName: '',
@@ -69,13 +70,13 @@ export function MarketplaceIntelligenceHub() {
   const [generatingTravel, setGeneratingTravel] = useState(false);
 
   // Trust & Verification dimensions state
-  const [selectedBizId, setSelectedBizId] = useState<number>(1);
+  const [selectedBizId, setSelectedBizId] = useState<number>(0);
   const [dimensions, setDimensions] = useState<any[]>([]);
   const [showFraudModal, setShowFraudModal] = useState(false);
   const [showAppealModal, setShowAppealModal] = useState(false);
   const [fraudForm, setFraudForm] = useState({
     targetType: 'business' as const,
-    targetId: '1',
+    targetId: '',
     reportType: 'suspicious_listing' as const,
     reporterEmail: '',
     reporterPhone: '',
@@ -83,7 +84,7 @@ export function MarketplaceIntelligenceHub() {
     evidenceUrl: ''
   });
   const [appealForm, setAppealForm] = useState({
-    businessId: 1,
+    businessId: 0,
     appealReason: '',
     justification: ''
   });
@@ -93,7 +94,7 @@ export function MarketplaceIntelligenceHub() {
   const [contributeForm, setContributeForm] = useState({
     submissionType: 'research_paper' as const,
     domain: 'agriculture',
-    region: 'Oromia Region',
+    region: '',
     title: '',
     organizationName: '',
     summary: '',
@@ -113,8 +114,8 @@ export function MarketplaceIntelligenceHub() {
     category: 'Construction & Materials',
     title: '',
     requirements: '',
-    deliveryLocation: 'Addis Ababa',
-    deadline: '2026-12-31',
+    deliveryLocation: '',
+    deadline: '',
     budget: ''
   });
 
@@ -125,6 +126,26 @@ export function MarketplaceIntelligenceHub() {
   useEffect(() => {
     fetchActiveData();
   }, [activeTab]);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/business-marketplace')
+      .then((response) => response.ok ? response.json() : { businesses: [] })
+      .then((data) => {
+        if (!active) return;
+        const verifiedBusinesses = data.businesses || [];
+        setBusinessOptions(verifiedBusinesses);
+        if (verifiedBusinesses.length > 0) {
+          setCopilotBizId((current) => current || verifiedBusinesses[0].id);
+          setSelectedBizId((current) => current || verifiedBusinesses[0].id);
+          setAppealForm((current) => ({ ...current, businessId: current.businessId || verifiedBusinesses[0].id }));
+        }
+      })
+      .catch(() => {
+        if (active) setBusinessOptions([]);
+      });
+    return () => { active = false; };
+  }, []);
 
   const fetchActiveData = async () => {
     try {
@@ -210,7 +231,7 @@ export function MarketplaceIntelligenceHub() {
         body: JSON.stringify({
           days: travelDays,
           profile: travelProfile,
-          regionsOfInterest: ['Addis Ababa', 'Amhara Region', 'Oromia Region']
+          regionsOfInterest: Array.from(new Set((destinationsData?.destinations || []).map((destination: any) => destination.region).filter(Boolean)))
         })
       });
       if (res.ok) {
@@ -835,12 +856,8 @@ export function MarketplaceIntelligenceHub() {
                 }}
                 className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
               >
-                <option value={1}>Sheraton Addis (Addis Ababa)</option>
-                <option value={2}>Haile Grand Addis Ababa</option>
-                <option value={3}>Kuriftu Resort & Spa (Bishoftu)</option>
-                <option value={4}>Simien Mountain Lodge</option>
-                <option value={8}>Gebeta Software Plc</option>
-                <option value={11}>Habesha Steel Mills Plc</option>
+                <option value={0}>Select an evidence-reviewed business</option>
+                {businessOptions.map((business) => <option key={business.id} value={business.id}>{business.name} — {business.cityTown}</option>)}
               </select>
               <button
                 onClick={() => setShowLeadModal(true)}
@@ -1105,12 +1122,8 @@ export function MarketplaceIntelligenceHub() {
                 }}
                 className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
               >
-                <option value={1}>Sheraton Addis (Addis Ababa)</option>
-                <option value={2}>Haile Grand Addis Ababa</option>
-                <option value={3}>Kuriftu Resort & Spa (Bishoftu)</option>
-                <option value={4}>Simien Mountain Lodge</option>
-                <option value={8}>Gebeta Software Plc</option>
-                <option value={11}>Habesha Steel Mills Plc</option>
+                <option value={0}>Select an evidence-reviewed business</option>
+                {businessOptions.map((business) => <option key={business.id} value={business.id}>{business.name} — {business.cityTown}</option>)}
               </select>
             </div>
 
