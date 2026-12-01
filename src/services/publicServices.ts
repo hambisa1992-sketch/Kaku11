@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { publicServices } from '../db/schema.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 const SERVICE_NOTICE =
   'KAKU provides independent information only. It does not represent government institutions or execute official transactions. Confirm current requirements and fees with the responsible institution.';
@@ -10,8 +11,8 @@ export async function getPublicServices(filters?: {
   institution?: string;
   q?: string;
 }) {
-  const rows = await db.select().from(publicServices)
-    .where(eq(publicServices.verificationStatus, 'VERIFIED'));
+  const rows = (await db.select().from(publicServices)
+    .where(eq(publicServices.verificationStatus, 'VERIFIED'))).filter(hasPublicFactualProvenance);
   const query = filters?.q?.trim().toLowerCase() || '';
 
   const services = rows.filter((service) => {
