@@ -2191,7 +2191,7 @@ const contributionSchema = z.object({
   contentRightsNotice: z.string().max(500).optional(),
 });
 
-app.post('/api/knowledge-contributions', async (req, res) => {
+app.post('/api/knowledge-contributions', rateLimit(10, 60 * 1000), async (req, res) => {
   const parsed = contributionSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid contribution payload.' });
@@ -2205,7 +2205,7 @@ app.post('/api/knowledge-contributions', async (req, res) => {
   }
 });
 
-app.get('/api/knowledge-contributions', async (req, res) => {
+app.get('/api/knowledge-contributions', requireAuth, requireRole(['admin', 'editor']), async (req, res) => {
   const status = req.query.status ? String(req.query.status) : undefined;
   try {
     const contributions = await getKnowledgeContributions(status);
