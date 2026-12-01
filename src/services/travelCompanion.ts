@@ -29,7 +29,7 @@ export async function generateTravelItinerary(req: TravelRecommendationRequest) 
     and(eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED'))
   );
 
-  const tourismBusinesses = businesses.filter((business) =>
+  const tourismBusinesses = businesses.filter(hasPublicFactualProvenance).filter((business) =>
     /hotel|lodge|tour|restaurant|car_rental|transport|guide/i.test(business.category)
   );
 
@@ -94,8 +94,14 @@ export async function getTravelDestinationsWithBusinesses() {
     /hotel|lodge|tour|restaurant|car_rental|transport|guide/i.test(business.category)
   );
 
+  const reviewedDestinations = destinations.filter(hasPublicFactualProvenance);
+  const reviewedBusinesses = businesses.filter(hasPublicFactualProvenance);
+  const tourismReviewedBusinesses = reviewedBusinesses.filter((business) =>
+    /hotel|lodge|tour|restaurant|car_rental|transport|guide/i.test(business.category)
+  );
+
   return {
-    destinations: destinations.map((destination) => ({
+    destinations: reviewedDestinations.map((destination) => ({
       name: destination.title,
       region: destination.region,
       type: destination.subcategory,
@@ -103,11 +109,13 @@ export async function getTravelDestinationsWithBusinesses() {
       summary: destination.summary,
       sourcePublisher: destination.sourceName,
       sourceUrl: destination.sourceUrl,
+      sourcePublishedAt: destination.sourcePublishedAt,
+      geographicScope: destination.geographicScope,
       verificationStatus: destination.verificationStatus,
       dataOrigin: destination.dataOrigin,
     })),
-    servicesCount: tourismBusinesses.length,
-    businesses: tourismBusinesses.map((business) => ({
+    servicesCount: tourismReviewedBusinesses.length,
+    businesses: tourismReviewedBusinesses.map((business) => ({
       name: business.name,
       category: business.category,
       region: business.region,
@@ -116,9 +124,11 @@ export async function getTravelDestinationsWithBusinesses() {
       bookingOptions: business.bookingOptions,
       sourcePublisher: business.sourceName,
       sourceUrl: business.sourceUrl,
+      sourcePublishedAt: business.sourcePublishedAt,
+      geographicScope: business.geographicScope,
       verificationStatus: business.verificationStatus,
     })),
-    coverageNotice: destinations.length === 0
+    coverageNotice: reviewedDestinations.length === 0
       ? 'No evidence-reviewed destination records have been collected yet. Destination coverage is not yet collected.'
       : 'Only evidence-reviewed destination records are shown. Missing locations are not inferred.',
   };
