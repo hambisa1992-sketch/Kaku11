@@ -41,7 +41,9 @@ export async function getRfqs() {
 
 export async function addQuotationToRfq(rfqId: number, quote: {
   supplierId: number;
-  price: string;
+  /** Legacy caller field accepted for compatibility; canonical supplierName is always loaded from businessDirectory. */
+  supplierName?: string;
+  price:
   quantity: string;
   specifications: string;
   deliveryTerms: string;
