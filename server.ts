@@ -2484,7 +2484,10 @@ const reviseMemorySchema = z.object({
     .enum(['announced', 'enacted', 'under_implementation', 'completed', 'planned', 'disputed', 'not_applicable'])
     .optional(),
   eventDate: z.string().min(4).max(30).optional(),
-  publishedAt: z.string().min(4).max(30).optional(),
+  publishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date').optional(),
+  sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL').optional(),
+  sourcePublisher: z.string().min(2).max(180).optional(),
+  geographicCoverage: z.string().min(2).max(160).optional(),
   changeType: z.enum(['editorial_correction', 'status_update', 'source_corroboration', 'retraction']),
   changeReason: z.string().min(5).max(500),
 });
