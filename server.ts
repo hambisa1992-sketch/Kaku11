@@ -499,6 +499,54 @@ app.get('/api/map', async (req, res) => {
   }
 });
 
+const sourceRegistrationSchema = z.object({
+  name: z.string().min(2).max(180),
+  feedUrl: z.string().url(),
+  category: z.string().min(2).max(80),
+  country: z.string().min(2).max(100),
+  language: z.string().min(2).max(12).default('en'),
+  publisher: z.string().min(2).max(180),
+  sourceType: z.enum(['api', 'rss', 'web_public', 'institutional_report', 'research_index']),
+  integrationMethod: z.string().min(5).max(240),
+  accessNotes: z.string().min(5).max(500),
+  collectionFrequencyMinutes: z.number().int().min(15).max(10080).default(360),
+  requiresAuth: z.boolean().default(false),
+});
+
+app.post('/api/sources', rateLimit(10, 60 * 1000), requireAuth, requireRole(['admin', 'editor']), async (req: AuthRequest, res) => {
+  const parsed = sourceRegistrationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid source registration.' });
+  }
+  const data = parsed.data;
+  if (!isSafeHttpUrl(data.feedUrl)) {
+    return res.status(400).json({ error: 'Source feed must use a safe public HTTP or HTTPS URL.' });
+  }
+  try {
+    const normalizedUrl = new URL(data.feedUrl);
+    const [created] = await db.insert(sources).values({
+      name: sanitizeUntrustedText(data.name, 180),
+      domain: normalizedUrl.hostname.toLowerCase(),
+      feedUrl: normalizedUrl.toString(),
+      category: data.category,
+      country: data.country,
+      language: data.language,
+      publisher: sanitizeUntrustedText(data.publisher, 180),
+      sourceType: data.sourceType,
+      integrationMethod: sanitizeUntrustedText(data.integrationMethod, 240),
+      accessNotes: sanitizeUntrustedText(data.accessNotes, 500),
+      collectionFrequencyMinutes: data.collectionFrequencyMinutes,
+      isActive: true,
+      healthStatus: 'registered_unintegrated',
+      requiresAuth: data.requiresAuth,
+    }).returning();
+    res.status(201).json({ source: created });
+  } catch (error) {
+    console.error('Source registration failed:', error);
+    res.status(409).json({ error: 'Source could not be registered; its domain may already exist.' });
+  }
+});
+
 app.get('/api/sources', async (_req, res) => {
   try {
     await ensureInitialSeed();
