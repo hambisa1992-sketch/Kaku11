@@ -362,7 +362,7 @@ function KakuPlatform() {
                   </div>
                 </div>
                 <div className="relative min-h-[300px] overflow-hidden lg:min-h-full">
-                  <img src={addisSkyline} alt="Addis Ababa skyline" className="absolute inset-0 h-full w-full object-cover object-center" />
+                  <img src={addisSkyline} alt="Urban skyline photograph" className="absolute inset-0 h-full w-full object-cover object-center" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#062D43] via-[#062D43]/20 to-transparent lg:bg-gradient-to-r lg:from-[#062D43] lg:via-[#062D43]/20 lg:to-transparent" />
                   <div className="absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-8">
                     <div className="max-w-[260px] rounded-2xl border border-white/20 bg-[#062D43]/75 p-4 shadow-2xl backdrop-blur-md">
