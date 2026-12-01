@@ -129,3 +129,19 @@ These are source-discovery starting points. Check each page's current status, da
 - Public pages distinguish catalogue coverage from verified coverage.
 - Automated tests cover locality hierarchy, coordinate precision, route-distance types, provider verification states, stale volatile fields, missing evidence and source-date handling.
 - Production release requires successful CI, data-quality review, responsive/mobile testing, accessibility review and explicit approval.
+
+## Implemented destination intake and editorial queue
+
+The Tourism Explorer includes a public **Suggest a destination** form backed by `POST /api/tourism/intake`. The intake record captures the proposed destination name and type, region, zone, woreda, locality, kebele, village, settlement type, optional coordinates and coordinate-source URL, summary, source publisher, original source URL, source publication date when known, evidence notes and submitter contact.
+
+Controls:
+- A public source URL and publisher name are required. URLs must pass the server's safe HTTP/HTTPS validation.
+- Coordinates are optional, but latitude and longitude must be supplied together and within valid geographic ranges. A coordinate-source URL can be attached.
+- Names and regions are normalized for duplicate-candidate matching. A possible duplicate is flagged for human review; it is not automatically merged or rejected.
+- Public intake is rate-limited and every new record begins as `pending_review`.
+- Authorized administrators and editors can inspect the queue at `GET /api/admin/tourism/intake` and record a review decision at `PATCH /api/admin/tourism/intake/:id/review`.
+- Review states are `needs_more_evidence`, `possible_duplicate`, `approved_for_editorial_import` and `rejected`. Approval is explicitly **not publication**; a separate editorial import must still create or update the public destination profile with provenance.
+- Reviewer identity, notes and review time are retained. The queue is separate from public destination profiles, so unreviewed submissions cannot appear in the public catalogue.
+
+This intake is a human-contribution channel, not yet an automated source collector. Automated connectors, regional source coverage, claim-level evidence records, photo-rights review and a full editorial dashboard remain subsequent work.
+
