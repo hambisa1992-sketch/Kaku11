@@ -3,6 +3,7 @@ import {
   businessVerifications, 
   businessVerificationItems, 
   businessDirectory,
+  businessDirectoryHistory,
   fraudReports,
   businessAppeals,
   auditLogs
@@ -199,10 +200,24 @@ export async function resolveBusinessAppeal(
 
   if (decision.status === 'approved') {
     // Appeal approval resolves the appeal only; it does not verify the business.
-    // The listing remains unavailable until independent source evidence is reviewed.
-    await db.update(businessDirectory)
-      .set({ status: 'pending_review', verificationStatus: 'UNVERIFIED' })
-      .where(eq(businessDirectory.id, updated.businessId));
+    // Preserve the prior listing state before returning it to evidence review.
+    const [business] = await db.select().from(businessDirectory)
+      .where(eq(businessDirectory.id, updated.businessId)).limit(1);
+    if (business) {
+      await db.insert(businessDirectoryHistory).values({
+        businessId: business.id,
+        snapshot: business as unknown as Record<string, unknown>,
+        sourcePublisher: business.sourceName,
+        sourceUrl: business.sourceUrl,
+        sourcePublishedAt: business.sourcePublishedAt,
+        geographicScope: business.geographicScope,
+        changeReason: 'Business appeal approved; listing returned to pending evidence review without automatic verification.',
+        changedBy: decision.reviewedBy,
+      });
+      await db.update(businessDirectory)
+        .set({ status: 'pending_review', verificationStatus: 'UNVERIFIED' })
+        .where(eq(businessDirectory.id, updated.businessId));
+    }
   }
 
   return updated;
