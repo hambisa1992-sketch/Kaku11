@@ -384,7 +384,6 @@ export async function getNationalAssets(filters?: {
   region?: string;
   q?: string;
 }) {
-  await ensureNationalAssetsSeed();
 
   const conditions = [];
   if (filters?.category && filters.category !== 'all') {
