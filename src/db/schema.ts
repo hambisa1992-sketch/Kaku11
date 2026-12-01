@@ -322,6 +322,10 @@ export const mapLocations = pgTable('map_locations', {
   summary: text('summary').notNull(),
   sourceName: text('source_name').notNull(),
   sourceUrl: text('source_url').notNull(),
+  sourcePublishedAt: text('source_published_at'),
+  geographicScope: text('geographic_scope'),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
   metadata: jsonb('metadata').$type<Record<string, unknown>>(),
 });
 
