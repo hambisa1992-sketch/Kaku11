@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, ne, or } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   benchmarkIndicators,
@@ -120,6 +120,7 @@ export async function retrieveCrossDomainEvidence(
   }
   const recordFilter = and(
     eq(knowledgeRecords.reviewStatus, 'published'),
+    ne(knowledgeRecords.dataOrigin, 'seed_reference'),
     recordSearchConditions.length > 0 ? or(...recordSearchConditions) : undefined
   );
 
@@ -145,8 +146,8 @@ export async function retrieveCrossDomainEvidence(
       .where(recordFilter)
       .orderBy(desc(knowledgeRecords.collectedAt))
       .limit(tokens.length > 0 ? 500 : 200),
-    db.select().from(nationalProjects).limit(50),
-    db.select().from(economicIndicators).limit(40),
+    db.select().from(nationalProjects).where(and(ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED'))).limit(50),
+    db.select().from(economicIndicators).where(ne(economicIndicators.dataOrigin, 'seed_reference')).limit(40),
     db.select().from(domainProfiles).limit(150),
     db.select().from(ethiopiaRegions).limit(20),
     db.select().from(cityProfiles).limit(30),
