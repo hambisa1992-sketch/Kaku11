@@ -6,6 +6,7 @@ import {
   missingFactualProvenance,
   normalizeAiDiscoveryStatus,
   normalizeGeographicScope,
+  hasPublicFactualProvenance,
 } from '../src/lib/evidencePolicy.ts';
 
 test('factual publication requires source URL, publisher, publication date and geographic scope', () => {
@@ -60,4 +61,23 @@ test('unknown geographic scope stays unknown instead of being inferred', () => {
   assert.equal(normalizeGeographicScope(['', '  ']), null);
   assert.equal(normalizeGeographicScope(['Nekemte', ' Nekemte ', 'East Wollega']), 'Nekemte, East Wollega');
   assert.equal(normalizeGeographicScope(['Oromia', 42, null]), 'Oromia');
+});
+
+test('public factual retrieval requires a source, publisher, date or reporting period, scope and reviewed status', () => {
+  const complete = {
+    sourceUrl: 'https://example.org/report',
+    sourceName: 'Example Publisher',
+    reportingPeriod: '2025 Annual',
+    geographicScope: 'Ethiopia, national',
+    verificationStatus: 'PUBLISHED',
+    dataOrigin: 'live_api',
+  };
+  assert.equal(hasPublicFactualProvenance(complete), true);
+  assert.equal(hasPublicFactualProvenance({ ...complete, sourceUrl: null }), false);
+  assert.equal(hasPublicFactualProvenance({ ...complete, sourceName: '' }), false);
+  assert.equal(hasPublicFactualProvenance({ ...complete, reportingPeriod: 'unknown' }), false);
+  assert.equal(hasPublicFactualProvenance({ ...complete, geographicScope: null }), false);
+  assert.equal(hasPublicFactualProvenance({ ...complete, verificationStatus: 'UNVERIFIED' }), false);
+  assert.equal(hasPublicFactualProvenance({ ...complete, dataOrigin: 'seed_reference' }), false);
+  assert.equal(hasPublicFactualProvenance({ ...complete, reviewStatus: 'pending_review' }), false);
 });
