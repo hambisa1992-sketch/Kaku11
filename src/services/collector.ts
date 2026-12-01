@@ -660,7 +660,7 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
         isSeedData: false,
         language: 'en',
         region: classified.entities.locations[0] || null,
-        geographicCoverage: classified.entities.locations[0] ? 'regional' : null,
+        geographicCoverage: classified.entities.locations.length ? classified.entities.locations.join(', ') : null,
         issuingInstitution: journal,
         evidenceClassification: classification,
         implementationStatus: implStatus,
