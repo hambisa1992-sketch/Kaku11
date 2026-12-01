@@ -36,6 +36,40 @@ export async function hasBusinessWorkspaceAccess(businessId: number, userUid: st
   return Boolean(membership);
 }
 
+export async function hasBusinessWorkspaceRoleAccess(
+  businessId: number,
+  userUid: string,
+  allowedRoles: string[],
+): Promise<boolean> {
+  if (!userUid || allowedRoles.length === 0) return false;
+  const [business] = await db
+    .select({ ownerUid: businessDirectory.ownerUid })
+    .from(businessDirectory)
+    .where(eq(businessDirectory.id, businessId))
+    .limit(1);
+  if (!business) return false;
+  if (business.ownerUid === userUid) return true;
+  const [membership] = await db
+    .select({ role: businessTeamMembers.role })
+    .from(businessTeamMembers)
+    .where(and(eq(businessTeamMembers.businessId, businessId), eq(businessTeamMembers.userUid, userUid)))
+    .limit(1);
+  return Boolean(membership && allowedRoles.includes(membership.role));
+}
+
+export async function hasLeadWorkspaceRoleAccess(
+  leadId: number,
+  userUid: string,
+  allowedRoles: string[],
+): Promise<boolean> {
+  if (!userUid) return false;
+  const [lead] = await db.select({ businessId: businessLeads.businessId })
+    .from(businessLeads)
+    .where(eq(businessLeads.id, leadId))
+    .limit(1);
+  return lead ? hasBusinessWorkspaceRoleAccess(lead.businessId, userUid, allowedRoles) : false;
+}
+
 export async function hasLeadWorkspaceAccess(leadId: number, userUid: string): Promise<boolean> {
   if (!userUid) return false;
   const [lead] = await db.select({ businessId: businessLeads.businessId })
