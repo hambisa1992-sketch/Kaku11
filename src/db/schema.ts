@@ -253,7 +253,9 @@ export const commercialListings = pgTable('commercial_listings', {
   contactEmail: text('contact_email'),
   isSponsored: boolean('is_sponsored').notNull().default(false),
   disclosureLabel: text('disclosure_label'),
-  status: text('status').notNull().default('active'),
+  status: text('status').notNull().default('pending_review'),
+  verificationStatus: text('verification_status').notNull().default('UNVERIFIED'),
+  dataOrigin: text('data_origin').notNull().default('unknown'),
   linkedEntityId: integer('linked_entity_id').references(() => entities.id, {
     onDelete: 'set null',
   }),
