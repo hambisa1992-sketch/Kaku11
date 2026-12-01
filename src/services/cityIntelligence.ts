@@ -707,7 +707,6 @@ export async function ensureCityIntelligenceSeed(): Promise<void> {
 }
 
 export async function getCitiesDirectory() {
-  await ensureCityIntelligenceSeed();
 
   const [profiles, allEntities, allLocations, allAliases, allMilestones] = await Promise.all([
     db.select().from(cityProfiles),
@@ -749,7 +748,6 @@ export async function getCitiesDirectory() {
 }
 
 export async function getCityDossierBySlug(slug: string) {
-  await ensureCityIntelligenceSeed();
 
   const [entity] = await db
     .select()
