@@ -140,7 +140,7 @@ export async function getNationalCoverageIntelligence() {
         disputed: disputedCount,
         outdatedOrOlderThan1Yr: outdatedCount,
       },
-      lastUpdatedAt: allDates[0] || reg.lastVerifiedAt,
+      lastUpdatedAt: allDates[0] || null,
       missingDataSignals,
     };
   });
@@ -203,7 +203,7 @@ export async function getNationalCoverageIntelligence() {
   const federalInstitutions = reviewedEntities
     .filter((e) => e.entityType === 'government_institution')
     .map((inst) => {
-      const linkedRecords = records.filter(
+      const linkedRecords = reviewedRecords.filter(
         (r) =>
           (r.issuingInstitution || '').toLowerCase().includes(inst.name.split('(')[0].trim().toLowerCase()) ||
           r.sourceName.toLowerCase().includes(inst.name.split('(')[0].trim().toLowerCase()) ||
