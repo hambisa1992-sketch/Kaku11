@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   businessDirectory,
@@ -13,7 +13,7 @@ import {
 import { DOMAIN_DEFINITIONS } from './domainIntelligence.ts';
 import { isRegionMatch } from '../lib/regionMatching.ts';
 
-export type CoverageConfidence = 'high' | 'moderate' | 'partial' | 'sparse';
+export type CoverageConfidence = 'not_assessed';
 
 const EXTENDED_SECTOR_LIST = [
   ...DOMAIN_DEFINITIONS.map((d) => ({ id: d.id, label: d.label })),
@@ -24,11 +24,8 @@ const EXTENDED_SECTOR_LIST = [
   { id: 'trade_logistics', label: 'Logistics, Dry Ports & Customs' },
 ];
 
-function computeConfidence(totalEvidence: number, verifiedCount: number, disputedCount: number): CoverageConfidence {
-  if (totalEvidence >= 12 && verifiedCount >= 3 && disputedCount === 0) return 'high';
-  if (totalEvidence >= 6 && verifiedCount >= 1) return 'moderate';
-  if (totalEvidence >= 2) return 'partial';
-  return 'sparse';
+function computeConfidence(_totalEvidence: number, _verifiedCount: number, _disputedCount: number): CoverageConfidence {
+  return 'not_assessed';
 }
 
 function isOlderThanDays(dateStr: string | null | undefined, days: number, now = new Date()): boolean {
@@ -49,14 +46,14 @@ export async function getNationalCoverageIntelligence() {
     cities,
     businesses,
   ] = await Promise.all([
-    db.select().from(ethiopiaRegions),
-    db.select().from(knowledgeRecords).where(eq(knowledgeRecords.reviewStatus, 'published')),
-    db.select().from(domainProfiles),
-    db.select().from(entities),
-    db.select().from(nationalProjects),
-    db.select().from(nationalAssets),
-    db.select().from(cityProfiles),
-    db.select().from(businessDirectory),
+    db.select().from(ethiopiaRegions).where(eq(ethiopiaRegions.verificationStatus, 'VERIFIED')),
+    db.select().from(knowledgeRecords).where(and(eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference'))),
+    db.select().from(domainProfiles).where(and(eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'))),
+    db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED')),
+    db.select().from(nationalProjects).where(and(eq(nationalProjects.verificationStatus, 'VERIFIED'), ne(nationalProjects.dataOrigin, 'seed_reference'))),
+    db.select().from(nationalAssets).where(and(eq(nationalAssets.verificationStatus, 'VERIFIED'), ne(nationalAssets.dataOrigin, 'seed_reference'))),
+    db.select().from(cityProfiles).where(eq(cityProfiles.verificationStatus, 'VERIFIED')),
+    db.select().from(businessDirectory).where(and(eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED'))),
   ]);
 
   const now = new Date();
