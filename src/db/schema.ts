@@ -443,6 +443,37 @@ export const domainProfiles = pgTable('domain_profiles', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
+export const tourismDestinationIntake = pgTable('tourism_destination_intake', {
+  id: serial('id').primaryKey(),
+  title: text('title').notNull(),
+  normalizedName: text('normalized_name').notNull(),
+  category: text('category').notNull(),
+  region: text('region').notNull(),
+  normalizedRegion: text('normalized_region').notNull(),
+  zone: text('zone'),
+  woreda: text('woreda'),
+  locality: text('locality'),
+  kebele: text('kebele'),
+  village: text('village'),
+  settlementType: text('settlement_type').notNull().default('unknown'),
+  latitude: doublePrecision('latitude'),
+  longitude: doublePrecision('longitude'),
+  coordinateSourceUrl: text('coordinate_source_url'),
+  summary: text('summary').notNull(),
+  sourceName: text('source_name').notNull(),
+  sourceUrl: text('source_url').notNull(),
+  sourcePublishedAt: text('source_published_at'),
+  evidenceNotes: text('evidence_notes'),
+  submitterName: text('submitter_name').notNull(),
+  submitterEmail: text('submitter_email').notNull(),
+  status: text('status').notNull().default('pending_review'),
+  duplicateCandidateId: integer('duplicate_candidate_id'),
+  reviewerNotes: text('reviewer_notes'),
+  reviewedBy: text('reviewed_by'),
+  reviewedAt: timestamp('reviewed_at'),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
 export const communitySubmissions = pgTable('community_submissions', {
   id: serial('id').primaryKey(),
   submissionType: text('submission_type').notNull(),
