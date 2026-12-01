@@ -2588,7 +2588,7 @@ const reviseMemorySchema = z.object({
   implementationStatus: z
     .enum(['announced', 'enacted', 'under_implementation', 'completed', 'planned', 'disputed', 'not_applicable'])
     .optional(),
-  eventDate: z.string().min(4).max(30).optional(),
+  eventDate: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD event date').optional(),
   publishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date').optional(),
   sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL').optional(),
   sourcePublisher: z.string().min(2).max(180).optional(),
