@@ -801,7 +801,11 @@ const registerBusinessSchema = z.object({
   contactPhone: z.string().min(7).max(50),
   contactEmail: z.string().email().optional().nullable(),
   websiteUrl: z.union([z.literal(''), z.string().url()]).optional().nullable(),
-  verificationTier: z.enum(['self_submitted', 'source_discovered', 'identity_verified', 'service_verified']).default('self_submitted'),
+  sourcePublisher: z.string().max(160).optional().nullable(),
+  sourceUrl: z.union([z.literal(''), z.string().url()]).optional().nullable(),
+  sourcePublishedAt: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional().nullable(),
+  geographicScope: z.string().max(160).optional().nullable(),
+  verificationTier: z.enum(['self_submitted', 'source_discovered', 'identity_verified', 'service_verified']).optional(),
 });
 
 app.post('/api/businesses', rateLimit(5, 60 * 1000), optionalAuth, async (req: AuthRequest, res) => {
@@ -833,10 +837,16 @@ app.post('/api/businesses', rateLimit(5, 60 * 1000), optionalAuth, async (req: A
         contactPhone: sanitizeUntrustedText(data.contactPhone, 50),
         contactEmail: data.contactEmail ? data.contactEmail.trim().toLowerCase() : null,
         websiteUrl: data.websiteUrl && data.websiteUrl.trim() ? data.websiteUrl.trim() : null,
-        verificationTier: data.verificationTier,
-        verificationStatus: data.verificationTier === 'self_submitted' ? 'PUBLISHED' : 'VERIFIED',
+        // A registrant cannot self-assign verification or publish a factual listing.
+        verificationTier: 'self_submitted',
+        verificationStatus: 'UNVERIFIED',
+        status: 'pending_review',
+        sourceName: data.sourcePublisher ? sanitizeUntrustedText(data.sourcePublisher, 160) : null,
+        sourceUrl: data.sourceUrl && data.sourceUrl.trim() ? data.sourceUrl.trim() : null,
+        sourcePublishedAt: data.sourcePublishedAt || null,
+        geographicScope: data.geographicScope ? sanitizeUntrustedText(data.geographicScope, 160) : null,
         ownerUid: req.dbUser?.uid || null,
-        lastVerifiedAt: new Date().toISOString().slice(0, 10),
+        lastVerifiedAt: null,
       })
       .returning();
 
