@@ -662,6 +662,10 @@ export const businessVerificationItems = pgTable('business_verification_items', 
   dimension: text('dimension').notNull(), // 'business_identity' | 'business_registration' | 'physical_address' | 'contact_information' | 'product_evidence' | 'service_capability' | 'licenses' | 'booking_capability' | 'transaction_history' | 'customer_feedback'
   evidenceType: text('evidence_type').notNull(),
   evidenceReference: text('evidence_reference').notNull(),
+  sourcePublisher: text('source_publisher'),
+  sourceUrl: text('source_url'),
+  sourcePublishedAt: text('source_published_at'),
+  geographicScope: text('geographic_scope'),
   verificationMethod: text('verification_method').notNull(),
   status: text('status').notNull().default('submitted'), // 'not_submitted' | 'submitted' | 'under_review' | 'verified' | 'rejected' | 'expired' | 'suspended' | 'requires_revalidation'
   reviewedBy: text('reviewed_by'),
