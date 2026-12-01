@@ -100,6 +100,7 @@ import {
 import { getJobsSkillsIntelligence } from './src/services/jobsSkillsIntelligence.ts';
 import { getPublicServices } from './src/services/publicServices.ts';
 import { getClimateResilienceIntel } from './src/services/climateResilience.ts';
+import { getTourismSourceRegistry } from './src/services/tourismSourceRegistry.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -582,6 +583,10 @@ app.get('/api/commercial/listings', async (req, res) => {
     console.error('Commercial listings failed:', error);
     res.status(500).json({ error: 'Failed to load commercial opportunity listings.' });
   }
+});
+
+app.get('/api/tourism/sources', (_req, res) => {
+  res.json(getTourismSourceRegistry());
 });
 
 app.get('/api/domains', async (_req, res) => {
