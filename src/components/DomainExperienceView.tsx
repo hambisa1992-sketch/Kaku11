@@ -96,11 +96,14 @@ export function DomainExperienceView({
   const [submissionForm, setSubmissionForm] = useState({
     submissionType: 'knowledge_correction',
     domain: normalizedInitial,
-    region: 'National',
+    region: '',
     title: '',
     organizationName: '',
     summary: '',
     sourceUrl: '',
+    sourcePublisher: '',
+    sourcePublishedAt: '',
+    geographicScope: '',
     submitterName: '',
     submitterEmail: '',
   });
@@ -211,7 +214,7 @@ export function DomainExperienceView({
       setSubmissionForm({
         submissionType: 'knowledge_correction',
         domain: activeDomain,
-        region: 'National',
+        region: '',
         title: '',
         organizationName: '',
         summary: '',
@@ -1390,8 +1393,9 @@ export function DomainExperienceView({
                   <span className="font-medium text-slate-700">Region / City</span>
                   <input
                     required
+                    minLength={2}
                     type="text"
-                    placeholder="e.g., Oromia, Sidama, Addis Ababa"
+                    placeholder="Enter the relevant region or locality"
                     value={submissionForm.region}
                     onChange={(e) =>
                       setSubmissionForm({ ...submissionForm, region: e.target.value })
@@ -1441,15 +1445,50 @@ export function DomainExperienceView({
                 />
               </label>
 
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="space-y-1 block">
+                  <span className="font-medium text-slate-700">Source publisher</span>
+                  <input
+                    required
+                    minLength={2}
+                    type="text"
+                    placeholder="Name the publisher or issuing organization"
+                    value={submissionForm.sourcePublisher}
+                    onChange={(e) => setSubmissionForm({ ...submissionForm, sourcePublisher: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                  />
+                </label>
+                <label className="space-y-1 block">
+                  <span className="font-medium text-slate-700">Source publication date</span>
+                  <input
+                    required
+                    type="date"
+                    value={submissionForm.sourcePublishedAt}
+                    onChange={(e) => setSubmissionForm({ ...submissionForm, sourcePublishedAt: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                  />
+                </label>
+              </div>
               <label className="space-y-1 block">
-                <span className="font-medium text-slate-700">Public Verification URL (Optional)</span>
+                <span className="font-medium text-slate-700">Source URL</span>
                 <input
+                  required
                   type="url"
-                  placeholder="https://..."
+                  placeholder="Enter the public source URL"
                   value={submissionForm.sourceUrl}
-                  onChange={(e) =>
-                    setSubmissionForm({ ...submissionForm, sourceUrl: e.target.value })
-                  }
+                  onChange={(e) => setSubmissionForm({ ...submissionForm, sourceUrl: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="font-medium text-slate-700">Geographic scope</span>
+                <input
+                  required
+                  minLength={2}
+                  type="text"
+                  placeholder="Specify the exact geographic area covered by this source"
+                  value={submissionForm.geographicScope}
+                  onChange={(e) => setSubmissionForm({ ...submissionForm, geographicScope: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg"
                 />
               </label>
