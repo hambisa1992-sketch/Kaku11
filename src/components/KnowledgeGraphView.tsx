@@ -52,12 +52,14 @@ export function KnowledgeGraphView({
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [detail, setDetail] = useState<EntityDetailPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
     const loadAll = async () => {
       setLoading(true);
+      setLoadError(null);
       try {
         const [entRes, corrRes, commRes] = await Promise.all([
           apiFetch('/api/entities'),
@@ -87,6 +89,8 @@ export function KnowledgeGraphView({
           setListings(lData.listings || []);
           setCommercialNotice(lData.editorialIndependenceNotice || '');
         }
+      } catch (error) {
+        if (active) setLoadError(error instanceof Error ? error.message : 'Unable to load evidence graph data.');
       } finally {
         if (active) setLoading(false);
       }
@@ -161,6 +165,12 @@ export function KnowledgeGraphView({
           </div>
         </div>
       </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          {loadError} The registry is not being treated as empty because the data service could not be reached.
+        </div>
+      )}
 
       {/* Mode Selector */}
       <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
