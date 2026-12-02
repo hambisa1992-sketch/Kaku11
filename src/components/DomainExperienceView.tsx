@@ -24,6 +24,7 @@ import { EthiopiaMap } from './EthiopiaMap';
 import { EconomicSnapshot, NationalProjectsTracker } from './ProjectsAndEconomy';
 import { VerificationLabel } from './VerificationLabel';
 import { EvidenceEmptyState } from './EvidenceEmptyState';
+import { createPortal } from 'react-dom';
 
 const FALLBACK_DOMAIN_TABS: Array<{ id: string; label: string }> = [
   { id: 'discovery', label: 'Discovery & Culture' },
@@ -1097,7 +1098,7 @@ export function DomainExperienceView({
       {/* 14-Region Hierarchy Dossier Modal */}
       {selectedRegionSlug && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[10000] bg-slate-950/45 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
@@ -1322,7 +1323,7 @@ export function DomainExperienceView({
       )}
 
       {/* Community / Institution Submission Modal */}
-      {submissionOpen && (
+      {submissionOpen && createPortal(
         <div
           className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4"
           role="dialog"
@@ -1552,7 +1553,8 @@ export function DomainExperienceView({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );
