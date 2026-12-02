@@ -90,5 +90,7 @@ Routes to inspect in that preview:
 - The editor queue now exposes missing source metadata, and direct knowledge creation no longer offers self-assigned VERIFIED or CORROBORATED states.
 - The benchmark peer selector now derives available peers from returned comparison records rather than a fixed peer-country list.
 - The National Memory city view no longer defaults to a hardcoded city.
-- This document records expected visual states from the code. Actual browser screenshots for desktop/mobile and a fully isolated real/incomplete/empty database matrix still require a browser test runner and a disposable staging API/database. The current Pages preview must not be treated as an isolated staging environment.
+- Added `.github/workflows/visual-review.yml` and `scripts/capture-visual-review.mjs` to capture all ten public routes at desktop and mobile sizes and upload a 14-day GitHub Actions screenshot artifact. This records the current preview state and browser errors; it does not synthesize real national facts.
+- The screenshot workflow captures the currently served data state. Incomplete editorial records are documented as a separate authenticated queue state; a fully isolated three-state data-fixture run still requires a disposable staging API/database.
+- This document records expected visual states from the code. The current Pages preview must not be treated as an isolated staging environment.
 - Production schema and legacy rows remain uninspected. No production migration, merge or deployment is authorized by this review.
