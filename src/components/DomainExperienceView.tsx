@@ -23,6 +23,7 @@ import {
 import { EthiopiaMap } from './EthiopiaMap';
 import { EconomicSnapshot, NationalProjectsTracker } from './ProjectsAndEconomy';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 const FALLBACK_DOMAIN_TABS: Array<{ id: string; label: string }> = [
   { id: 'discovery', label: 'Discovery & Culture' },
@@ -356,7 +357,7 @@ export function DomainExperienceView({
         </div>
       )}
 
-      {loading || !bundle ? (
+      {loading ? (
         <div className="space-y-6">
           <div className="h-44 bg-white border border-slate-200 rounded-xl animate-pulse" />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -365,6 +366,11 @@ export function DomainExperienceView({
             ))}
           </div>
         </div>
+      ) : !bundle ? (
+        <EvidenceEmptyState
+          title="This domain's intelligence service could not provide a record bundle"
+          description={loadError || 'No domain response was received. This is a service or collection state, not proof that the domain has no information.'}
+        />
       ) : (
         <div className="space-y-12">
           {/* Domain Hero Overview & AI Prompts */}
