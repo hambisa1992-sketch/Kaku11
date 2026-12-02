@@ -681,9 +681,9 @@ export function NationalIntelligenceView({
                         <span>
                           Institution: <strong className="text-slate-700">{rec.issuingInstitution || rec.sourceName}</strong>
                         </span>
-                        <span className="font-mono tabular-nums">Event Date: {rec.eventDate || rec.publishedAt}</span>
+                        <span className="font-mono tabular-nums">Event Date: {rec.eventDate || 'Not separately recorded'}</span>
                         <span className="font-mono tabular-nums">Published: {rec.publishedAt}</span>
-                        <span className="font-mono tabular-nums">Reliability: {rec.sourceReliabilityScore}/100</span>
+                        <span className="font-mono tabular-nums">Source assessment: {typeof rec.sourceReliabilityScore === 'number' ? `${rec.sourceReliabilityScore}/100` : 'Not assessed'}</span>
                       </div>
                     </div>
 
@@ -911,7 +911,7 @@ export function NationalIntelligenceView({
                       <span className="font-mono tabular-nums font-semibold text-slate-900 text-sm">
                         {activeCity.populationCensus2007
                           ? activeCity.populationCensus2007.toLocaleString('en-US')
-                          : 'Not separately tabulated'}
+                          : 'Not available in this record'}
                       </span>
                       {activeCity.elevationMeters && (
                         <span className="block text-slate-500 font-mono">Elev: {activeCity.elevationMeters}m</span>
