@@ -64,15 +64,17 @@ try {
       let responseStatus = null;
       try {
         const response = await page.goto(new URL(path, baseUrl).toString(), {
-          waitUntil: 'domcontentloaded',
-          timeout: 60000,
+          waitUntil: 'commit',
+          timeout: 30000,
         });
         responseStatus = response?.status() ?? null;
-        await page.waitForTimeout(2200);
+        await page.waitForFunction(() => Boolean(document.querySelector('#root')?.childElementCount), { timeout: 15000 }).catch(() => {});
+        await page.waitForTimeout(1200);
         await page.screenshot({
           path: `artifacts/visual-review/${viewport.name}-${name}.png`,
           fullPage: true,
           animations: 'disabled',
+          timeout: 20000,
         });
       } catch (error) {
         errors.push(error instanceof Error ? error.message : String(error));
