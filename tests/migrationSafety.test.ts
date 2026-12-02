@@ -16,3 +16,11 @@ test('database schema changes use explicit Drizzle migration commands', () => {
   assert.match(packageJson.scripts?.['db:migrate'] || '', /drizzle-kit migrate/);
   assert.match(packageJson.scripts?.['db:check'] || '', /drizzle-kit check/);
 });
+
+test('tourism schema migration is explicit and is not part of application startup', () => {
+  const migration = readFileSync(new URL('../drizzle/20261202_tourism_destination_intake.sql', import.meta.url), 'utf8');
+  assert.match(packageJson.scripts?.['db:migrate:tourism'] || '', /migrate-tourism-intake/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS tourism_destination_intake/);
+  assert.match(migration, /CHECK \(\(latitude IS NULL AND longitude IS NULL\)/);
+  assert.equal(packageJson.scripts?.prestart, undefined);
+});

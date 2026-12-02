@@ -65,6 +65,33 @@ interface AdminDashboardPayload {
   }>;
 }
 
+interface TourismIntakeItem {
+  id: number;
+  title: string;
+  category: string;
+  region: string;
+  zone: string | null;
+  woreda: string | null;
+  locality: string | null;
+  kebele: string | null;
+  village: string | null;
+  settlementType: string;
+  latitude: number | null;
+  longitude: number | null;
+  summary: string;
+  sourceName: string;
+  sourceUrl: string;
+  sourcePublishedAt: string | null;
+  evidenceNotes: string | null;
+  submitterName: string;
+  submitterEmail: string;
+  status: string;
+  duplicateCandidateId: number | null;
+  duplicateCandidateType: string | null;
+  reviewerNotes: string | null;
+  createdAt: string;
+}
+
 interface QaBenchmarkResult {
   passed: number;
   total: number;
@@ -84,13 +111,15 @@ interface QaBenchmarkResult {
 export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   const { profile, getIdToken } = useAuth();
   const [tab, setTab] = useState<
-    'sources' | 'verification' | 'announcements' | 'commercial' | 'submissions' | 'projects' | 'memory' | 'qa' | 'users' | 'audit'
+    'sources' | 'verification' | 'announcements' | 'commercial' | 'submissions' | 'tourism' | 'projects' | 'memory' | 'qa' | 'users' | 'audit'
   >('sources');
   const [memoryIdInput, setMemoryIdInput] = useState('');
   const [revisionReason, setRevisionReason] = useState('');
   const [revisionStatus, setRevisionStatus] = useState<'VERIFIED' | 'CORROBORATED' | 'PUBLISHED' | 'DISPUTED' | 'OUTDATED'>('CORROBORATED');
   const [data, setData] = useState<AdminDashboardPayload | null>(null);
   const [submissions, setSubmissions] = useState<CommunitySubmissionItem[]>([]);
+  const [tourismIntake, setTourismIntake] = useState<TourismIntakeItem[]>([]);
+  const [tourismStatus, setTourismStatus] = useState<'pending_review' | 'needs_more_evidence' | 'possible_duplicate' | 'approved_for_editorial_import' | 'rejected'>('pending_review');
   const [commercialListings, setCommercialListings] = useState<CommercialListingAdminItem[]>([]);
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
   const [qaResult, setQaResult] = useState<QaBenchmarkResult | null>(null);
@@ -98,6 +127,11 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [jobFilter, setJobFilter] = useState<'all' | 'failed' | 'completed'>('all');
+  const [sourceDraft, setSourceDraft] = useState({
+    name: '', domain: '', feedUrl: '', publisher: '', country: 'Ethiopia',
+    language: 'en', sourceType: 'web_public', integrationMethod: 'Manual editorial review',
+    accessNotes: 'Content rights and reuse permissions not assessed.',
+  });
 
   const [announcementDraft, setAnnouncementDraft] = useState({
     title: '',
@@ -122,6 +156,29 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     sourceUrl: '',
     publishedAt: '',
   });
+
+  const handleRegisterTourismSource = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setActionBusy('register-tourism-source');
+    setFeedback(null);
+    try {
+      const token = await getIdToken();
+      const response = await apiFetch('/api/admin/sources', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ ...sourceDraft, category: 'tourism', collectionFrequencyMinutes: 360 }),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || 'Source registration failed.');
+      setFeedback('Tourism source registered. It is a discovery lead; rights and factual claims remain unverified.');
+      setSourceDraft({ name: '', domain: '', feedUrl: '', publisher: '', country: 'Ethiopia', language: 'en', sourceType: 'web_public', integrationMethod: 'Manual editorial review', accessNotes: 'Content rights and reuse permissions not assessed.' });
+      await loadAdminData();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'Unable to register tourism source.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
 
   const loadAdminData = async () => {
     setLoading(true);
@@ -149,6 +206,15 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
       if (listingRes.ok) {
         const listingJson = (await listingRes.json()) as { listings: CommercialListingAdminItem[] };
         setCommercialListings(listingJson.listings || []);
+      }
+      if (profile?.role === 'admin' || profile?.role === 'editor') {
+        const tourismRes = await apiFetch(`/api/admin/tourism/intake?status=${tourismStatus}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (tourismRes.ok) {
+          const tourismJson = (await tourismRes.json()) as { submissions: TourismIntakeItem[] };
+          setTourismIntake(tourismJson.submissions || []);
+        }
       }
       if (profile?.role === 'admin') {
         const uRes = await apiFetch('/api/admin/users', {
@@ -521,6 +587,33 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     }
   };
 
+  const handleReviewTourismIntake = async (
+    id: number,
+    status: 'needs_more_evidence' | 'possible_duplicate' | 'approved_for_editorial_import' | 'rejected',
+    reviewerNotes: string
+  ) => {
+    setActionBusy(`tourism-${id}`);
+    setFeedback(null);
+    try {
+      const token = await getIdToken();
+      const res = await apiFetch(`/api/admin/tourism/intake/${id}/review`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status, reviewerNotes }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Tourism destination review failed.');
+      setFeedback(json.message || `Destination suggestion #${id} reviewed.`);
+      await loadAdminData();
+      onDataChanged();
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Unable to review tourism destination.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+
   const handleReviewSubmission = async (
     id: number,
     status: 'approved' | 'rejected',
@@ -629,6 +722,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
               id: 'submissions',
               label: `Submissions (${submissions.filter((s) => s.status === 'pending_review').length})`,
             },
+            { id: 'tourism', label: `Tourism Intake (${tourismIntake.length})` },
             { id: 'projects', label: 'Project Tracker' },
             { id: 'memory', label: 'Memory & Benchmarks' },
             { id: 'qa', label: 'QA Benchmark' },
@@ -651,6 +745,24 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
 
       {tab === 'sources' && (
         <div className="space-y-6">
+          <form onSubmit={handleRegisterTourismSource} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Register a tourism source</h3>
+              <p className="text-xs text-slate-500 mt-1">Registration creates a source lead only. It does not confirm partnership, content rights, reliability or independent verification.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+              <input required minLength={2} value={sourceDraft.name} onChange={(e) => setSourceDraft({ ...sourceDraft, name: e.target.value })} placeholder="Source / portal name" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <input required value={sourceDraft.domain} onChange={(e) => setSourceDraft({ ...sourceDraft, domain: e.target.value })} placeholder="Unique domain (example.org)" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <input required type="url" value={sourceDraft.feedUrl} onChange={(e) => setSourceDraft({ ...sourceDraft, feedUrl: e.target.value })} placeholder="Public source URL" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <input required value={sourceDraft.publisher} onChange={(e) => setSourceDraft({ ...sourceDraft, publisher: e.target.value })} placeholder="Publisher / issuing body" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <input required value={sourceDraft.country} onChange={(e) => setSourceDraft({ ...sourceDraft, country: e.target.value })} placeholder="Country / jurisdiction" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <input required value={sourceDraft.language} onChange={(e) => setSourceDraft({ ...sourceDraft, language: e.target.value })} placeholder="Language code" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <select value={sourceDraft.sourceType} onChange={(e) => setSourceDraft({ ...sourceDraft, sourceType: e.target.value })} className="px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white">
+                <option value="web_public">Public website</option><option value="rss">RSS feed</option><option value="api">API</option><option value="institutional_report">Institutional report</option>
+              </select>
+            </div>
+            <button type="submit" disabled={actionBusy === 'register-tourism-source'} className="rounded-lg bg-[#084868] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{actionBusy === 'register-tourism-source' ? 'Registering…' : 'Register tourism source'}</button>
+          </form>
           <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
@@ -1144,6 +1256,53 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
                     </>
                   )}
                 </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'tourism' && (
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">National Tourism Destination Intake</h3>
+              <p className="text-xs text-slate-500 mt-0.5">Review source-backed suggestions. Approval authorizes a separate editorial import; it does not publish a destination.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <select value={tourismStatus} onChange={(event) => setTourismStatus(event.target.value as typeof tourismStatus)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                <option value="pending_review">Pending review</option><option value="needs_more_evidence">Needs more evidence</option><option value="possible_duplicate">Possible duplicates</option><option value="approved_for_editorial_import">Approved for editorial import</option><option value="rejected">Rejected</option>
+              </select>
+              <button type="button" onClick={() => void loadAdminData()} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#084868]">Load queue</button>
+            </div>
+          </div>
+          {tourismIntake.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-500">No pending tourism destination suggestions.</div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {tourismIntake.map((item) => (
+                <article key={item.id} className="py-4 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold uppercase tracking-wide text-[#084868]">{item.category} · {item.region}</span>
+                    <span className="rounded-full bg-amber-50 px-2 py-1 font-semibold text-amber-800">{item.status}</span>
+                  </div>
+                  <h4 className="text-sm font-semibold text-slate-900">{item.title}</h4>
+                  <p className="text-slate-600">{item.summary}</p>
+                  <p className="text-slate-500">Location: {[item.zone, item.woreda, item.locality, item.kebele, item.village].filter(Boolean).join(' · ') || 'Administrative locality not yet supplied'} · Settlement: {item.settlementType}</p>
+                  <p className="text-slate-500">Coordinates: {item.latitude != null && item.longitude != null ? `${item.latitude}, ${item.longitude}` : 'Not supplied'}</p>
+                  <p className="text-slate-500">Evidence: {item.sourceName} · <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#084868] underline break-all">Open original source</a>{item.sourcePublishedAt ? ` · Published: ${item.sourcePublishedAt}` : ''}</p>
+                  {item.evidenceNotes && <p className="text-slate-600">Evidence notes: {item.evidenceNotes}</p>}
+                  <p className="text-slate-500">Submitted by {item.submitterName} ({item.submitterEmail}) · {new Date(item.createdAt).toLocaleString()}</p>
+                  {item.duplicateCandidateId != null && (
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-amber-900">Possible duplicate of {item.duplicateCandidateType === 'public_catalogue' ? 'an existing public destination profile' : 'another intake submission'} #{item.duplicateCandidateId}. Compare records before deciding.</p>
+                  )}
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button type="button" disabled={actionBusy === `tourism-${item.id}`} onClick={() => handleReviewTourismIntake(item.id, 'needs_more_evidence', 'Additional independent evidence is required before editorial import.')} className="rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-700 disabled:opacity-50">Request more evidence</button>
+                    <button type="button" disabled={actionBusy === `tourism-${item.id}`} onClick={() => handleReviewTourismIntake(item.id, 'possible_duplicate', 'Possible duplicate flagged for manual comparison.')} className="rounded-md border border-amber-200 px-2.5 py-1.5 text-amber-800 disabled:opacity-50">Flag duplicate</button>
+                    <button type="button" disabled={actionBusy === `tourism-${item.id}`} onClick={() => handleReviewTourismIntake(item.id, 'approved_for_editorial_import', 'Evidence reviewed. Approved for separate editorial import; not published.')} className="rounded-md bg-[#084868] px-2.5 py-1.5 text-white disabled:opacity-50">Approve for import</button>
+                    <button type="button" disabled={actionBusy === `tourism-${item.id}`} onClick={() => handleReviewTourismIntake(item.id, 'rejected', 'The submitted evidence does not support inclusion at this time.')} className="rounded-md border border-red-200 px-2.5 py-1.5 text-red-700 disabled:opacity-50">Reject</button>
+                  </div>
+                </article>
               ))}
             </div>
           )}

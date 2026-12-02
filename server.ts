@@ -15,15 +15,19 @@ import {
   commercialListings,
   communitySubmissions,
   economicIndicators,
+  domainProfiles,
   ingestionJobs,
   knowledgeRecords,
   mapLocations,
   nationalProjects,
   sources,
+  tourismDestinationIntake,
   users,
 } from './src/db/schema.ts';
 import { AuthRequest, optionalAuth, requireAuth, requireRole } from './src/middleware/auth.ts';
 import { rateLimit } from './src/middleware/rateLimit.ts';
+import { normalizeTourismName } from './src/services/tourismIntake.ts';
+import { getTourismSourceRegistry } from './src/services/tourismSourceRegistry.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from './src/lib/security.ts';
 import { assertFactualProvenance, hasPublicFactualProvenance, hasValidCoordinates, isCalendarDate } from './src/lib/evidencePolicy.ts';
 import { toPublicRfq } from './src/lib/businessSecurity.ts';
@@ -717,6 +721,173 @@ app.post('/api/submissions', rateLimit(10, 60 * 1000), async (req, res) => {
   }
 });
 
+const tourismDestinationIntakeSchema = z.object({
+  title: z.string().min(4).max(200),
+  category: z.enum(['nature', 'heritage', 'culture', 'adventure', 'wildlife', 'water', 'city', 'community', 'other']),
+  region: z.string().min(2).max(120),
+  zone: z.string().max(120).optional().nullable(),
+  woreda: z.string().max(120).optional().nullable(),
+  locality: z.string().max(120).optional().nullable(),
+  kebele: z.string().max(120).optional().nullable(),
+  village: z.string().max(120).optional().nullable(),
+  settlementType: z.enum(['urban', 'rural', 'mixed', 'unknown']).default('unknown'),
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
+  coordinateSourceUrl: z.string().url().refine(isSafeHttpUrl, 'Coordinate source must be a safe public URL').optional().nullable(),
+  summary: z.string().min(15).max(1500),
+  sourceName: z.string().min(2).max(160),
+  sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Source must be a safe public URL'),
+  sourcePublishedAt: z.string().refine(isCalendarDate, 'Source publication date must be a valid calendar date.').optional().nullable(),
+  evidenceNotes: z.string().max(1200).optional().nullable(),
+  submitterName: z.string().min(2).max(120),
+  submitterEmail: z.string().email().max(160),
+}).superRefine((value, context) => {
+  if ((value.latitude == null) !== (value.longitude == null)) {
+    context.addIssue({ code: 'custom', message: 'Provide both latitude and longitude, or leave both blank.', path: ['latitude'] });
+  }
+  if (value.latitude != null && !value.coordinateSourceUrl) {
+    context.addIssue({ code: 'custom', message: 'Provide a source URL for the submitted coordinates.', path: ['coordinateSourceUrl'] });
+  }
+});
+
+app.post('/api/tourism/intake', rateLimit(5, 60 * 1000), async (req, res) => {
+  const parsed = tourismDestinationIntakeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid destination suggestion.' });
+  }
+  try {
+    const data = parsed.data;
+    const normalizedName = normalizeTourismName(data.title);
+    const normalizedRegion = normalizeTourismName(data.region);
+    const catalogueRows = await db.select({
+      id: domainProfiles.id,
+      title: domainProfiles.title,
+      region: domainProfiles.region,
+      category: domainProfiles.category,
+    }).from(domainProfiles).where(eq(domainProfiles.domain, 'tourism')).limit(500);
+    const catalogueDuplicate = catalogueRows.find((row) =>
+      row.category !== 'travel_routes' &&
+      row.category !== 'travel_advisory' &&
+      normalizeTourismName(row.title) === normalizedName &&
+      normalizeTourismName(row.region) === normalizedRegion
+    );
+    const [possibleDuplicate] = catalogueDuplicate ? [] : await db.select({ id: tourismDestinationIntake.id })
+      .from(tourismDestinationIntake)
+      .where(and(
+        eq(tourismDestinationIntake.normalizedName, normalizedName),
+        eq(tourismDestinationIntake.normalizedRegion, normalizedRegion)
+      ))
+      .orderBy(desc(tourismDestinationIntake.createdAt))
+      .limit(1);
+
+    const [created] = await db.insert(tourismDestinationIntake).values({
+      title: sanitizeUntrustedText(data.title, 200),
+      normalizedName,
+      category: data.category,
+      region: sanitizeUntrustedText(data.region, 120),
+      normalizedRegion,
+      zone: data.zone ? sanitizeUntrustedText(data.zone, 120) : null,
+      woreda: data.woreda ? sanitizeUntrustedText(data.woreda, 120) : null,
+      locality: data.locality ? sanitizeUntrustedText(data.locality, 120) : null,
+      kebele: data.kebele ? sanitizeUntrustedText(data.kebele, 120) : null,
+      village: data.village ? sanitizeUntrustedText(data.village, 120) : null,
+      settlementType: data.settlementType,
+      latitude: data.latitude ?? null,
+      longitude: data.longitude ?? null,
+      coordinateSourceUrl: data.coordinateSourceUrl || null,
+      summary: sanitizeUntrustedText(data.summary, 1500),
+      sourceName: sanitizeUntrustedText(data.sourceName, 160),
+      sourceUrl: data.sourceUrl,
+      sourcePublishedAt: data.sourcePublishedAt || null,
+      evidenceNotes: data.evidenceNotes ? sanitizeUntrustedText(data.evidenceNotes, 1200) : null,
+      submitterName: sanitizeUntrustedText(data.submitterName, 120),
+      submitterEmail: data.submitterEmail.trim().toLowerCase(),
+      status: 'pending_review',
+      duplicateCandidateId: catalogueDuplicate?.id ?? possibleDuplicate?.id ?? null,
+      duplicateCandidateType: catalogueDuplicate ? 'public_catalogue' : possibleDuplicate ? 'intake' : null,
+    }).returning();
+
+    return res.status(201).json({
+      submission: created,
+      duplicateCandidate: catalogueDuplicate
+        ? { type: 'public_catalogue', id: catalogueDuplicate.id, title: catalogueDuplicate.title }
+        : possibleDuplicate ? { type: 'intake', id: possibleDuplicate.id } : null,
+      message: possibleDuplicate
+        ? 'Your suggestion was saved for review and flagged for a possible duplicate. It will not be published automatically.'
+        : 'Your destination suggestion was saved for editorial review. It will not be published automatically.',
+    });
+  } catch (error) {
+    console.error('Tourism destination intake failed:', error);
+    return res.status(500).json({ error: 'Unable to save this destination suggestion.' });
+  }
+});
+
+app.get('/api/admin/tourism/intake', requireAuth, requireRole(['admin', 'editor']), async (req, res) => {
+  try {
+    const status = typeof req.query.status === 'string' ? req.query.status : 'pending_review';
+    const allowedStatuses = ['pending_review', 'needs_more_evidence', 'possible_duplicate', 'approved_for_editorial_import', 'rejected'];
+    if (!allowedStatuses.includes(status)) return res.status(400).json({ error: 'Unsupported review status.' });
+    const rows = await db.select().from(tourismDestinationIntake)
+      .where(eq(tourismDestinationIntake.status, status))
+      .orderBy(desc(tourismDestinationIntake.createdAt))
+      .limit(100);
+    return res.json({ submissions: rows, status, limit: 100 });
+  } catch (error) {
+    console.error('Tourism intake review queue failed:', error);
+    return res.status(500).json({ error: 'Unable to load tourism review queue.' });
+  }
+});
+
+const tourismIntakeReviewSchema = z.object({
+  status: z.enum(['needs_more_evidence', 'possible_duplicate', 'approved_for_editorial_import', 'rejected']),
+  reviewerNotes: z.string().min(5).max(1500),
+});
+
+app.patch('/api/admin/tourism/intake/:id/review', requireAuth, requireRole(['admin', 'editor']), async (req: AuthRequest, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid intake record ID.' });
+  const parsed = tourismIntakeReviewSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid review decision.' });
+  try {
+    const [previous] = await db.select().from(tourismDestinationIntake).where(eq(tourismDestinationIntake.id, id)).limit(1);
+    if (!previous) return res.status(404).json({ error: 'Destination suggestion not found.' });
+    const [updated] = await db.update(tourismDestinationIntake).set({
+      status: parsed.data.status,
+      reviewerNotes: sanitizeUntrustedText(parsed.data.reviewerNotes, 1500),
+      reviewedBy: req.dbUser?.email || req.user?.uid || 'authorized-reviewer',
+      reviewedAt: new Date(),
+    }).where(eq(tourismDestinationIntake.id, id)).returning();
+    if (!updated) return res.status(404).json({ error: 'Destination suggestion not found.' });
+    await recordAudit(req.dbUser, 'REVIEW_TOURISM_DESTINATION_INTAKE', 'tourism_destination_intake', String(id), {
+      before: previous,
+      after: updated,
+      sourceUrl: updated.sourceUrl,
+    });
+    return res.json({
+      submission: updated,
+      message: parsed.data.status === 'approved_for_editorial_import'
+        ? 'Approved for a separate editorial import step. This decision does not publish a destination.'
+        : 'Review decision saved.',
+    });
+  } catch (error) {
+    console.error('Tourism intake review decision failed:', error);
+    return res.status(500).json({ error: 'Unable to save review decision.' });
+  }
+});
+
+
+app.get('/api/tourism/sources', async (_req, res) => {
+  try {
+    const registered = await db.select().from(sources)
+      .where(and(eq(sources.category, 'tourism'), eq(sources.isActive, true)))
+      .orderBy(sources.name);
+    return res.json(getTourismSourceRegistry(registered));
+  } catch (error) {
+    console.error('Tourism source registry query failed:', error);
+    return res.status(500).json({ error: 'Unable to load database-registered tourism sources.' });
+  }
+});
+
 app.get('/api/business-marketplace', async (req, res) => {
   try {
     await ensureBusinessMarketplaceSeed();
@@ -1093,12 +1264,13 @@ const createSourceSchema = z.object({
     'international_media',
     'international_org',
     'research_industry',
+    'tourism',
   ]),
   country: z.string().min(2).max(80),
   language: z.string().min(2).max(10).default('en'),
   publisher: z.string().min(2).max(120),
   sourceType: z.enum(['api', 'rss', 'web_public', 'institutional_report']),
-  reliabilityScore: z.number().int().min(10).max(100).default(80),
+  reliabilityScore: z.number().int().min(10).max(100).optional().nullable(),
   integrationMethod: z.string().min(2).max(160),
   accessNotes: z.string().min(2).max(300),
   collectionFrequencyMinutes: z.number().int().min(15).max(10080).default(360),
@@ -1115,8 +1287,9 @@ app.post(
     }
 
     try {
-      const reliabilityTier =
-        parsed.data.reliabilityScore >= 90
+      const reliabilityTier = parsed.data.reliabilityScore == null
+        ? 'not_assessed'
+        : parsed.data.reliabilityScore >= 90
           ? 'official'
           : parsed.data.reliabilityScore >= 80
             ? 'high'
