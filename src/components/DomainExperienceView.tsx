@@ -1325,7 +1325,7 @@ export function DomainExperienceView({
       {/* Community / Institution Submission Modal */}
       {submissionOpen && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[10000] bg-slate-950/45 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
