@@ -158,22 +158,7 @@ const EMPTY_DESTINATION_SUBMISSION = {
   sourcePublishedAt: '', evidenceNotes: '', submitterName: '', submitterEmail: '',
 };
 
-const ETHIOPIAN_REGIONS = [
-  'Afar Region',
-  'Amhara Region',
-  'Benishangul-Gumuz Region',
-  'Central Ethiopia Region',
-  'Gambela Region',
-  'Harari Region',
-  'Oromia Region',
-  'Sidama Region',
-  'Somali Region',
-  'South Ethiopia Region',
-  'Southwest Ethiopia Peoples’ Region',
-  'Tigray Region',
-  'Addis Ababa',
-  'Dire Dawa',
-];
+
 
 
 const textValue = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
@@ -202,13 +187,14 @@ function hasCoordinates(place: Destination) {
 export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: string) => void }) {
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [tourismSources, setTourismSources] = useState<TourismSource[]>([]);
+  const [verifiedRegions, setVerifiedRegions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [region, setRegion] = useState('all');
   const [category, setCategory] = useState('all');
   const [settlement, setSettlement] = useState('all');
-  const [origin, setOrigin] = useState('Addis Ababa');
+  const [origin, setOrigin] = useState('');
   const [selectedSlug, setSelectedSlug] = useState('');
   const [partnerFormOpen, setPartnerFormOpen] = useState(false);
   const [partnerSubmitting, setPartnerSubmitting] = useState(false);
@@ -223,6 +209,17 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
 
   useEffect(() => {
     let active = true;
+    apiFetch('/api/regions')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Verified region directory is unavailable.');
+        return response.json() as Promise<{ regions?: Array<{ name?: string }> }>;
+      })
+      .then((bundle) => {
+        if (active) setVerifiedRegions((bundle.regions || []).map((item) => item.name).filter((name): name is string => Boolean(name)));
+      })
+      .catch(() => {
+        if (active) setVerifiedRegions([]);
+      });
     apiFetch('/api/tourism/sources')
       .then(async (response) => {
         if (!response.ok) throw new Error('Tourism source registry is temporarily unavailable.');
@@ -265,6 +262,8 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
       });
     return () => { active = false; };
   }, []);
+
+  const regionOptions = useMemo(() => Array.from(new Set([...verifiedRegions, ...destinations.map((item) => item.region).filter(Boolean)])).sort((a, b) => a.localeCompare(b)), [verifiedRegions, destinations]);
 
   const categories = useMemo(
     () => ['all', ...Array.from(new Set(destinations.map((item) => item.category).filter(Boolean))).sort()],
@@ -460,7 +459,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-end">
             <div className="max-w-3xl kaku-tourism-reveal">
               <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.02] tracking-tight drop-shadow-lg sm:text-6xl lg:text-7xl">Ethiopia is more than a destination.</h1>
-              <p className="mt-5 max-w-2xl text-base leading-7 text-white drop-shadow sm:text-lg">From the energy of Addis Ababa to the ancient streets of Harar, from highland wilderness to hidden rural places—discover the country in vivid detail.</p>
+              <p className="mt-5 max-w-2xl text-base leading-7 text-white drop-shadow sm:text-lg">Explore documented places, living cultures and landscapes across Ethiopia, with evidence and information gaps clearly identified.</p>
               <button type="button" onClick={() => document.getElementById("tourism-search")?.focus()} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#E9C779] px-6 py-3.5 text-sm font-bold text-[#07364D] shadow-lg transition hover:-translate-y-0.5 hover:bg-white"><Search className="h-4 w-4" /> Explore Ethiopia</button>
             </div>
             <div className="rounded-2xl border border-white/25 bg-[#062F43]/55 p-4 shadow-xl backdrop-blur-md kaku-tourism-reveal-delay">
@@ -489,8 +488,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
           </label>
           <select value={region} onChange={(event) => setRegion(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm" aria-label="Filter by region">
             <option value="all">All regions & cities</option>
-            {ETHIOPIAN_REGIONS.map((item) => <option key={item} value={item}>{item}</option>)}
-            {Array.from(new Set(destinations.map((item) => item.region))).filter((item) => !ETHIOPIAN_REGIONS.includes(item)).sort().map((item) => <option key={item} value={item}>{item}</option>)}
+            {regionOptions.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
           <select value={category} onChange={(event) => setCategory(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm" aria-label="Filter by destination type">
             <option value="all">All destination types</option>
@@ -526,7 +524,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
           <form onSubmit={submitDestinationSuggestion} className="mt-5 grid gap-3 sm:grid-cols-2">
             <label className="block text-xs font-medium text-slate-700">Destination name<input required minLength={4} maxLength={200} value={destinationSubmission.title} onChange={(e) => updateDestinationField('title', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
             <label className="block text-xs font-medium text-slate-700">Type<select value={destinationSubmission.category} onChange={(e) => updateDestinationField('category', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="nature">Nature</option><option value="heritage">Heritage</option><option value="culture">Culture</option><option value="adventure">Adventure</option><option value="wildlife">Wildlife</option><option value="water">Lake / river / waterfall</option><option value="city">City</option><option value="community">Community tourism</option><option value="other">Other</option></select></label>
-            <label className="block text-xs font-medium text-slate-700">Region / chartered city<select required value={destinationSubmission.region} onChange={(e) => updateDestinationField('region', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="">Choose region</option>{ETHIOPIAN_REGIONS.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+            <label className="block text-xs font-medium text-slate-700">Region / chartered city<input required list="kaku-verified-regions" value={destinationSubmission.region} onChange={(e) => updateDestinationField('region', e.target.value)} placeholder="Enter region or chartered city" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
             <label className="block text-xs font-medium text-slate-700">Zone<input value={destinationSubmission.zone} onChange={(e) => updateDestinationField('zone', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
             <label className="block text-xs font-medium text-slate-700">Woreda<input value={destinationSubmission.woreda} onChange={(e) => updateDestinationField('woreda', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
             <label className="block text-xs font-medium text-slate-700">Town / locality<input value={destinationSubmission.locality} onChange={(e) => updateDestinationField('locality', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
@@ -553,7 +551,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
           <form onSubmit={submitPartnerSuggestion} className="mt-5 grid gap-3 sm:grid-cols-2">
             <label className="block text-xs font-medium text-slate-700">Provider / business name<input required minLength={4} maxLength={160} value={partnerSubmission.providerName} onChange={(event) => updatePartnerField('providerName', event.target.value)} placeholder="Name of hotel, guide or operator" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
             <label className="block text-xs font-medium text-slate-700">Service type<select value={partnerSubmission.serviceType} onChange={(event) => updatePartnerField('serviceType', event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option>Tour operator</option><option>Local guide</option><option>Hotel, lodge or guesthouse</option><option>Transport provider</option><option>Visitor information / support</option><option>Community tourism group</option></select></label>
-            <label className="block text-xs font-medium text-slate-700">Region / city<select required value={partnerSubmission.region} onChange={(event) => updatePartnerField('region', event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><option value="">Choose a region or city</option>{ETHIOPIAN_REGIONS.map((item) => <option key={item} value={item}>{item}</option>)}<option value="Multi-Regional">Multi-regional</option></select></label>
+            <label className="block text-xs font-medium text-slate-700">Region / city<input required list="kaku-verified-regions" value={partnerSubmission.region} onChange={(event) => updatePartnerField('region', event.target.value)} placeholder="Enter region or city" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
             <label className="block text-xs font-medium text-slate-700">Town / locality<input required minLength={2} maxLength={160} value={partnerSubmission.locality} onChange={(event) => updatePartnerField('locality', event.target.value)} placeholder="Town, woreda or locality" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
             <label className="block text-xs font-medium text-slate-700 sm:col-span-2">Public website or source URL (recommended)<input type="url" value={partnerSubmission.website} onChange={(event) => updatePartnerField('website', event.target.value)} placeholder="https://…" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
             <label className="block text-xs font-medium text-slate-700 sm:col-span-2">What should visitors know?<textarea required minLength={15} maxLength={1200} rows={3} value={partnerSubmission.description} onChange={(event) => updatePartnerField('description', event.target.value)} placeholder="Describe the service and any public information that can help KAKU verify it." className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></label>
@@ -695,7 +693,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
                     <input id="tourism-route-origin" value={origin} onChange={(event) => setOrigin(event.target.value)} placeholder="Enter city, airport or location" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#2592B1]" />
                     <div className="flex flex-wrap gap-2">
                     <a href={`https://www.openstreetmap.org/?mlat=${selected.latitude}&mlon=${selected.longitude}#map=13/${selected.latitude}/${selected.longitude}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-[#084868] px-3 py-2.5 text-xs font-semibold text-white"><MapPin className="h-4 w-4" /> Open map <ArrowUpRight className="h-3 w-3" /></a>
-                    <a href={`https://www.google.com/maps/dir/${encodeURIComponent(origin.trim() || 'Addis Ababa')}/${selected.latitude},${selected.longitude}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-semibold text-[#084868]"><Route className="h-4 w-4" /> Directions <ArrowUpRight className="h-3 w-3" /></a>
+                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${selected.latitude},${selected.longitude}${origin.trim() ? `&origin=${encodeURIComponent(origin.trim())}` : ''}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-semibold text-[#084868]"><Route className="h-4 w-4" /> Directions <ArrowUpRight className="h-3 w-3" /></a>
                     </div>
                   </div>
                 )}
@@ -741,8 +739,8 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="font-editorial text-xl font-semibold text-slate-900">National coverage, built carefully</h2>
-        <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-600">The region selector exposes Ethiopia’s regional states and chartered cities, including places where KAKU has not yet published a destination profile. A region appearing in the selector does not mean its attractions have already been comprehensively documented. New small and local places can be added as evidence is collected and reviewed.</p>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{ETHIOPIAN_REGIONS.map((item) => {
+        <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-600">This directory shows regions with verified source records and regions represented by current destination records. Missing regions remain unlisted until evidence is collected and reviewed.</p>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{regionOptions.map((item) => {
           const count = regionCounts.get(normalizeRegionLabel(item)) || 0;
           const active = normalizeRegionLabel(region) === normalizeRegionLabel(item);
           return <button key={item} type="button" onClick={() => { setRegion(active ? 'all' : item); document.getElementById('tourism-search')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} aria-pressed={active} className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-[11px] transition ${active ? 'border-[#0b6077] bg-[#eaf4f6] text-[#07384b]' : 'border-slate-200 bg-white text-slate-600 hover:border-[#9ccbd7] hover:bg-[#f7fbfc]'}`}><span className="truncate font-medium">{item}</span><span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] tabular-nums ${count ? 'bg-[#e7f1f3] text-[#07516a]' : 'bg-slate-100 text-slate-400'}`}>{count}</span></button>;
