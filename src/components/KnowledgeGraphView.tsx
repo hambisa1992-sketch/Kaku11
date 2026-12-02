@@ -67,6 +67,9 @@ export function KnowledgeGraphView({
           apiFetch('/api/commercial/listings'),
         ]);
         if (!active) return;
+        if (!entRes.ok || !corrRes.ok || !commRes.ok) {
+          throw new Error('One or more knowledge graph services could not be reached. Check the API deployment and try again.');
+        }
 
         if (entRes.ok) {
           const data = await entRes.json();
