@@ -45,3 +45,5 @@ network path if GitHub-hosted runners are not permitted.
 
 This workflow does not prove the production API can read the new table. After a successful
 migration, verify the tourism intake API and admin review queue separately.
+
+The migration creates the destination-intake table and its review indexes, plus the migration ledger entry. It does not seed destination profiles, approve submissions, or publish tourism content.
