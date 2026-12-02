@@ -5,13 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "prestart": "drizzle-kit push --config=src/db/drizzle.config.ts",
     "start": "NODE_ENV=production tsx server.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:unit": "node --import tsx --test tests/security.test.ts tests/regionMatching.test.ts tests/collectorDates.test.ts"
+    "test:unit": "node --import tsx --test tests/security.test.ts tests/businessSecurity.test.ts tests/evidencePolicy.test.ts tests/regionMatching.test.ts tests/collectorDates.test.ts tests/migrationSafety.test.ts",
+    "db:generate": "drizzle-kit generate --config=src/db/drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config=src/db/drizzle.config.ts",
+    "db:check": "drizzle-kit check --config=src/db/drizzle.config.ts",
+    "test:integration": "node --import tsx --test tests/evidenceIntegration.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

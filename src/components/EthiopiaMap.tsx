@@ -2,80 +2,37 @@ import { useMemo, useState } from 'react';
 import { ExternalLink, MapPin, Minus, Plus, RotateCcw, Search } from 'lucide-react';
 import { MapMarkerItem, NationalProjectItem } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 interface EthiopiaMapProps {
   markers: MapMarkerItem[];
   projects: NationalProjectItem[];
 }
 
-// Geographic bounding box for Ethiopia (calibrated equirectangular projection around 9°N)
-const LNG_MIN = 32.8;
-const LNG_MAX = 48.2;
-const LAT_MIN = 3.2;
-const LAT_MAX = 15.0;
+// The map viewport is calculated only from reviewed coordinates returned by the shared database.
+// Pixel padding is a presentation concern; no national boundary or coordinate extent is hardcoded.
 const SVG_W = 860;
 const SVG_H = 620;
+const MAP_PADDING = 48;
 
-function project(lat: number, lng: number): [number, number] {
-  const x = ((lng - LNG_MIN) / (LNG_MAX - LNG_MIN)) * (SVG_W - 80) + 40;
-  const y = ((LAT_MAX - lat) / (LAT_MAX - LAT_MIN)) * (SVG_H - 80) + 40;
-  return [x, y];
+interface CoordinateBounds {
+  minLatitude: number;
+  maxLatitude: number;
+  minLongitude: number;
+  maxLongitude: number;
 }
 
-// Calibrated simplified national perimeter polygon of Ethiopia from real lat/lng waypoints
-const ETHIOPIA_OUTLINE_COORDS: Array<[number, number]> = [
-  [14.88, 37.9],
-  [14.55, 39.2],
-  [13.6, 40.3],
-  [12.7, 41.3],
-  [12.4, 42.3],
-  [11.7, 41.9],
-  [11.0, 42.95],
-  [10.0, 43.3],
-  [8.98, 44.0],
-  [8.0, 48.0],
-  [6.7, 47.2],
-  [5.0, 45.1],
-  [4.2, 41.9],
-  [3.9, 40.9],
-  [3.5, 39.0],
-  [4.4, 36.1],
-  [4.6, 35.4],
-  [5.4, 34.4],
-  [6.3, 34.1],
-  [7.7, 33.1],
-  [8.4, 33.0],
-  [9.4, 34.1],
-  [10.7, 34.6],
-  [11.3, 35.0],
-  [12.7, 36.0],
-  [13.8, 36.5],
-  [14.5, 36.6],
-  [14.88, 37.9],
-];
-
-// Major verified transport & logistics corridors
-const CORRIDORS: Array<{ name: string; points: Array<[number, number]>; type: string }> = [
-  {
-    name: 'Addis Ababa–Djibouti Railway Corridor',
-    type: 'railway',
-    points: [
-      [8.9806, 38.7578],
-      [8.54, 39.27],
-      [9.5931, 41.8661],
-      [11.0, 42.9],
-    ],
-  },
-  {
-    name: 'Modjo–Hawassa Expressway Spine',
-    type: 'road',
-    points: [
-      [8.5867, 39.1211],
-      [7.9267, 38.7167],
-      [7.0621, 38.4763],
-    ],
-  },
-];
+function project(
+  latitude: number,
+  longitude: number,
+  bounds: CoordinateBounds,
+): [number, number] {
+  const x = ((longitude - bounds.minLongitude) / (bounds.maxLongitude - bounds.minLongitude)) *
+    (SVG_W - MAP_PADDING * 2) + MAP_PADDING;
+  const y = ((bounds.maxLatitude - latitude) / (bounds.maxLatitude - bounds.minLatitude)) *
+    (SVG_H - MAP_PADDING * 2) + MAP_PADDING;
+  return [x, y];
+}
 
 const LAYER_OPTIONS = [
   { id: 'all', label: 'All Layers' },
@@ -126,20 +83,38 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
     [filteredMarkers, selectedId, markers]
   );
 
+  const mapBounds = useMemo<CoordinateBounds | null>(() => {
+    const coordinates = markers.filter((marker) =>
+      Number.isFinite(marker.latitude) && Number.isFinite(marker.longitude)
+    );
+    if (coordinates.length === 0) return null;
+
+    const latitudes = coordinates.map((marker) => marker.latitude);
+    const longitudes = coordinates.map((marker) => marker.longitude);
+    const latitudeMidpoint = (Math.min(...latitudes) + Math.max(...latitudes)) / 2;
+    const longitudeMidpoint = (Math.min(...longitudes) + Math.max(...longitudes)) / 2;
+    const latitudeSpan = Math.max(Math.max(...latitudes) - Math.min(...latitudes), 0.05);
+    const longitudeSpan = Math.max(Math.max(...longitudes) - Math.min(...longitudes), 0.05);
+    const latitudePadding = latitudeSpan * 0.08;
+    const longitudePadding = longitudeSpan * 0.08;
+
+    return {
+      minLatitude: latitudeMidpoint - latitudeSpan / 2 - latitudePadding,
+      maxLatitude: latitudeMidpoint + latitudeSpan / 2 + latitudePadding,
+      minLongitude: longitudeMidpoint - longitudeSpan / 2 - longitudePadding,
+      maxLongitude: longitudeMidpoint + longitudeSpan / 2 + longitudePadding,
+    };
+  }, [markers]);
+
+
+
   const linkedProject = useMemo(() => {
     if (!selectedMarker || !selectedMarker.id.startsWith('project-')) return null;
     const pid = Number(selectedMarker.id.replace('project-', ''));
     return projects.find((p) => p.id === pid) || null;
   }, [selectedMarker, projects]);
 
-  const outlinePath = useMemo(() => {
-    return (
-      ETHIOPIA_OUTLINE_COORDS.map(([lat, lng], idx) => {
-        const [x, y] = project(lat, lng);
-        return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-      }).join(' ') + ' Z'
-    );
-  }, []);
+
 
   return (
     <section className="space-y-6">
@@ -152,8 +127,7 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
             Ethiopia Live Intelligence Map
           </h2>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Verified coordinates for regional capitals, UNESCO destinations, industrial parks,
-            agricultural zones, and national development corridors.
+            Only evidence-reviewed coordinates from KAKU’s shared database are plotted. The visible extent is derived from those records; no fixed national boundary or coordinate perimeter is drawn.
           </p>
         </div>
 
@@ -190,7 +164,7 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
         <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 text-xs text-slate-500">
             <span className="font-mono tabular-nums">
-              {filteredMarkers.length} verified locations · 3.2°N–15.0°N, 32.8°E–48.2°E
+              {filteredMarkers.length} evidence-reviewed locations
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -227,81 +201,12 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
               className="w-full h-full min-h-[420px] transition-transform duration-200 origin-center"
               style={{ transform: `scale(${zoom})` }}
               role="img"
-              aria-label="Interactive Intelligence Map of Ethiopia"
+              aria-label="Map of source-reviewed KAKU locations"
             >
-              {/* Subtle latitude/longitude graticule */}
-              {[5, 7, 9, 11, 13].map((lat) => {
-                const [, y] = project(lat, LNG_MIN);
-                return (
-                  <g key={`lat-${lat}`}>
-                    <line
-                      x1={40}
-                      y1={y}
-                      x2={SVG_W - 40}
-                      y2={y}
-                      stroke="#CBD5E1"
-                      strokeDasharray="3 4"
-                      strokeWidth="0.7"
-                    />
-                    <text x={10} y={y + 4} className="fill-slate-400 text-[10px] font-mono">
-                      {lat}°N
-                    </text>
-                  </g>
-                );
-              })}
-              {[35, 38, 41, 44, 47].map((lng) => {
-                const [x] = project(LAT_MIN, lng);
-                return (
-                  <g key={`lng-${lng}`}>
-                    <line
-                      x1={x}
-                      y1={40}
-                      x2={x}
-                      y2={SVG_H - 40}
-                      stroke="#CBD5E1"
-                      strokeDasharray="3 4"
-                      strokeWidth="0.7"
-                    />
-                    <text x={x - 12} y={SVG_H - 18} className="fill-slate-400 text-[10px] font-mono">
-                      {lng}°E
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Ethiopia territory perimeter */}
-              <path
-                d={outlinePath}
-                fill="#FFFFFF"
-                stroke="#084868"
-                strokeWidth="1.75"
-                strokeLinejoin="round"
-              />
-
-              {/* Major verified corridors */}
-              {CORRIDORS.map((corridor) => {
-                const d = corridor.points
-                  .map(([lat, lng], idx) => {
-                    const [x, y] = project(lat, lng);
-                    return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-                  })
-                  .join(' ');
-                return (
-                  <path
-                    key={corridor.name}
-                    d={d}
-                    fill="none"
-                    stroke={corridor.type === 'railway' ? '#BB9445' : '#2592B1'}
-                    strokeWidth="2.2"
-                    strokeDasharray={corridor.type === 'railway' ? '6 4' : undefined}
-                    opacity={0.75}
-                  />
-                );
-              })}
-
               {/* Markers */}
               {filteredMarkers.map((marker) => {
-                const [x, y] = project(marker.latitude, marker.longitude);
+                if (!mapBounds) return null;
+                const [x, y] = project(marker.latitude, marker.longitude, mapBounds);
                 const isSelected = selectedMarker?.id === marker.id;
                 const fill = MARKER_COLOR[marker.category] || '#084868';
                 return (
@@ -333,6 +238,18 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
                 );
               })}
             </svg>
+            {filteredMarkers.length === 0 && (
+              <div className="absolute inset-4 flex items-center justify-center">
+                <div className="max-w-lg">
+                  <EvidenceEmptyState
+                    title={markers.length === 0 ? 'No reviewed coordinates have been collected yet' : 'No mapped locations match this filter'}
+                    description={markers.length === 0
+                      ? 'The map will plot a place only after its coordinates and geographic scope have traceable evidence and pass review. An empty map is not evidence that a place does not exist.'
+                      : 'Clear the search or choose another map layer. Locations without reviewed coordinates remain off the map.'}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="px-4 py-2.5 border-t border-slate-100 bg-white flex flex-wrap items-center gap-4 text-xs text-slate-600">
@@ -347,9 +264,6 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#0F766E]" /> Industrial Park
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-4 border-t-2 border-dashed border-[#BB9445]" /> Addis–Djibouti Rail
             </span>
           </div>
         </div>
@@ -423,16 +337,22 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
               </div>
             </div>
           ) : (
-            <div className="py-12 text-center text-sm text-slate-500">
-              <MapPin className="w-5 h-5 mx-auto mb-2 text-slate-400" />
-              Select any point on the Ethiopia map to inspect verified details.
+            <div className="py-8">
+              <EvidenceEmptyState
+                title="No location selected"
+                description={markers.length === 0
+                  ? 'There are no evidence-reviewed map locations to inspect yet.'
+                  : 'Choose a visible map point or clear the current filters to inspect a location.'}
+              />
             </div>
           )}
 
           <div className="mt-6 pt-4 border-t border-slate-100">
             <p className="text-xs text-slate-500 mb-2">Quick jump to mapped points</p>
             <div className="max-h-36 overflow-y-auto divide-y divide-slate-100">
-              {filteredMarkers.slice(0, 8).map((m) => (
+              {filteredMarkers.length === 0 ? (
+                <p className="py-3 text-xs text-slate-500">No mapped locations in this view.</p>
+              ) : filteredMarkers.slice(0, 8).map((m) => (
                 <button
                   key={m.id}
                   type="button"

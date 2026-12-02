@@ -3,15 +3,17 @@ import {
   businessVerifications, 
   businessVerificationItems, 
   businessDirectory,
+  businessDirectoryHistory,
   fraudReports,
   businessAppeals,
   auditLogs
 } from '../db/schema.ts';
 import { eq, desc, and, or, ilike } from 'drizzle-orm';
+import { assertFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export const VERIFICATION_DIMENSIONS = [
   { key: 'business_identity', label: 'Business Identity', description: 'Legal entity identity and authorized representatives' },
-  { key: 'business_registration', label: 'Business Registration', description: 'Commercial register & Ministry of Trade verification' },
+  { key: 'business_registration', label: 'Business Registration', description: 'Commercial register and responsible authority evidence' },
   { key: 'physical_address', label: 'Physical Address', description: 'Geo-coded location and physical premises audit' },
   { key: 'contact_information', label: 'Contact Information', description: 'Active telephonic, email, and digital channel validation' },
   { key: 'product_evidence', label: 'Product Authenticity / Evidence', description: 'Origin provenance and product authenticity validation' },
@@ -39,15 +41,15 @@ export async function getBusinessVerification(businessId: number) {
   }
   return {
     businessId,
-    identityVerified: true,
-    registrationVerified: true,
-    addressVerified: true,
-    contactVerified: true,
+    identityVerified: false,
+    registrationVerified: false,
+    addressVerified: false,
+    contactVerified: false,
     licenseVerified: false,
-    verificationMethod: 'KAKU Independent Desk Audit & Ministry Trade Database Cross-Check',
-    verificationDate: '2026-01-15',
-    revalidationRequiredBy: '2026-12-31',
-    auditorNotes: 'Verified via telephonic check and physical business address cross-reference.',
+    verificationMethod: 'not_submitted',
+    verificationDate: null,
+    revalidationRequiredBy: null,
+    auditorNotes: 'No business verification evidence has been submitted or reviewed.',
   };
 }
 
@@ -55,38 +57,7 @@ export async function getBusinessVerificationDimensions(businessId: number) {
   const items = await db.select().from(businessVerificationItems).where(eq(businessVerificationItems.businessId, businessId));
   
   if (items.length === 0) {
-    // Generate default structured items across the 10 dimensions for seed businesses
-    const [biz] = await db.select().from(businessDirectory).where(eq(businessDirectory.id, businessId));
-    const now = new Date().toISOString().slice(0, 10);
-    const exp = '2026-12-31';
-    
-    const initialItems = VERIFICATION_DIMENSIONS.map((dim) => {
-      const isVerified = (biz?.verificationTier === 'service_verified') || 
-        (['business_identity', 'business_registration', 'physical_address', 'contact_information'].includes(dim.key) && biz?.verificationTier === 'identity_verified');
-      
-      return {
-        businessId,
-        dimension: dim.key,
-        evidenceType: dim.key === 'licenses' ? 'Official Trade License Certificate' : 'Institutional Registry Cross-Check',
-        evidenceReference: `KAKU-AUDIT-${businessId}-${dim.key.toUpperCase()}`,
-        verificationMethod: 'Ministry of Trade & Regional Bureau Registry Cross-Check',
-        status: isVerified ? ('verified' as VerificationStatus) : ('submitted' as VerificationStatus),
-        reviewedBy: 'KAKU Senior Trust Auditor',
-        verificationDate: isVerified ? now : null,
-        expirationDate: exp,
-        reviewNotes: isVerified ? 'Verified with authentic registry evidence.' : 'Awaiting secondary field validation.',
-        auditHistory: [
-          { status: isVerified ? 'verified' : 'submitted', changedBy: 'system_initializer', timestamp: new Date().toISOString(), note: 'Initial dimension seeding' }
-        ]
-      };
-    });
-
-    const inserted = [];
-    for (const item of initialItems) {
-      const [rec] = await db.insert(businessVerificationItems).values(item).returning();
-      inserted.push(rec);
-    }
-    return inserted;
+    return [];
   }
 
   return items;
@@ -99,10 +70,23 @@ export async function updateVerificationDimensionItem(
     reviewNotes?: string;
     reviewedBy: string;
     expirationDate?: string;
+    sourcePublisher?: string;
+    sourceUrl?: string;
+    sourcePublishedAt?: string;
+    geographicScope?: string;
   }
 ) {
   const [existing] = await db.select().from(businessVerificationItems).where(eq(businessVerificationItems.id, itemId));
   if (!existing) throw new Error('Verification item not found');
+
+  if (params.status === 'verified') {
+    assertFactualProvenance({
+      sourceUrl: params.sourceUrl,
+      sourcePublisher: params.sourcePublisher,
+      publishedAt: params.sourcePublishedAt,
+      geographicScope: params.geographicScope,
+    });
+  }
 
   const history = (existing.auditHistory as Array<any>) || [];
   const updatedHistory = [
@@ -111,7 +95,11 @@ export async function updateVerificationDimensionItem(
       status: params.status,
       changedBy: params.reviewedBy,
       timestamp: new Date().toISOString(),
-      note: params.reviewNotes || 'Status updated by auditor'
+      note: params.reviewNotes || 'Status updated by auditor',
+      sourcePublisher: params.sourcePublisher || existing.sourcePublisher,
+      sourceUrl: params.sourceUrl || existing.sourceUrl,
+      sourcePublishedAt: params.sourcePublishedAt || existing.sourcePublishedAt,
+      geographicScope: params.geographicScope || existing.geographicScope
     }
   ];
 
@@ -120,6 +108,10 @@ export async function updateVerificationDimensionItem(
       status: params.status,
       reviewNotes: params.reviewNotes,
       reviewedBy: params.reviewedBy,
+      sourcePublisher: params.sourcePublisher || existing.sourcePublisher,
+      sourceUrl: params.sourceUrl || existing.sourceUrl,
+      sourcePublishedAt: params.sourcePublishedAt || existing.sourcePublishedAt,
+      geographicScope: params.geographicScope || existing.geographicScope,
       verificationDate: params.status === 'verified' ? new Date().toISOString().slice(0, 10) : existing.verificationDate,
       expirationDate: params.expirationDate || existing.expirationDate,
       auditHistory: updatedHistory
@@ -211,9 +203,25 @@ export async function resolveBusinessAppeal(
     .returning();
 
   if (decision.status === 'approved') {
-    await db.update(businessDirectory)
-      .set({ status: 'active', verificationStatus: 'VERIFIED' })
-      .where(eq(businessDirectory.id, updated.businessId));
+    // Appeal approval resolves the appeal only; it does not verify the business.
+    // Preserve the prior listing state before returning it to evidence review.
+    const [business] = await db.select().from(businessDirectory)
+      .where(eq(businessDirectory.id, updated.businessId)).limit(1);
+    if (business) {
+      await db.insert(businessDirectoryHistory).values({
+        businessId: business.id,
+        snapshot: business as unknown as Record<string, unknown>,
+        sourcePublisher: business.sourceName,
+        sourceUrl: business.sourceUrl,
+        sourcePublishedAt: business.sourcePublishedAt,
+        geographicScope: business.geographicScope,
+        changeReason: 'Business appeal approved; listing returned to pending evidence review without automatic verification.',
+        changedBy: decision.reviewedBy,
+      });
+      await db.update(businessDirectory)
+        .set({ status: 'pending_review', verificationStatus: 'UNVERIFIED' })
+        .where(eq(businessDirectory.id, updated.businessId));
+    }
   }
 
   return updated;

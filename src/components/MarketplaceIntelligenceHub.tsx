@@ -48,9 +48,10 @@ export function MarketplaceIntelligenceHub() {
   const [paymentData, setPaymentData] = useState<any>(null);
   const [contributions, setContributions] = useState<any[]>([]);
   const [destinationsData, setDestinationsData] = useState<any>(null);
+  const [businessOptions, setBusinessOptions] = useState<any[]>([]);
 
   // Business Copilot state
-  const [copilotBizId, setCopilotBizId] = useState<number>(1);
+  const [copilotBizId, setCopilotBizId] = useState<number>(0);
   const [copilotData, setCopilotData] = useState<any>(null);
   const [newLeadForm, setNewLeadForm] = useState({
     contactName: '',
@@ -69,13 +70,13 @@ export function MarketplaceIntelligenceHub() {
   const [generatingTravel, setGeneratingTravel] = useState(false);
 
   // Trust & Verification dimensions state
-  const [selectedBizId, setSelectedBizId] = useState<number>(1);
+  const [selectedBizId, setSelectedBizId] = useState<number>(0);
   const [dimensions, setDimensions] = useState<any[]>([]);
   const [showFraudModal, setShowFraudModal] = useState(false);
   const [showAppealModal, setShowAppealModal] = useState(false);
   const [fraudForm, setFraudForm] = useState({
     targetType: 'business' as const,
-    targetId: '1',
+    targetId: '',
     reportType: 'suspicious_listing' as const,
     reporterEmail: '',
     reporterPhone: '',
@@ -83,7 +84,7 @@ export function MarketplaceIntelligenceHub() {
     evidenceUrl: ''
   });
   const [appealForm, setAppealForm] = useState({
-    businessId: 1,
+    businessId: 0,
     appealReason: '',
     justification: ''
   });
@@ -93,11 +94,14 @@ export function MarketplaceIntelligenceHub() {
   const [contributeForm, setContributeForm] = useState({
     submissionType: 'research_paper' as const,
     domain: 'agriculture',
-    region: 'Oromia Region',
+    region: '',
     title: '',
     organizationName: '',
     summary: '',
     sourceUrl: '',
+    sourcePublisher: '',
+    sourcePublishedAt: '',
+    geographicScope: '',
     submitterName: '',
     submitterEmail: '',
     contributorRole: 'Academic Researcher',
@@ -113,8 +117,8 @@ export function MarketplaceIntelligenceHub() {
     category: 'Construction & Materials',
     title: '',
     requirements: '',
-    deliveryLocation: 'Addis Ababa',
-    deadline: '2026-12-31',
+    deliveryLocation: '',
+    deadline: '',
     budget: ''
   });
 
@@ -125,6 +129,26 @@ export function MarketplaceIntelligenceHub() {
   useEffect(() => {
     fetchActiveData();
   }, [activeTab]);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/business-marketplace')
+      .then((response) => response.ok ? response.json() : { businesses: [] })
+      .then((data) => {
+        if (!active) return;
+        const verifiedBusinesses = data.businesses || [];
+        setBusinessOptions(verifiedBusinesses);
+        if (verifiedBusinesses.length > 0) {
+          setCopilotBizId((current) => current || verifiedBusinesses[0].id);
+          setSelectedBizId((current) => current || verifiedBusinesses[0].id);
+          setAppealForm((current) => ({ ...current, businessId: current.businessId || verifiedBusinesses[0].id }));
+        }
+      })
+      .catch(() => {
+        if (active) setBusinessOptions([]);
+      });
+    return () => { active = false; };
+  }, []);
 
   const fetchActiveData = async () => {
     try {
@@ -174,11 +198,12 @@ export function MarketplaceIntelligenceHub() {
         setMatrix(data.matrix || []);
       }
     } catch (err) {
-      console.error('Failed to load tab data:', err);
+      if (!(err instanceof Error) || !err.message.includes('isolated from the production API')) console.error('Failed to load tab data:', err);
     }
   };
 
   const loadCopilotData = async (bizId: number) => {
+    if (!bizId) { setCopilotData(null); return; }
     try {
       const res = await apiFetch(`/api/businesses/${bizId}/workspace`);
       if (res.ok) {
@@ -190,6 +215,7 @@ export function MarketplaceIntelligenceHub() {
   };
 
   const loadVerificationDimensions = async (bizId: number) => {
+    if (!bizId) { setDimensions([]); return; }
     try {
       const res = await apiFetch(`/api/businesses/${bizId}/dimensions`);
       if (res.ok) {
@@ -210,7 +236,7 @@ export function MarketplaceIntelligenceHub() {
         body: JSON.stringify({
           days: travelDays,
           profile: travelProfile,
-          regionsOfInterest: ['Addis Ababa', 'Amhara Region', 'Oromia Region']
+          regionsOfInterest: Array.from(new Set((destinationsData?.destinations || []).map((destination: any) => destination.region).filter(Boolean)))
         })
       });
       if (res.ok) {
@@ -286,8 +312,8 @@ export function MarketplaceIntelligenceHub() {
           category: 'Construction & Materials',
           title: '',
           requirements: '',
-          deliveryLocation: 'Addis Ababa',
-          deadline: '2026-12-31',
+          deliveryLocation: '',
+          deadline: '',
           budget: ''
         });
         fetchActiveData();
@@ -368,11 +394,14 @@ export function MarketplaceIntelligenceHub() {
         setContributeForm({
           submissionType: 'research_paper',
           domain: 'agriculture',
-          region: 'Oromia Region',
+          region: '',
           title: '',
           organizationName: '',
           summary: '',
           sourceUrl: '',
+          sourcePublisher: '',
+          sourcePublishedAt: '',
+          geographicScope: '',
           submitterName: '',
           submitterEmail: '',
           contributorRole: 'Academic Researcher',
@@ -396,11 +425,11 @@ export function MarketplaceIntelligenceHub() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold uppercase tracking-wider mb-3">
               <ShieldCheck className="w-4 h-4" /> KAKU Phase 3C Trust, Marketplace & Opportunity Network
             </div>
-            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight">
+            <h1 style={{ color: "#FFFFFF" }} className="text-3xl md:text-5xl font-extrabold tracking-tight !text-white">
               Ethiopia Intelligence & Opportunity Network
             </h1>
             <p className="text-emerald-100/90 mt-2 max-w-3xl text-sm md:text-base leading-relaxed">
-              An evidence-led national platform connecting verified enterprises, real commodity pricing, cross-domain opportunity radar, tourism itineraries, and structured procurement across all regional states.
+              An evidence-led workspace for reviewed business profiles, source-attributed market observations, cross-domain opportunity research, travel planning and structured procurement.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -835,12 +864,8 @@ export function MarketplaceIntelligenceHub() {
                 }}
                 className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
               >
-                <option value={1}>Sheraton Addis (Addis Ababa)</option>
-                <option value={2}>Haile Grand Addis Ababa</option>
-                <option value={3}>Kuriftu Resort & Spa (Bishoftu)</option>
-                <option value={4}>Simien Mountain Lodge</option>
-                <option value={8}>Gebeta Software Plc</option>
-                <option value={11}>Habesha Steel Mills Plc</option>
+                <option value={0}>Select an evidence-reviewed business</option>
+                {businessOptions.map((business) => <option key={business.id} value={business.id}>{business.name} — {business.cityTown}</option>)}
               </select>
               <button
                 onClick={() => setShowLeadModal(true)}
@@ -966,7 +991,7 @@ export function MarketplaceIntelligenceHub() {
                   className="w-full px-4 py-2 rounded-xl bg-slate-900/80 text-white border border-teal-500/50 text-sm font-semibold"
                 >
                   <option value={3}>3 Days (Addis & Escarpment)</option>
-                  <option value={5}>5 Days (Historic Route & Simien)</option>
+                  <option value={5}>5 Days</option>
                   <option value={7}>7 Days (Grand Northern Circuit)</option>
                   <option value={10}>10 Days (Complete Heritage & Rift Valley)</option>
                 </select>
@@ -1105,12 +1130,8 @@ export function MarketplaceIntelligenceHub() {
                 }}
                 className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
               >
-                <option value={1}>Sheraton Addis (Addis Ababa)</option>
-                <option value={2}>Haile Grand Addis Ababa</option>
-                <option value={3}>Kuriftu Resort & Spa (Bishoftu)</option>
-                <option value={4}>Simien Mountain Lodge</option>
-                <option value={8}>Gebeta Software Plc</option>
-                <option value={11}>Habesha Steel Mills Plc</option>
+                <option value={0}>Select an evidence-reviewed business</option>
+                {businessOptions.map((business) => <option key={business.id} value={business.id}>{business.name} — {business.cityTown}</option>)}
               </select>
             </div>
 
@@ -1232,7 +1253,7 @@ export function MarketplaceIntelligenceHub() {
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Ethiopia-Wide Geographical Hierarchy & Payment Landscape</h2>
             <p className="text-slate-600 text-sm mt-1">
-              Scalable administrative hierarchy: Ethiopia → Region → Zone → Woreda → Town → Business, combined with low-bandwidth offline onboarding and verified domestic payment provider analysis.
+              Administrative hierarchy and offline collection workflows are supported. Regional coverage and payment information appear only after source-backed records are reviewed.
             </p>
           </div>
 
@@ -1240,10 +1261,10 @@ export function MarketplaceIntelligenceHub() {
           {coverageData && (
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Globe2 className="w-4 h-4 text-emerald-600" /> Regional Coverage Tiers Across Ethiopia
+                <Globe2 className="w-4 h-4 text-emerald-600" /> Evidence-Reviewed Regional Records
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                {coverageData.byRegion?.map((r: any) => (
+                {coverageData.byRegion?.length ? coverageData.byRegion.map((r: any) => (
                   <div key={r.region} className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex justify-between items-center">
                     <div>
                       <div className="font-bold text-slate-900 text-xs">{r.region}</div>
@@ -1257,10 +1278,10 @@ export function MarketplaceIntelligenceHub() {
                       }`}>
                         {r.coverageTier?.replace('_', ' ')}
                       </span>
-                      <div className="text-xs font-bold text-slate-900 mt-1">{r.count} listings</div>
+                      <div className="text-xs font-bold text-slate-900 mt-1">{r.count} verified listings</div>
                     </div>
                   </div>
-                ))}
+                )) : <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">{coverageData.coverageNotice || 'Regional coverage has not yet been collected from evidence-reviewed records.'}</p>}
               </div>
             </div>
           )}
@@ -1269,10 +1290,11 @@ export function MarketplaceIntelligenceHub() {
           {paymentData && (
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <DollarSign className="w-4 h-4 text-teal-600" /> Ethiopian Payment Provider Integration Readiness
+                <DollarSign className="w-4 h-4 text-teal-600" /> Payment Provider Evidence Coverage
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {paymentData.providers?.map((p: any) => (
+              {paymentData.providers?.length ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {paymentData.providers.map((p: any) => (
                   <div key={p.providerName} className="p-4 rounded-xl border border-slate-200 bg-slate-50/40 space-y-2">
                     <div className="flex justify-between items-start">
                       <h4 className="font-bold text-slate-900 text-sm">{p.providerName}</h4>
@@ -1290,7 +1312,12 @@ export function MarketplaceIntelligenceHub() {
                     </div>
                   </div>
                 ))}
-              </div>
+                </div>
+              ) : (
+                <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
+                  {paymentData.coverageNotice || 'No evidence-reviewed payment provider records have been collected yet.'}
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -1319,7 +1346,9 @@ export function MarketplaceIntelligenceHub() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {matrix.map((m, i) => (
+                  {matrix.length === 0 ? (
+                    <tr><td colSpan={7} className="p-6 text-center text-sm text-slate-500">No source-reviewed competitor comparison records have been collected yet. KAKU will not invent provider names, features or rankings.</td></tr>
+                  ) : matrix.map((m, i) => (
                     <tr key={i} className={m.platformName?.includes('KAKU') ? 'bg-emerald-50/70 font-semibold' : 'hover:bg-slate-50'}>
                       <td className="p-4 font-bold text-slate-900">{m.platformName}</td>
                       <td className="p-4 text-slate-600">{m.coreFocus}</td>
@@ -1466,6 +1495,21 @@ export function MarketplaceIntelligenceHub() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Source Publisher</label>
+                  <input required value={contributeForm.sourcePublisher} onChange={(e) => setContributeForm({ ...contributeForm, sourcePublisher: e.target.value })} className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Publisher named on the source" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Publication Date</label>
+                  <input required type="date" value={contributeForm.sourcePublishedAt} onChange={(e) => setContributeForm({ ...contributeForm, sourcePublishedAt: e.target.value })} className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Geographic Scope</label>
+                  <input required value={contributeForm.geographicScope} onChange={(e) => setContributeForm({ ...contributeForm, geographicScope: e.target.value })} className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm" placeholder="As stated by the source" />
+                </div>
+              </div>
+
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
                   type="button"
@@ -1505,7 +1549,7 @@ export function MarketplaceIntelligenceHub() {
                   value={newLeadForm.contactName}
                   onChange={(e) => setNewLeadForm({ ...newLeadForm, contactName: e.target.value })}
                   className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                  placeholder="e.g. Awash Import Export Manager"
+                  placeholder="Name of the contact or organization"
                 />
               </div>
 
@@ -1518,7 +1562,7 @@ export function MarketplaceIntelligenceHub() {
                     value={newLeadForm.contactPhone}
                     onChange={(e) => setNewLeadForm({ ...newLeadForm, contactPhone: e.target.value })}
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                    placeholder="+251 9..."
+                    placeholder="Include country code"
                   />
                 </div>
                 <div>
@@ -1529,7 +1573,7 @@ export function MarketplaceIntelligenceHub() {
                     value={newLeadForm.contactEmail}
                     onChange={(e) => setNewLeadForm({ ...newLeadForm, contactEmail: e.target.value })}
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                    placeholder="client@domain.et"
+                    placeholder="Contact email address"
                   />
                 </div>
               </div>
@@ -1542,7 +1586,7 @@ export function MarketplaceIntelligenceHub() {
                   value={newLeadForm.serviceRequested}
                   onChange={(e) => setNewLeadForm({ ...newLeadForm, serviceRequested: e.target.value })}
                   className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                  placeholder="e.g. Bulk rebar supply / Conference room booking"
+                  placeholder="Describe the requested product or service"
                 />
               </div>
 
@@ -1553,7 +1597,7 @@ export function MarketplaceIntelligenceHub() {
                   value={newLeadForm.estimatedValue}
                   onChange={(e) => setNewLeadForm({ ...newLeadForm, estimatedValue: e.target.value })}
                   className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                  placeholder="e.g. 500,000 ETB"
+                  placeholder="Optional; enter the value supplied by the lead"
                 />
               </div>
 
@@ -1729,21 +1773,13 @@ export function MarketplaceIntelligenceHub() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Region</label>
-                  <select
+                  <input
+                    required
                     value={contributeForm.region}
                     onChange={(e) => setContributeForm({ ...contributeForm, region: e.target.value })}
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                  >
-                    <option value="Addis Ababa">Addis Ababa</option>
-                    <option value="Oromia Region">Oromia Region</option>
-                    <option value="Amhara Region">Amhara Region</option>
-                    <option value="Sidama Region">Sidama Region</option>
-                    <option value="Tigray Region">Tigray Region</option>
-                    <option value="Somali Region">Somali Region</option>
-                    <option value="Afar Region">Afar Region</option>
-                    <option value="South Ethiopia">South Ethiopia</option>
-                    <option value="Dire Dawa">Dire Dawa</option>
-                  </select>
+                    placeholder="Enter the geographic scope stated by the source"
+                  />
                 </div>
               </div>
 
@@ -1755,7 +1791,7 @@ export function MarketplaceIntelligenceHub() {
                   value={contributeForm.title}
                   onChange={(e) => setContributeForm({ ...contributeForm, title: e.target.value })}
                   className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                  placeholder="e.g. Assessment of Highland Barley Yields in Arsi Zone (2025)"
+                  placeholder="Enter the title exactly as stated in the source"
                 />
               </div>
 
@@ -1789,7 +1825,7 @@ export function MarketplaceIntelligenceHub() {
                     value={contributeForm.organizationName}
                     onChange={(e) => setContributeForm({ ...contributeForm, organizationName: e.target.value })}
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                    placeholder="e.g. Addis Ababa University"
+                    placeholder="Enter the publisher or institution named in the source"
                   />
                 </div>
               </div>
@@ -1809,6 +1845,7 @@ export function MarketplaceIntelligenceHub() {
                   <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Source / Publication URL</label>
                   <input
                     type="url"
+                    required
                     value={contributeForm.sourceUrl}
                     onChange={(e) => setContributeForm({ ...contributeForm, sourceUrl: e.target.value })}
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"

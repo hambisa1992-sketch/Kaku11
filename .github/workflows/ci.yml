@@ -15,8 +15,29 @@ concurrency:
 
 jobs:
   quality:
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kaku_test
+          POSTGRES_PASSWORD: kaku_test
+          POSTGRES_DB: kaku_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kaku_test -d kaku_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     name: TypeScript, unit security tests, and production build
     runs-on: ubuntu-latest
+    env:
+      SQL_HOST: 127.0.0.1
+      SQL_PORT: 5432
+      SQL_USER: kaku_test
+      SQL_PASSWORD: kaku_test
+      SQL_DB_NAME: kaku_test
+      SQL_SSL: "false"
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -31,5 +52,9 @@ jobs:
         run: bun run lint
       - name: Security unit tests
         run: bun run test:unit
+      - name: Prepare isolated CI database
+        run: bunx drizzle-kit push --config=src/db/drizzle.config.ts
+      - name: Evidence and history integration tests
+        run: bun run test:integration
       - name: Production frontend build
         run: bun run build

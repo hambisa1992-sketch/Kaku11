@@ -18,6 +18,7 @@ import {
   UserProfile,
 } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceIncompleteNotice } from './EvidenceEmptyState';
 
 interface AdminDashboardPayload {
   sources: SourceRegistryItem[];
@@ -83,11 +84,12 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     content: '',
     domain: 'economy',
     recordType: 'briefing',
-    verificationStatus: 'VERIFIED',
-    region: 'National',
+    verificationStatus: 'PENDING',
+    region: '',
+    geographicCoverage: '',
     sourceName: '',
     sourceUrl: '',
-    publishedAt: new Date().toISOString().slice(0, 10),
+    publishedAt: '',
   });
 
   const loadAdminData = async () => {
@@ -186,6 +188,25 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     verificationStatus: string,
     reviewStatus: string
   ) => {
+    const changeReason = window.prompt('Explain the editorial decision and evidence reviewed:');
+    if (!changeReason?.trim()) return;
+
+    const evidence: Record<string, string> = {};
+    if (verificationStatus === 'VERIFIED' || verificationStatus === 'CORROBORATED' || verificationStatus === 'PUBLISHED') {
+      const sourcePublisher = window.prompt('New corroborating source publisher:');
+      if (!sourcePublisher?.trim()) return;
+      const sourceUrl = window.prompt('New corroborating source URL:');
+      if (!sourceUrl?.trim()) return;
+      const publishedAt = window.prompt('Source publication date (YYYY-MM-DD):');
+      if (!publishedAt?.trim()) return;
+      const geographicCoverage = window.prompt('Geographic scope stated by the source:');
+      if (!geographicCoverage?.trim()) return;
+      evidence.sourcePublisher = sourcePublisher.trim();
+      evidence.sourceUrl = sourceUrl.trim();
+      evidence.publishedAt = publishedAt.trim();
+      evidence.geographicCoverage = geographicCoverage.trim();
+    }
+
     setActionBusy(`verify-${id}`);
     try {
       const token = await getIdToken();
@@ -195,11 +216,16 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ verificationStatus, reviewStatus }),
+        body: JSON.stringify({ verificationStatus, reviewStatus, changeReason: changeReason.trim(), ...evidence }),
       });
-      if (!res.ok) throw new Error('Verification update failed');
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || 'Verification update failed.');
+      }
       await loadAdminData();
       onDataChanged();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'Verification update failed.');
     } finally {
       setActionBusy(null);
     }
@@ -221,18 +247,19 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Publish failed');
-      setFeedback(`Published curated knowledge record: ${json.record.title}`);
+      setFeedback(`Saved ${json.record.title} to National Memory with status ${json.record.verificationStatus}.`);
       setNewRecord({
         title: '',
         summary: '',
         content: '',
         domain: 'economy',
         recordType: 'briefing',
-        verificationStatus: 'VERIFIED',
-        region: 'National',
+        verificationStatus: 'PENDING',
+        region: '',
+        geographicCoverage: '',
         sourceName: '',
         sourceUrl: '',
-        publishedAt: new Date().toISOString().slice(0, 10),
+        publishedAt: '',
       });
       await loadAdminData();
       onDataChanged();
@@ -244,10 +271,21 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   };
 
   const handleUpdateProjectStatus = async (project: NationalProjectItem, status: string) => {
+    const sourcePublisher = window.prompt('Source publisher / institution for this update:');
+    if (!sourcePublisher?.trim()) return;
+    const sourceUrl = window.prompt('Public source URL for this update:');
+    if (!sourceUrl?.trim()) return;
+    const sourcePublishedAt = window.prompt('Source publication date (YYYY-MM-DD):');
+    if (!sourcePublishedAt?.trim()) return;
+    const geographicScope = window.prompt('Geographic scope stated by the source:', project.region);
+    if (!geographicScope?.trim()) return;
+    const changeReason = window.prompt('What changed, according to this source?');
+    if (!changeReason?.trim()) return;
+
     setActionBusy(`proj-${project.id}`);
     try {
       const token = await getIdToken();
-      await apiFetch(`/api/admin/projects/${project.id}`, {
+      const response = await apiFetch(`/api/admin/projects/${project.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -256,10 +294,21 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
         body: JSON.stringify({
           status,
           verificationStatus: project.verificationStatus,
+          sourcePublisher: sourcePublisher.trim(),
+          sourceUrl: sourceUrl.trim(),
+          sourcePublishedAt: sourcePublishedAt.trim(),
+          geographicScope: geographicScope.trim(),
+          changeReason: changeReason.trim(),
         }),
       });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || 'Project update failed.');
+      }
       await loadAdminData();
       onDataChanged();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'Project update failed.');
     } finally {
       setActionBusy(null);
     }
@@ -324,6 +373,23 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
       setFeedback('Provide a valid record ID and a revision reason (min 5 characters).');
       return;
     }
+    const evidence: Record<string, string> = {};
+    const promoting = revisionStatus === 'VERIFIED' || revisionStatus === 'CORROBORATED' || revisionStatus === 'PUBLISHED';
+    if (promoting) {
+      const sourcePublisher = window.prompt('New corroborating source publisher:');
+      if (!sourcePublisher?.trim()) return;
+      const sourceUrl = window.prompt('New corroborating source URL:');
+      if (!sourceUrl?.trim()) return;
+      const publishedAt = window.prompt('Source publication date (YYYY-MM-DD):');
+      if (!publishedAt?.trim()) return;
+      const geographicCoverage = window.prompt('Geographic scope stated by the source:');
+      if (!geographicCoverage?.trim()) return;
+      evidence.sourcePublisher = sourcePublisher.trim();
+      evidence.sourceUrl = sourceUrl.trim();
+      evidence.publishedAt = publishedAt.trim();
+      evidence.geographicCoverage = geographicCoverage.trim();
+    }
+
     setActionBusy('revise-memory');
     setFeedback(null);
     try {
@@ -336,8 +402,9 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
         },
         body: JSON.stringify({
           verificationStatus: revisionStatus,
-          changeType: 'status_update',
+          changeType: promoting ? 'source_corroboration' : 'status_update',
           changeReason: revisionReason.trim(),
+          ...evidence,
         }),
       });
       const json = await res.json();
@@ -370,7 +437,10 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
         },
         body: JSON.stringify({ status, reviewerNotes }),
       });
-      if (!res.ok) throw new Error('Submission review update failed');
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || 'Submission review update failed');
+      }
       setFeedback(`Submission #${id} marked ${status}.`);
       await loadAdminData();
     } catch (err) {
@@ -631,6 +701,18 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
                   </div>
                   <h4 className="text-sm font-semibold text-slate-900">{rec.title}</h4>
                   <p className="text-xs text-slate-600">{rec.summary}</p>
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 space-y-1">
+                    <p>Publisher: {rec.sourceName || 'Unknown / not supplied'}</p>
+                    <p>Source URL: {rec.sourceUrl || 'Not supplied'}</p>
+                    <p>Publication date / reporting period: {rec.publishedAt || rec.reportingPeriod || 'Unknown / not supplied'}</p>
+                    <p>Geographic scope: {rec.geographicCoverage || 'Unknown / not supplied'}</p>
+                  </div>
+                  {(!rec.sourceUrl || !rec.sourceName || !(rec.publishedAt || rec.reportingPeriod) || !rec.geographicCoverage) && (
+                    <EvidenceIncompleteNotice
+                      title="Evidence metadata is incomplete"
+                      description="This item remains outside public factual retrieval. An editor must obtain and record the missing source details before publication."
+                    />
+                  )}
                   <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                     <button
                       type="button"
@@ -674,7 +756,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
           >
             <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
               <Plus className="w-4 h-4 text-[#084868]" />
-              <span>Publish Verified Briefing</span>
+              <span>Add Evidence-Backed Knowledge Record</span>
             </h3>
             <input
               required
@@ -708,10 +790,27 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
                 onChange={(e) => setNewRecord({ ...newRecord, verificationStatus: e.target.value })}
                 className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
               >
-                <option value="VERIFIED">VERIFIED</option>
-                <option value="CORROBORATED">CORROBORATED</option>
-                <option value="PUBLISHED">PUBLISHED</option>
+                <option value="PENDING">PENDING REVIEW</option>
+                <option value="PUBLISHED">SOURCE-REPORTED / PUBLISHED</option>
               </select>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                required
+                type="text"
+                placeholder="Region / geographic area"
+                value={newRecord.region}
+                onChange={(e) => setNewRecord({ ...newRecord, region: e.target.value })}
+                className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
+              />
+              <input
+                required
+                type="text"
+                placeholder="Geographic scope stated by source"
+                value={newRecord.geographicCoverage}
+                onChange={(e) => setNewRecord({ ...newRecord, geographicCoverage: e.target.value })}
+                className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
+              />
             </div>
             <textarea
               required
@@ -804,15 +903,31 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
                   <p className="text-slate-500">
                     Submitted by {sub.submitterName} ({sub.submitterEmail})
                     {sub.organizationName ? ` · Org: ${sub.organizationName}` : ''}
-                    {sub.sourceUrl ? ` · Source: ${sub.sourceUrl}` : ''}
                   </p>
+                  <div className="rounded-md bg-slate-50 p-2 text-slate-600 space-y-1">
+                    <p>Publisher: {sub.sourcePublisher || 'Unknown / not supplied'}</p>
+                    <p>Source: {sub.sourceUrl || 'Not supplied'}</p>
+                    <p>Publication date: {sub.sourcePublishedAt || 'Unknown / not supplied'}</p>
+                    <p>Geographic scope: {sub.geographicScope || 'Unknown / not supplied'}</p>
+                  </div>
                   {sub.status === 'pending_review' && (
+                    <>
+                    {sub.submissionType === 'business_listing' ? (
+                      <p className="text-amber-800">Business listings must use the dedicated business verification workflow.</p>
+                    ) : (!sub.sourceUrl || !sub.sourcePublisher || !sub.sourcePublishedAt || !sub.geographicScope) ? (
+                      <p className="text-amber-800">Approval is blocked until source URL, publisher, publication date and geographic scope are supplied.</p>
+                    ) : null}
                     <div className="flex items-center gap-2 pt-1">
                       <button
                         type="button"
-                        disabled={actionBusy === `sub-${sub.id}`}
+                        disabled={
+                          actionBusy === `sub-${sub.id}` ||
+                          sub.submissionType === 'business_listing' ||
+                          !sub.sourceUrl || !sub.sourcePublisher ||
+                          !sub.sourcePublishedAt || !sub.geographicScope
+                        }
                         onClick={() =>
-                          handleReviewSubmission(sub.id, 'approved', 'Verified by editorial desk')
+                          handleReviewSubmission(sub.id, 'approved', 'Evidence reviewed by editorial desk')
                         }
                         className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#084868] text-white rounded-md cursor-pointer"
                       >
@@ -831,6 +946,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
                         <span>Reject</span>
                       </button>
                     </div>
+                    </>
                   )}
                 </div>
               ))}

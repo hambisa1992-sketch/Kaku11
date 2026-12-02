@@ -146,7 +146,7 @@ export function KnowledgeExplorer({
             <option value="all">All Origins</option>
             <option value="live_collected">Live Collected Only</option>
             <option value="editorial_curated">Editorial Curated</option>
-            <option value="seed_reference">Reference Baseline (Seed)</option>
+            <option value="unknown">Origin not classified</option>
           </select>
         </div>
       </div>
@@ -218,7 +218,7 @@ export function KnowledgeExplorer({
                     className={
                       item.dataOrigin === 'live_collected'
                         ? 'text-[#084868] font-medium'
-                        : item.isSeedData || item.dataOrigin === 'seed_reference'
+                        : item.dataOrigin === 'unknown'
                           ? 'text-amber-800'
                           : 'text-slate-600'
                     }
@@ -227,7 +227,7 @@ export function KnowledgeExplorer({
                       ? 'Live Collected'
                       : item.dataOrigin === 'editorial_curated'
                         ? 'Editorial Curated'
-                        : 'Reference Baseline (Seed)'}
+                        : item.dataOrigin === 'approved_contribution' ? 'Approved Contribution' : item.dataOrigin === 'source_discovered' ? 'Source Discovered' : 'Origin Not Classified'}
                   </span>
                 </p>
 
@@ -272,7 +272,7 @@ export function KnowledgeExplorer({
                       className={
                         detailRecord.dataOrigin === 'live_collected'
                           ? 'text-[#084868] font-semibold'
-                          : detailRecord.isSeedData || detailRecord.dataOrigin === 'seed_reference'
+                          : detailRecord.dataOrigin === 'unknown'
                             ? 'text-amber-800 font-medium'
                             : 'text-slate-600'
                       }
@@ -281,7 +281,7 @@ export function KnowledgeExplorer({
                         ? 'Live Collected Source Record'
                         : detailRecord.dataOrigin === 'editorial_curated'
                           ? 'Editorial Curated Briefing'
-                          : 'Reference Baseline (Seed Data)'}
+                          : detailRecord.dataOrigin === 'approved_contribution' ? 'Approved Contribution' : detailRecord.dataOrigin === 'source_discovered' ? 'Source Discovered' : 'Origin Not Classified'}
                     </span>
                     {detailRecord.reportingPeriod && (
                       <>

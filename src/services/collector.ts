@@ -8,15 +8,33 @@ import { and, eq, lte, or, isNull, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   economicIndicators,
+  economicIndicatorHistory,
   ingestionJobs,
   knowledgeRecords,
   knowledgeRecordVersions,
   sources,
 } from '../db/schema.ts';
 import { getSafeRedirectUrl, isPublicIpAddress, isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../lib/security.ts';
+import { normalizeGeographicScope } from '../lib/evidencePolicy.ts';
 import { aiProvider } from './aiProvider.ts';
 import { linkRecordToEntities } from './knowledgeGraph.ts';
 import { deriveEvidenceClassification, deriveImplementationStatus } from './nationalMemory.ts';
+
+async function archiveEconomicIndicatorBeforeUpdate(code: string): Promise<void> {
+  const [existing] = await db.select().from(economicIndicators)
+    .where(eq(economicIndicators.code, code)).limit(1);
+  if (!existing) return;
+
+  await db.insert(economicIndicatorHistory).values({
+    indicatorCode: existing.code,
+    snapshot: existing as unknown as Record<string, unknown>,
+    sourcePublisher: existing.sourceName,
+    sourceUrl: existing.sourceUrl,
+    sourcePublishedAt: existing.sourcePublishedAt,
+    geographicScope: existing.geographicScope,
+    changeReason: 'Previous source-backed value archived before a new API collection update.',
+  });
+}
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
@@ -416,6 +434,7 @@ async function syncWorldBankEthiopia(): Promise<{
     if (latest && typeof latest.value === 'number') {
       fetched += 1;
       const note = `Historical/latest estimate from World Bank Open Data API (${ind.wbCode}, country=${latest.countryiso3code || 'ETH'}, year=${latest.date}, API release=${lastUpdated}).`;
+      await archiveEconomicIndicatorBeforeUpdate(ind.kakuCode);
       await db
         .insert(economicIndicators)
         .values({
@@ -426,8 +445,10 @@ async function syncWorldBankEthiopia(): Promise<{
           reportingPeriod: `${latest.date} Annual`,
           sourceName: 'World Bank Open Data API',
           sourceUrl: ind.sourceUrl,
+          sourcePublishedAt: normalizePublicationDate(lastUpdated),
+          geographicScope: 'Ethiopia (national)',
           updatedDate: new Date().toISOString().slice(0, 10),
-          verificationStatus: 'VERIFIED',
+          verificationStatus: 'PUBLISHED',
           dataOrigin: 'live_api',
           category: ind.category,
           notes: note,
@@ -439,8 +460,10 @@ async function syncWorldBankEthiopia(): Promise<{
             reportingPeriod: `${latest.date} Annual`,
             sourceName: 'World Bank Open Data API',
             sourceUrl: ind.sourceUrl,
+            sourcePublishedAt: normalizePublicationDate(lastUpdated),
+            geographicScope: 'Ethiopia (national)',
             updatedDate: new Date().toISOString().slice(0, 10),
-            verificationStatus: 'VERIFIED',
+            verificationStatus: 'PUBLISHED',
             dataOrigin: 'live_api',
             notes: note,
           },
@@ -503,6 +526,7 @@ async function syncImfDataMapperEthiopia(): Promise<{
       const prevYear = ethSeries[String(latestYear - 1)];
       const prevNote = typeof prevYear === 'number' ? `; prior year (${latestYear - 1}): ${prevYear.toFixed(1)}%` : '';
       const note = `Official IMF World Economic Outlook forecast/projection series (${s.imfCode}, country=ETH, ${latestYear}=${val.toFixed(1)}%${prevNote}). Not a national statistical agency actual.`;
+      await archiveEconomicIndicatorBeforeUpdate(s.kakuCode);
       await db
         .insert(economicIndicators)
         .values({
@@ -513,6 +537,8 @@ async function syncImfDataMapperEthiopia(): Promise<{
           reportingPeriod: `${latestYear} WEO Forecast`,
           sourceName: 'IMF DataMapper API',
           sourceUrl: `https://www.imf.org/external/datamapper/${s.imfCode}/ETH`,
+          sourcePublishedAt: null,
+          geographicScope: 'Ethiopia (national)',
           updatedDate: new Date().toISOString().slice(0, 10),
           verificationStatus: 'PUBLISHED',
           dataOrigin: 'live_api',
@@ -528,6 +554,8 @@ async function syncImfDataMapperEthiopia(): Promise<{
             reportingPeriod: `${latestYear} WEO Forecast`,
             sourceName: 'IMF DataMapper API',
             sourceUrl: `https://www.imf.org/external/datamapper/${s.imfCode}/ETH`,
+            sourcePublishedAt: null,
+            geographicScope: 'Ethiopia (national)',
             updatedDate: new Date().toISOString().slice(0, 10),
             verificationStatus: 'PUBLISHED',
             dataOrigin: 'live_api',
@@ -609,11 +637,11 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
     const classification = deriveEvidenceClassification({
       recordType: 'analysis',
       sourceCategory: source.category,
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'UNVERIFIED',
     });
     const implStatus = deriveImplementationStatus({
       recordType: 'analysis',
-      verificationStatus: 'PUBLISHED',
+      verificationStatus: 'UNVERIFIED',
       title,
       summary: classified.evidenceSummary || journal,
     });
@@ -623,26 +651,26 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
       .values({
         slug: `${slugify(title) || 'research'}-${hash.slice(0, 8)}`,
         title,
-        summary: classified.evidenceSummary || `Peer-reviewed research publication indexed via ${journal}.`,
+        summary: classified.evidenceSummary || `Research publication indexed via Crossref metadata (${journal}); peer-review status has not been independently assessed.`,
         content: `${classified.evidenceSummary}\n\nIndexed via Crossref scholarly metadata (${journal}). Original publication DOI link: ${link}`,
         domain: classified.domain === 'news' ? 'education' : classified.domain,
         recordType: 'analysis',
-        verificationStatus: 'PUBLISHED',
-        reviewStatus: 'published',
+        verificationStatus: 'UNVERIFIED',
+        reviewStatus: 'pending_review',
         dataOrigin: 'live_collected',
         isSeedData: false,
         language: 'en',
-        region: classified.entities.locations[0] || 'National',
-        geographicCoverage: classified.entities.locations[0] ? 'regional' : 'national',
-        issuingInstitution: journal,
+        region: classified.entities.locations[0] || null,
+        geographicCoverage: normalizeGeographicScope(classified.entities.locations),
+        issuingInstitution: typeof work.publisher === 'string' && work.publisher.trim() ? work.publisher : null,
         evidenceClassification: classification,
         implementationStatus: implStatus,
-        sourceReliabilityScore: source.reliabilityScore,
+        sourceReliabilityScore: null,
         sourceId: source.id,
-        sourceName: journal,
+        sourceName: typeof work.publisher === 'string' && work.publisher.trim() ? work.publisher : journal,
         sourceUrl: link,
         contentHash: hash,
-        publishedAt: pubDate || 'Not provided',
+        publishedAt: pubDate || 'unknown',
         eventDate: pubDate,
         versionNumber: 1,
         entities: classified.entities,
@@ -734,7 +762,7 @@ async function syncPublicHtmlHeadlines(
     const classified = await aiProvider.classifyCollectedItem(item.title, item.title, source.publisher);
     const recType = source.category === 'official_ethiopian' ? 'official_announcement' : 'news';
     // Headline-only HTML extraction is a discovery lead, not claim-level verification.
-    const verStatus = 'PENDING';
+    const verStatus = 'UNVERIFIED';
     // The HTML extractor captures headlines and links only; it does not establish publication date.
     const pubDate = null;
     const classification = deriveEvidenceClassification({
@@ -759,21 +787,21 @@ async function syncPublicHtmlHeadlines(
         domain: classified.domain,
         recordType: recType,
         verificationStatus: verStatus,
-        reviewStatus: 'published',
+        reviewStatus: 'pending_review',
         dataOrigin: 'live_collected',
         isSeedData: false,
         language: source.language || 'en',
-        region: classified.entities.locations[0] || 'National',
-        geographicCoverage: classified.entities.locations[0] ? 'regional' : 'national',
+        region: classified.entities.locations[0] || null,
+        geographicCoverage: normalizeGeographicScope(classified.entities.locations),
         issuingInstitution: source.publisher,
         evidenceClassification: classification,
         implementationStatus: implStatus,
-        sourceReliabilityScore: source.reliabilityScore,
+        sourceReliabilityScore: null,
         sourceId: source.id,
         sourceName: source.publisher,
         sourceUrl: item.link,
         contentHash: hash,
-        publishedAt: pubDate || 'Not provided',
+        publishedAt: pubDate || 'unknown',
         eventDate: pubDate,
         versionNumber: 1,
         entities: classified.entities,
@@ -905,7 +933,7 @@ export async function runSourceCollection(
 
         const usableExcerpt = normalizeFeedExcerpt(item.excerpt);
         const hasUsableExcerpt = usableExcerpt.length > 0;
-        const recordVerificationStatus = hasUsableExcerpt ? 'PUBLISHED' : 'PENDING';
+        const recordVerificationStatus = 'UNVERIFIED';
         const classified = await aiProvider.classifyCollectedItem(
           item.title,
           usableExcerpt,
@@ -943,21 +971,21 @@ export async function runSourceCollection(
             domain: classified.domain,
             recordType: rssRecType,
             verificationStatus: recordVerificationStatus,
-            reviewStatus: 'published',
+            reviewStatus: 'pending_review',
             dataOrigin: 'live_collected',
             isSeedData: false,
             language: source.language || 'en',
-            region: classified.entities.locations[0] || 'National',
-            geographicCoverage: classified.entities.locations[0] ? 'regional' : 'national',
+            region: classified.entities.locations[0] || null,
+            geographicCoverage: normalizeGeographicScope(classified.entities.locations),
             issuingInstitution: source.publisher,
             evidenceClassification: rssClassification,
             implementationStatus: rssImplStatus,
-            sourceReliabilityScore: source.reliabilityScore,
+            sourceReliabilityScore: null,
             sourceId: source.id,
             sourceName: source.publisher,
             sourceUrl: item.link,
             contentHash,
-            publishedAt: parsedDate || 'Not provided',
+            publishedAt: parsedDate || 'unknown',
             eventDate: parsedDate,
             versionNumber: 1,
             entities: classified.entities,

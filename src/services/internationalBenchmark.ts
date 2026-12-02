@@ -1,21 +1,12 @@
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/index.ts';
-import { benchmarkIndicators } from '../db/schema.ts';
+import { benchmarkIndicators, economicIndicatorHistory } from '../db/schema.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export interface BenchmarkCountryMeta {
   code: string;
   name: string;
-  peerRationale: string;
 }
-
-export const BENCHMARK_COUNTRIES: BenchmarkCountryMeta[] = [
-  { code: 'ETH', name: 'Ethiopia', peerRationale: 'Focus country' },
-  { code: 'KEN', name: 'Kenya', peerRationale: 'East African regional logistics, services & telecom peer' },
-  { code: 'RWA', name: 'Rwanda', peerRationale: 'East African reform, air-connectivity & digital governance peer' },
-  { code: 'GHA', name: 'Ghana', peerRationale: 'Sub-Saharan commodity & agro-exporting peer' },
-  { code: 'MAR', name: 'Morocco', peerRationale: 'African industrial park, aviation & renewable energy peer' },
-  { code: 'VNM', name: 'Vietnam', peerRationale: 'Export-led textile/industrial park & agro-transformation benchmark' },
-];
 
 export interface BenchmarkTopicSpec {
   topic: string;
@@ -26,9 +17,6 @@ export interface BenchmarkTopicSpec {
   compatibilityGroup: string;
   methodologyNote: string;
   sourceName: string;
-  lessonsForEthiopia: string;
-  institutionalContextDifferences: string;
-  adoptionPrerequisites: string[];
 }
 
 export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
@@ -42,15 +30,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'World Bank / WDI constant-price GDP growth rate. Direct cross-country comparison valid for identical WDI definition.',
     sourceName: 'World Bank Open Data API',
-    lessonsForEthiopia:
-      'Peers like Vietnam and Rwanda sustained multi-year growth through export diversification, stable macro-fiscal anchors, and predictable private-sector credit.',
-    institutionalContextDifferences:
-      'Ethiopia has a larger agrarian workforce (~126M+ population), landlocked Djibouti-corridor logistics dependence, and active 2024 FX/debt restructuring transitions unlike coastal Vietnam or smaller city-centered Rwanda.',
-    adoptionPrerequisites: [
-      'Sustained FX liquidity & inflation containment',
-      'Peace and corridor security across production belts',
-      'Domestic capital market depth (ESX) and SOE governance reform',
-    ],
   },
   {
     topic: 'macroeconomy',
@@ -62,15 +41,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'Market-exchange-rate current USD per capita (not PPP-adjusted). FX reform episodes can shift nominal USD levels.',
     sourceName: 'World Bank Open Data API',
-    lessonsForEthiopia:
-      'Morocco and Vietnam raised per-capita income by shifting labor from low-productivity subsistence agriculture into higher-value manufacturing, tourism, and agro-processing.',
-    institutionalContextDifferences:
-      'Exchange-rate floats mechanically compress nominal USD GDP per capita in the short run without changing real domestic output; Ethiopia’s rapid demographic growth also requires higher job creation per year than smaller peers.',
-    adoptionPrerequisites: [
-      'Agricultural productivity gains per worker',
-      'Urban industrial & services job absorption',
-      'Harmonized ESS census & national accounts rebasing',
-    ],
   },
   {
     topic: 'energy_electricity',
@@ -82,15 +52,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'WDI / IEA / SE4ALL harmonized household electrification percentage across grid and off-grid connections.',
     sourceName: 'World Bank Open Data API',
-    lessonsForEthiopia:
-      'Kenya expanded household access rapidly via last-mile distribution subsidies, PAYGO off-grid solar licensing, and cost-reflective tariff stabilization.',
-    institutionalContextDifferences:
-      'Ethiopia possesses huge renewable generation potential (GERD/Koysha hydro) at low wholesale cost, yet faces high last-mile distribution capex across mountainous terrain and heavily subsidized retail tariffs that constrain utility reinvestment.',
-    adoptionPrerequisites: [
-      'Distribution transformer & feeder-line investment (NEP 2.0)',
-      'Creditworthy IPP & off-grid mini-grid tariff rules',
-      'Financial sustainability of Ethiopian Electric Utility (EEU)',
-    ],
   },
   {
     topic: 'digital_connectivity',
@@ -102,15 +63,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'ITU / World Bank WDI indicator measuring individuals who used the Internet from any location in the past 3 months.',
     sourceName: 'World Bank / ITU Open Data',
-    lessonsForEthiopia:
-      'Kenya and Morocco paired competitive telecom licensing with mobile-money interoperability and tower-sharing to accelerate rural digital inclusion.',
-    institutionalContextDifferences:
-      'Ethiopia maintained a telecom monopoly until 2021–2022, faces FX import constraints on network equipment and smartphones, and requires local-language digital literacy (Amharic, Afaan Oromoo, Tigrigna, Af-Somali).',
-    adoptionPrerequisites: [
-      'Affordable 4G devices & rural tower power resilience',
-      'Competitive wholesale fiber & spectrum sharing under ECA',
-      'Fayda digital ID and merchant mobile-payment interoperability',
-    ],
   },
   {
     topic: 'agriculture_yields',
@@ -122,15 +74,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'Measures structural transformation and sectoral composition (ISIC Rev.4 sections A) relative to industry and services.',
     sourceName: 'World Bank Open Data API',
-    lessonsForEthiopia:
-      'Vietnam modernized smallholder coffee, rice, and aquaculture chains through irrigation, cooperative extension, and export quality branding while moving excess labor to manufacturing.',
-    institutionalContextDifferences:
-      'Ethiopia’s state land-tenure rules, fragmented highland plot sizes, rain-fed Belg/Kiremt vulnerability, and foreign-exchange constraints on fertilizer/mechanization differ sharply from Vietnam’s Mekong/coastal agri-logistics model.',
-    adoptionPrerequisites: [
-      'Cold-chain & rural feeder-road investments',
-      'Timely input finance & cooperative aggregation',
-      'Traceability compliance (e.g. EU EUDR) for coffee and horticulture',
-    ],
   },
   {
     topic: 'trade_logistics',
@@ -142,15 +85,6 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'National-accounts exports share of GDP; captures trade openness and foreign-exchange earning intensity.',
     sourceName: 'World Bank Open Data API',
-    lessonsForEthiopia:
-      'Morocco and Vietnam embedded industrial zones directly into global automotive, electronics, and apparel supply chains through port efficiency, predictable customs, and preferential trade agreements.',
-    institutionalContextDifferences:
-      'Ethiopia is landlocked (relying predominantly on the Djibouti corridor), previously faced US AGOA suspension, and operates within a large domestic market that historically absorbed output under an overvalued currency.',
-    adoptionPrerequisites: [
-      'Single-window customs & Modjo–Djibouti rail-dry-port turnaround efficiency',
-      'Duty-free / SEZ market access agreements',
-      'Competitive market-clearing FX pricing & working-capital credit',
-    ],
   },
   {
     topic: 'education_human_capital',
@@ -162,167 +96,47 @@ export const BENCHMARK_TOPICS: BenchmarkTopicSpec[] = [
     methodologyNote:
       'Survey-year dependent UNESCO UIS / WDI literacy rate. Missing recent-year values are explicitly marked Not available rather than interpolated.',
     sourceName: 'World Bank / UNESCO UIS',
-    lessonsForEthiopia:
-      'Rwanda and Vietnam paired universal foundational literacy with multilingual-to-global-language progression and employer-linked TVET curricula.',
-    institutionalContextDifferences:
-      'Ethiopia delivers instruction across 80+ linguistic communities, manages large rural-urban schooling gaps, and lacks a harmonized post-2017 national adult literacy survey in WDI—preventing direct current numeric ranking.',
-    adoptionPrerequisites: [
-      'Updated ESS national household & literacy survey execution',
-      'Conflict-affected school reconstruction in northern/western corridors',
-      'Alignment of university/TVET output with industrial & agro-processing employer demand',
-    ],
   },
-];
-
-interface BenchmarkBaselineEntry {
-  topic: string;
-  indicatorCode: string;
-  countryCode: string;
-  numericValue: number | null;
-  displayValue: string;
-  referenceYear: number;
-  missingReason?: string;
-}
-
-// Honest baseline World Bank WDI reference values; unverified/absent recent observations are stored explicitly as null + missingReason.
-const BASELINE_ROWS: BenchmarkBaselineEntry[] = [
-  // GDP growth (NY.GDP.MKTP.KD.ZG) - 2023 comparable WDI series
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.MKTP.KD.ZG', countryCode: 'ETH', numericValue: 6.5, displayValue: '6.5%', referenceYear: 2023 },
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.MKTP.KD.ZG', countryCode: 'KEN', numericValue: 5.6, displayValue: '5.6%', referenceYear: 2023 },
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.MKTP.KD.ZG', countryCode: 'RWA', numericValue: 8.2, displayValue: '8.2%', referenceYear: 2023 },
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.MKTP.KD.ZG', countryCode: 'GHA', numericValue: 2.9, displayValue: '2.9%', referenceYear: 2023 },
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.MKTP.KD.ZG', countryCode: 'MAR', numericValue: 3.4, displayValue: '3.4%', referenceYear: 2023 },
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.MKTP.KD.ZG', countryCode: 'VNM', numericValue: 5.0, displayValue: '5.0%', referenceYear: 2023 },
-
-  // GDP per capita (NY.GDP.PCAP.CD) - 2023
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.PCAP.CD', countryCode: 'ETH', numericValue: 1294, displayValue: '$1,294', referenceYear: 2023 },
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.PCAP.CD', countryCode: 'KEN', numericValue: 1952, displayValue: '$1,952', referenceYear: 2023 },
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.PCAP.CD', countryCode: 'RWA', numericValue: 1000, displayValue: '$1,000', referenceYear: 2023 },
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.PCAP.CD', countryCode: 'GHA', numericValue: 2238, displayValue: '$2,238', referenceYear: 2023 },
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.PCAP.CD', countryCode: 'MAR', numericValue: 3771, displayValue: '$3,771', referenceYear: 2023 },
-  { topic: 'macroeconomy', indicatorCode: 'NY.GDP.PCAP.CD', countryCode: 'VNM', numericValue: 4282, displayValue: '$4,282', referenceYear: 2023 },
-
-  // Electricity Access (EG.ELC.ACCS.ZS) - 2022 comparable WDI year
-  { topic: 'energy_electricity', indicatorCode: 'EG.ELC.ACCS.ZS', countryCode: 'ETH', numericValue: 55.4, displayValue: '55.4%', referenceYear: 2022 },
-  { topic: 'energy_electricity', indicatorCode: 'EG.ELC.ACCS.ZS', countryCode: 'KEN', numericValue: 76.0, displayValue: '76.0%', referenceYear: 2022 },
-  { topic: 'energy_electricity', indicatorCode: 'EG.ELC.ACCS.ZS', countryCode: 'RWA', numericValue: 50.6, displayValue: '50.6%', referenceYear: 2022 },
-  { topic: 'energy_electricity', indicatorCode: 'EG.ELC.ACCS.ZS', countryCode: 'GHA', numericValue: 85.1, displayValue: '85.1%', referenceYear: 2022 },
-  { topic: 'energy_electricity', indicatorCode: 'EG.ELC.ACCS.ZS', countryCode: 'MAR', numericValue: 100.0, displayValue: '100.0%', referenceYear: 2022 },
-  { topic: 'energy_electricity', indicatorCode: 'EG.ELC.ACCS.ZS', countryCode: 'VNM', numericValue: 100.0, displayValue: '100.0%', referenceYear: 2022 },
-
-  // Internet Users (IT.NET.USER.ZS) - 2022 comparable ITU/WDI year
-  { topic: 'digital_connectivity', indicatorCode: 'IT.NET.USER.ZS', countryCode: 'ETH', numericValue: 19.4, displayValue: '19.4%', referenceYear: 2022 },
-  { topic: 'digital_connectivity', indicatorCode: 'IT.NET.USER.ZS', countryCode: 'KEN', numericValue: 40.8, displayValue: '40.8%', referenceYear: 2022 },
-  { topic: 'digital_connectivity', indicatorCode: 'IT.NET.USER.ZS', countryCode: 'RWA', numericValue: 34.4, displayValue: '34.4%', referenceYear: 2022 },
-  { topic: 'digital_connectivity', indicatorCode: 'IT.NET.USER.ZS', countryCode: 'GHA', numericValue: 69.8, displayValue: '69.8%', referenceYear: 2022 },
-  { topic: 'digital_connectivity', indicatorCode: 'IT.NET.USER.ZS', countryCode: 'MAR', numericValue: 89.9, displayValue: '89.9%', referenceYear: 2022 },
-  { topic: 'digital_connectivity', indicatorCode: 'IT.NET.USER.ZS', countryCode: 'VNM', numericValue: 78.6, displayValue: '78.6%', referenceYear: 2022 },
-
-  // Agriculture % of GDP (NV.AGR.TOTL.ZS) - 2023
-  { topic: 'agriculture_yields', indicatorCode: 'NV.AGR.TOTL.ZS', countryCode: 'ETH', numericValue: 35.8, displayValue: '35.8%', referenceYear: 2023 },
-  { topic: 'agriculture_yields', indicatorCode: 'NV.AGR.TOTL.ZS', countryCode: 'KEN', numericValue: 21.8, displayValue: '21.8%', referenceYear: 2023 },
-  { topic: 'agriculture_yields', indicatorCode: 'NV.AGR.TOTL.ZS', countryCode: 'RWA', numericValue: 27.1, displayValue: '27.1%', referenceYear: 2023 },
-  { topic: 'agriculture_yields', indicatorCode: 'NV.AGR.TOTL.ZS', countryCode: 'GHA', numericValue: 21.0, displayValue: '21.0%', referenceYear: 2023 },
-  { topic: 'agriculture_yields', indicatorCode: 'NV.AGR.TOTL.ZS', countryCode: 'MAR', numericValue: 11.4, displayValue: '11.4%', referenceYear: 2023 },
-  { topic: 'agriculture_yields', indicatorCode: 'NV.AGR.TOTL.ZS', countryCode: 'VNM', numericValue: 12.0, displayValue: '12.0%', referenceYear: 2023 },
-
-  // Exports % of GDP (NE.EXP.GNFS.ZS) - 2023
-  { topic: 'trade_logistics', indicatorCode: 'NE.EXP.GNFS.ZS', countryCode: 'ETH', numericValue: 6.7, displayValue: '6.7%', referenceYear: 2023 },
-  { topic: 'trade_logistics', indicatorCode: 'NE.EXP.GNFS.ZS', countryCode: 'KEN', numericValue: 11.9, displayValue: '11.9%', referenceYear: 2023 },
-  { topic: 'trade_logistics', indicatorCode: 'NE.EXP.GNFS.ZS', countryCode: 'RWA', numericValue: 22.8, displayValue: '22.8%', referenceYear: 2023 },
-  { topic: 'trade_logistics', indicatorCode: 'NE.EXP.GNFS.ZS', countryCode: 'GHA', numericValue: 30.8, displayValue: '30.8%', referenceYear: 2023 },
-  { topic: 'trade_logistics', indicatorCode: 'NE.EXP.GNFS.ZS', countryCode: 'MAR', numericValue: 42.8, displayValue: '42.8%', referenceYear: 2023 },
-  { topic: 'trade_logistics', indicatorCode: 'NE.EXP.GNFS.ZS', countryCode: 'VNM', numericValue: 87.2, displayValue: '87.2%', referenceYear: 2023 },
-
-  // Adult Literacy Rate (SE.ADT.LITR.ZS) - Explicitly tracks missing comparable year for Ethiopia
-  {
-    topic: 'education_human_capital',
-    indicatorCode: 'SE.ADT.LITR.ZS',
-    countryCode: 'ETH',
-    numericValue: null,
-    displayValue: 'Not available (no 2022–2024 WDI survey)',
-    referenceYear: 2023,
-    missingReason: 'No harmonized national adult literacy survey published for 2022–2024; Ethiopia’s last WDI-reported survey was 2017 (51.8%). Do not compare across mismatched survey decades.',
-  },
-  { topic: 'education_human_capital', indicatorCode: 'SE.ADT.LITR.ZS', countryCode: 'KEN', numericValue: 82.9, displayValue: '82.9%', referenceYear: 2022 },
-  { topic: 'education_human_capital', indicatorCode: 'SE.ADT.LITR.ZS', countryCode: 'RWA', numericValue: 78.7, displayValue: '78.7%', referenceYear: 2022 },
-  {
-    topic: 'education_human_capital',
-    indicatorCode: 'SE.ADT.LITR.ZS',
-    countryCode: 'GHA',
-    numericValue: null,
-    displayValue: 'Not available (2022–2024)',
-    referenceYear: 2023,
-    missingReason: 'Comparable 2022–2024 adult literacy survey point not published in World Bank WDI feed.',
-  },
-  { topic: 'education_human_capital', indicatorCode: 'SE.ADT.LITR.ZS', countryCode: 'MAR', numericValue: 77.4, displayValue: '77.4%', referenceYear: 2022 },
-  { topic: 'education_human_capital', indicatorCode: 'SE.ADT.LITR.ZS', countryCode: 'VNM', numericValue: 96.1, displayValue: '96.1%', referenceYear: 2022 },
 ];
 
 function formatBenchmarkValue(indicatorCode: string, value: number): string {
   if (indicatorCode === 'NY.GDP.PCAP.CD') {
-    return `$${Math.round(value).toLocaleString('en-US')}`;
+    return `${Math.round(value).toLocaleString('en-US')}`;
   }
   return `${value.toFixed(1)}%`;
 }
 
-let benchmarksSeeded = false;
-
-export async function ensureInternationalBenchmarksSeed(): Promise<void> {
-  if (benchmarksSeeded) return;
-
-  const existing = await db.select().from(benchmarkIndicators);
-  const existingKeys = new Set(existing.map((r) => `${r.indicatorCode}|${r.countryCode}`));
-
-  const specMap = new Map(BENCHMARK_TOPICS.map((t) => [t.indicatorCode, t]));
-  const countryMap = new Map(BENCHMARK_COUNTRIES.map((c) => [c.code, c]));
-
-  for (const row of BASELINE_ROWS) {
-    const key = `${row.indicatorCode}|${row.countryCode}`;
-    if (existingKeys.has(key)) continue;
-
-    const spec = specMap.get(row.indicatorCode);
-    const country = countryMap.get(row.countryCode);
-    if (!spec || !country) continue;
-
-    await db.insert(benchmarkIndicators).values({
-      topic: row.topic,
-      indicatorCode: row.indicatorCode,
-      indicatorName: spec.indicatorName,
-      countryCode: row.countryCode,
-      countryName: country.name,
-      isEthiopia: row.countryCode === 'ETH',
-      numericValue: row.numericValue,
-      displayValue: row.displayValue,
-      unit: spec.unit,
-      referenceYear: row.referenceYear,
-      dataOrigin: 'world_bank_reference',
-      sourceName: spec.sourceName,
-      sourceUrl: `https://data.worldbank.org/indicator/${row.indicatorCode}?locations=${row.countryCode === 'ETH' ? 'ET' : row.countryCode.slice(0, 2)}`,
-      methodologyNote: spec.methodologyNote,
-      compatibilityGroup: spec.compatibilityGroup,
-      missingReason: row.missingReason || null,
-      lastSyncedAt: '2025-03-01',
-    });
-  }
-
-  benchmarksSeeded = true;
-}
-
 export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
-  await ensureInternationalBenchmarksSeed();
 
   const topicsToSync = topicFilter && topicFilter !== 'all'
     ? BENCHMARK_TOPICS.filter((t) => t.topic === topicFilter)
     : BENCHMARK_TOPICS;
 
-  const countryList = BENCHMARK_COUNTRIES.map((c) => c.code).join(';');
+  const countryResponse = await fetch('https://api.worldbank.org/v2/country?format=json&per_page=400', {
+    signal: AbortSignal.timeout(12000),
+    headers: { 'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0', Accept: 'application/json' },
+  });
+  if (!countryResponse.ok) {
+    return { updatedCount: 0, syncErrors: [`World Bank country directory: HTTP ${countryResponse.status}`] };
+  }
+  const countryPayload = await countryResponse.json() as [
+    unknown,
+    Array<{ id?: string; name?: string; region?: { value?: string } }>?,
+  ];
+  const countries = (Array.isArray(countryPayload) && Array.isArray(countryPayload[1]) ? countryPayload[1] : [])
+    .filter((country): country is { id: string; name: string; region?: { value?: string } } =>
+      Boolean(country.id && country.name && country.region?.value !== 'Aggregates'),
+    );
+  if (countries.length === 0) {
+    return { updatedCount: 0, syncErrors: ['World Bank country directory returned no usable country records.'] };
+  }
+  const countryList = countries.map((country) => country.id).join(';');
   let updatedCount = 0;
   const syncErrors: string[] = [];
 
   for (const spec of topicsToSync) {
     try {
-      const url = `https://api.worldbank.org/v2/country/${countryList}/indicator/${spec.indicatorCode}?format=json&per_page=120`;
+      const url = `https://api.worldbank.org/v2/country/${countryList}/indicator/${spec.indicatorCode}?format=json&per_page=20000`;
       const res = await fetch(url, {
         signal: AbortSignal.timeout(12000),
         headers: { 'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0', Accept: 'application/json' },
@@ -338,9 +152,9 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
       ];
       const rows = Array.isArray(json) && Array.isArray(json[1]) ? json[1] : [];
 
-      for (const c of BENCHMARK_COUNTRIES) {
+      for (const c of countries) {
         const countryRows = rows
-          .filter((r) => r.countryiso3code === c.code && typeof r.value === 'number' && r.date)
+          .filter((r) => r.countryiso3code === c.id && typeof r.value === 'number' && r.date)
           .sort((a, b) => Number(b.date) - Number(a.date));
 
         const latest = countryRows[0];
@@ -354,7 +168,7 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
           .where(
             and(
               eq(benchmarkIndicators.indicatorCode, spec.indicatorCode),
-              eq(benchmarkIndicators.countryCode, c.code)
+              eq(benchmarkIndicators.countryCode, c.id)
             )
           )
           .limit(1);
@@ -363,6 +177,16 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
         const today = new Date().toISOString().slice(0, 10);
 
         if (existingRow.length > 0) {
+          const previous = existingRow[0];
+          await db.insert(economicIndicatorHistory).values({
+            indicatorCode: `benchmark:${previous.indicatorCode}:${previous.countryCode}`,
+            snapshot: previous as unknown as Record<string, unknown>,
+            sourcePublisher: previous.sourceName,
+            sourceUrl: previous.sourceUrl,
+            sourcePublishedAt: null,
+            geographicScope: previous.countryName,
+            changeReason: 'Previous cross-country benchmark observation archived before a new World Bank API sync.',
+          });
           await db
             .update(benchmarkIndicators)
             .set({
@@ -370,7 +194,9 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
               displayValue: displayVal,
               referenceYear: yearNum,
               dataOrigin: 'world_bank_live_api',
+              verificationStatus: 'PUBLISHED',
               missingReason: null,
+              geographicScope: c.name,
               lastSyncedAt: today,
             })
             .where(eq(benchmarkIndicators.id, existingRow[0].id));
@@ -379,16 +205,18 @@ export async function syncBenchmarksFromWorldBank(topicFilter?: string) {
             topic: spec.topic,
             indicatorCode: spec.indicatorCode,
             indicatorName: spec.indicatorName,
-            countryCode: c.code,
+            countryCode: c.id,
             countryName: c.name,
-            isEthiopia: c.code === 'ETH',
+            isEthiopia: c.id === 'ETH',
             numericValue: latest.value,
             displayValue: displayVal,
             unit: spec.unit,
             referenceYear: yearNum,
             dataOrigin: 'world_bank_live_api',
+            verificationStatus: 'PUBLISHED',
             sourceName: spec.sourceName,
             sourceUrl: `https://data.worldbank.org/indicator/${spec.indicatorCode}`,
+            geographicScope: c.name,
             methodologyNote: spec.methodologyNote,
             compatibilityGroup: spec.compatibilityGroup,
             missingReason: null,
@@ -410,13 +238,11 @@ export async function compareEthiopiaBenchmarks(options?: {
   indicatorCode?: string;
   countries?: string[];
 }) {
-  await ensureInternationalBenchmarksSeed();
 
-  const selectedCountries = Array.from(
-    new Set(['ETH', ...(options?.countries && options.countries.length > 0 ? options.countries : ['KEN', 'RWA', 'GHA', 'MAR', 'VNM'])])
-  );
-
-  const conditions = [inArray(benchmarkIndicators.countryCode, selectedCountries)];
+  const conditions = [inArray(benchmarkIndicators.verificationStatus, ['VERIFIED', 'PUBLISHED'])];
+  if (options?.countries && options.countries.length > 0) {
+    conditions.push(inArray(benchmarkIndicators.countryCode, Array.from(new Set(options.countries.map((code) => code.trim().toUpperCase()).filter(Boolean)))));
+  }
   if (options?.topic && options.topic !== 'all') {
     conditions.push(eq(benchmarkIndicators.topic, options.topic));
   }
@@ -446,7 +272,8 @@ export async function compareEthiopiaBenchmarks(options?: {
     }
   >();
 
-  for (const r of rows) {
+  const eligibleRows = rows.filter(hasPublicFactualProvenance);
+  for (const r of eligibleRows) {
     const key = `${r.compatibilityGroup}::${r.unit}`;
     if (!grouped.has(key)) {
       grouped.set(key, {
@@ -465,7 +292,6 @@ export async function compareEthiopiaBenchmarks(options?: {
     bucket.rows.push(r);
   }
 
-  const specByCode = new Map(BENCHMARK_TOPICS.map((t) => [t.indicatorCode, t]));
   const comparisons = Array.from(grouped.values()).map((bucket) => {
     const ethRow = bucket.rows.find((r) => r.countryCode === 'ETH') || null;
     const years = Array.from(new Set(bucket.rows.filter((r) => r.numericValue !== null).map((r) => r.referenceYear)));
@@ -481,20 +307,16 @@ export async function compareEthiopiaBenchmarks(options?: {
       bucket.warnings.push(`Ethiopia lacks a comparable current data point (${ethRow.missingReason || 'survey unavailable'}).`);
     }
 
-    const spec = specByCode.get(bucket.indicatorCode);
     return {
       ...bucket,
       ethiopiaBaseline: ethRow,
       comparableCount: bucket.rows.filter((r) => r.numericValue !== null).length,
-      lessonsForEthiopia: spec?.lessonsForEthiopia || '',
-      institutionalContextDifferences: spec?.institutionalContextDifferences || '',
-      adoptionPrerequisites: spec?.adoptionPrerequisites || [],
     };
   });
 
   return {
     topics: BENCHMARK_TOPICS,
-    countries: BENCHMARK_COUNTRIES,
+    countries: Array.from(new Map(eligibleRows.map((row) => [row.countryCode, { code: row.countryCode, name: row.countryName }])).values()),
     comparisons,
   };
 }

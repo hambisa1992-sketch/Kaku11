@@ -1,0 +1,82 @@
+name: KAKU Visual Review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to capture
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: kaku-visual-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Desktop and mobile page captures
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install isolated Playwright runtime
+        run: |
+          npm install --prefix /tmp/kaku-visual playwright
+          ln -s /tmp/kaku-visual/node_modules node_modules
+          npx --prefix /tmp/kaku-visual playwright install --with-deps chromium
+
+      - name: Wait for the latest immutable Cloudflare preview
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for attempt in $(seq 1 24); do
+            preview_url=$(node scripts/resolve-cloudflare-preview.mjs 2>/dev/null || true)
+            if [ -n "$preview_url" ] && curl --fail --silent "$preview_url/build-info.json" -o /tmp/kaku-build-info.json; then
+              actual_sha=$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync('/tmp/kaku-build-info.json','utf8')).commitSha || '')")
+              if [ -n "$actual_sha" ] && git merge-base --is-ancestor "$actual_sha" "$EXPECTED_PREVIEW_SHA"; then
+                if git diff --quiet "$actual_sha" "$EXPECTED_PREVIEW_SHA" -- src/ index.html vite.config.ts package.json bun.lock; then
+                  echo "Immutable preview is current. Deployed commit: $actual_sha; PR head: $EXPECTED_PREVIEW_SHA; URL: $preview_url."
+                  echo "KAKU_PREVIEW_URL=$preview_url" >> "$GITHUB_ENV"
+                  exit 0
+                fi
+              fi
+              echo "Latest immutable preview is older than the PR frontend. Deployed commit: $actual_sha; expected PR head: $EXPECTED_PREVIEW_SHA."
+            else
+              echo "No successful immutable preview with build metadata is available yet."
+            fi
+            sleep 15
+          done
+          echo "Cloudflare did not publish a current immutable preview."
+          exit 1
+
+      - name: Capture public pages at desktop and mobile sizes
+        run: node scripts/capture-visual-review.mjs
+
+      - name: Upload visual review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaku-screen-review-${{ github.run_number }}
+          path: artifacts/visual-review/
+          if-no-files-found: warn
+          retention-days: 14

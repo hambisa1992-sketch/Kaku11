@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   businessDirectory,
@@ -9,11 +9,13 @@ import {
   knowledgeRecords,
   nationalAssets,
   nationalProjects,
+  entitySourceEvidence,
 } from '../db/schema.ts';
 import { DOMAIN_DEFINITIONS } from './domainIntelligence.ts';
 import { isRegionMatch } from '../lib/regionMatching.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
-export type CoverageConfidence = 'high' | 'moderate' | 'partial' | 'sparse';
+export type CoverageConfidence = 'not_assessed';
 
 const EXTENDED_SECTOR_LIST = [
   ...DOMAIN_DEFINITIONS.map((d) => ({ id: d.id, label: d.label })),
@@ -24,11 +26,8 @@ const EXTENDED_SECTOR_LIST = [
   { id: 'trade_logistics', label: 'Logistics, Dry Ports & Customs' },
 ];
 
-function computeConfidence(totalEvidence: number, verifiedCount: number, disputedCount: number): CoverageConfidence {
-  if (totalEvidence >= 12 && verifiedCount >= 3 && disputedCount === 0) return 'high';
-  if (totalEvidence >= 6 && verifiedCount >= 1) return 'moderate';
-  if (totalEvidence >= 2) return 'partial';
-  return 'sparse';
+function computeConfidence(_totalEvidence: number, _verifiedCount: number, _disputedCount: number): CoverageConfidence {
+  return 'not_assessed';
 }
 
 function isOlderThanDays(dateStr: string | null | undefined, days: number, now = new Date()): boolean {
@@ -48,29 +47,51 @@ export async function getNationalCoverageIntelligence() {
     assets,
     cities,
     businesses,
+    entityEvidence,
   ] = await Promise.all([
-    db.select().from(ethiopiaRegions),
-    db.select().from(knowledgeRecords).where(eq(knowledgeRecords.reviewStatus, 'published')),
-    db.select().from(domainProfiles),
-    db.select().from(entities),
-    db.select().from(nationalProjects),
-    db.select().from(nationalAssets),
-    db.select().from(cityProfiles),
-    db.select().from(businessDirectory),
+    db.select().from(ethiopiaRegions).where(eq(ethiopiaRegions.verificationStatus, 'VERIFIED')),
+    db.select().from(knowledgeRecords).where(and(eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference'))),
+    db.select().from(domainProfiles).where(and(eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'))),
+    db.select().from(entities).where(eq(entities.verificationStatus, 'VERIFIED')),
+    db.select().from(nationalProjects).where(and(eq(nationalProjects.verificationStatus, 'VERIFIED'), ne(nationalProjects.dataOrigin, 'seed_reference'))),
+    db.select().from(nationalAssets).where(and(eq(nationalAssets.verificationStatus, 'VERIFIED'), ne(nationalAssets.dataOrigin, 'seed_reference'))),
+    db.select().from(cityProfiles).where(eq(cityProfiles.verificationStatus, 'VERIFIED')),
+    db.select().from(businessDirectory).where(and(eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED'))),
+    db.select().from(entitySourceEvidence),
   ]);
+
+  const reviewedRegions = regions.filter(hasPublicFactualProvenance);
+  const reviewedRecords = records.filter(hasPublicFactualProvenance);
+  const reviewedProfiles = profiles.filter(hasPublicFactualProvenance);
+  const reviewedProjects = projects.filter((project) => hasPublicFactualProvenance({
+    sourceUrl: project.supportingSources?.[0]?.url,
+    sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+    sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+    geographicScope: project.geographicScope,
+    verificationStatus: project.verificationStatus,
+    dataOrigin: project.dataOrigin,
+  }));
+  const reviewedAssets = assets.filter(hasPublicFactualProvenance);
+  const reviewedCities = cities.filter(hasPublicFactualProvenance);
+  const reviewedBusinesses = businesses.filter(hasPublicFactualProvenance);
+  const reviewedEntityIds = new Set(entityEvidence.filter((link) =>
+    (link.knowledgeRecordId !== null && reviewedRecords.some((record) => record.id === link.knowledgeRecordId)) ||
+    (link.nationalProjectId !== null && reviewedProjects.some((project) => project.id === link.nationalProjectId))
+  ).map((link) => link.entityId));
+  const reviewedEntities = allEntities.filter((entity) => reviewedEntityIds.has(entity.id));
 
   const now = new Date();
 
-  const regionCoverage = regions.map((reg) => {
+  const regionCoverage = reviewedRegions.map((reg) => {
     const matchesRegion = (val: string | null | undefined) =>
       isRegionMatch(val, reg.slug, reg.name);
 
-    const regRecords = records.filter((r) => matchesRegion(r.region));
-    const regProfiles = profiles.filter((p) => matchesRegion(p.region));
-    const regProjects = projects.filter((p) => matchesRegion(p.region));
-    const regAssets = assets.filter((a) => matchesRegion(a.region));
-    const regCities = cities.filter((c) => matchesRegion(c.regionName));
-    const regBusinesses = businesses.filter((b) => matchesRegion(b.region));
+    const regRecords = reviewedRecords.filter((r) => matchesRegion(r.region));
+    const regProfiles = reviewedProfiles.filter((p) => matchesRegion(p.region));
+    const regProjects = reviewedProjects.filter((p) => matchesRegion(p.region));
+    const regAssets = reviewedAssets.filter((a) => matchesRegion(a.region));
+    const regCities = reviewedCities.filter((c) => matchesRegion(c.regionName));
+    const regBusinesses = reviewedBusinesses.filter((b) => matchesRegion(b.region));
 
     const verifiedOrCorroboratedCount =
       regRecords.filter((r) => r.verificationStatus === 'VERIFIED' || r.verificationStatus === 'CORROBORATED').length +
@@ -82,9 +103,9 @@ export async function getNationalCoverageIntelligence() {
 
     const allDates = [
       ...regRecords.map((r) => r.publishedAt),
-      ...regProjects.map((p) => p.lastVerifiedAt),
-      ...regAssets.map((a) => a.lastVerifiedAt),
-      reg.lastVerifiedAt,
+      ...regProjects.map((p) => p.sourcePublishedAt || p.supportingSources?.[0]?.publishedDate),
+      ...regAssets.map((a) => a.sourcePublishedAt),
+      reg.sourcePublishedAt,
     ]
       .filter(Boolean)
       .sort()
@@ -119,7 +140,7 @@ export async function getNationalCoverageIntelligence() {
         disputed: disputedCount,
         outdatedOrOlderThan1Yr: outdatedCount,
       },
-      lastUpdatedAt: allDates[0] || reg.lastVerifiedAt,
+      lastUpdatedAt: allDates[0] || null,
       missingDataSignals,
     };
   });
@@ -136,11 +157,11 @@ export async function getNationalCoverageIntelligence() {
       return lower === sec.id;
     };
 
-    const secRecords = records.filter((r) => matchDomain(r.domain));
-    const secProfiles = profiles.filter((p) => matchDomain(p.domain));
-    const secEntities = allEntities.filter((e) => matchDomain(e.primaryDomain) || e.domains.some((d) => matchDomain(d)));
-    const secAssets = assets.filter((a) => matchDomain(a.assetCategory));
-    const secProjects = projects.filter((p) => matchDomain(p.sector));
+    const secRecords = reviewedRecords.filter((r) => matchDomain(r.domain));
+    const secProfiles = reviewedProfiles.filter((p) => matchDomain(p.domain));
+    const secEntities = reviewedEntities.filter((e) => matchDomain(e.primaryDomain) || e.domains.some((d) => matchDomain(d)));
+    const secAssets = reviewedAssets.filter((a) => matchDomain(a.assetCategory));
+    const secProjects = reviewedProjects.filter((p) => matchDomain(p.sector));
 
     const verifiedCount = secRecords.filter(
       (r) => r.verificationStatus === 'VERIFIED' || r.verificationStatus === 'CORROBORATED'
@@ -149,7 +170,7 @@ export async function getNationalCoverageIntelligence() {
     const total = secRecords.length + secProfiles.length + secEntities.length + secAssets.length + secProjects.length;
 
     const latestDate =
-      [...secRecords.map((r) => r.publishedAt), ...secAssets.map((a) => a.lastVerifiedAt), ...secProjects.map((p) => p.lastVerifiedAt)]
+      [...secRecords.map((r) => r.publishedAt), ...secAssets.map((a) => a.sourcePublishedAt), ...secProjects.map((p) => p.sourcePublishedAt || p.supportingSources?.[0]?.publishedDate)]
         .filter(Boolean)
         .sort()
         .reverse()[0] || null;
@@ -179,10 +200,10 @@ export async function getNationalCoverageIntelligence() {
     };
   });
 
-  const federalInstitutions = allEntities
+  const federalInstitutions = reviewedEntities
     .filter((e) => e.entityType === 'government_institution')
     .map((inst) => {
-      const linkedRecords = records.filter(
+      const linkedRecords = reviewedRecords.filter(
         (r) =>
           (r.issuingInstitution || '').toLowerCase().includes(inst.name.split('(')[0].trim().toLowerCase()) ||
           r.sourceName.toLowerCase().includes(inst.name.split('(')[0].trim().toLowerCase()) ||
@@ -195,7 +216,7 @@ export async function getNationalCoverageIntelligence() {
         verificationStatus: inst.verificationStatus,
         officialUrl: inst.officialUrl,
         linkedRecordsCount: linkedRecords.length,
-        coverageConfidence: linkedRecords.length >= 3 ? 'high' : linkedRecords.length >= 1 ? 'moderate' : 'sparse',
+        coverageConfidence: 'not_assessed',
       };
     });
 
@@ -205,14 +226,13 @@ export async function getNationalCoverageIntelligence() {
       'Missing or sparse data in KAKU indicates uncollected, unpublished, or unverified evidence—never non-existence in Ethiopia.',
     summary: {
       regionsTracked: regionCoverage.length,
-      wellCoveredRegions: regionCoverage.filter((r) => r.computedConfidence === 'high' || r.computedConfidence === 'moderate').length,
-      sparseRegions: regionCoverage.filter((r) => r.computedConfidence === 'sparse').length,
+      regionsNotAssessed: null,
       sectorsTracked: sectorCoverage.length,
       federalInstitutionsTracked: federalInstitutions.length,
-      totalPublishedRecords: records.length,
-      totalDisputedRecords: records.filter((r) => r.verificationStatus === 'DISPUTED').length,
-      totalAssetsTracked: assets.length,
-      totalCitiesStructured: cities.length,
+      totalPublishedRecords: reviewedRecords.length,
+      totalDisputedRecords: reviewedRecords.filter((r) => r.verificationStatus === 'DISPUTED').length,
+      totalAssetsTracked: reviewedAssets.length,
+      totalCitiesStructured: reviewedCities.length,
     },
     regionCoverage,
     sectorCoverage,

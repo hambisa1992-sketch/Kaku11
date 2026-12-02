@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, ne, or } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   benchmarkIndicators,
@@ -16,6 +16,7 @@ import {
   nationalProjects,
   publicServices,
 } from '../db/schema.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 import { RetrievedEvidence } from './aiProvider.ts';
 import { findGraphContextForQuery } from './knowledgeGraph.ts';
 
@@ -120,6 +121,7 @@ export async function retrieveCrossDomainEvidence(
   }
   const recordFilter = and(
     eq(knowledgeRecords.reviewStatus, 'published'),
+    ne(knowledgeRecords.dataOrigin, 'seed_reference'),
     recordSearchConditions.length > 0 ? or(...recordSearchConditions) : undefined
   );
 
@@ -145,19 +147,19 @@ export async function retrieveCrossDomainEvidence(
       .where(recordFilter)
       .orderBy(desc(knowledgeRecords.collectedAt))
       .limit(tokens.length > 0 ? 500 : 200),
-    db.select().from(nationalProjects).limit(50),
-    db.select().from(economicIndicators).limit(40),
-    db.select().from(domainProfiles).limit(150),
-    db.select().from(ethiopiaRegions).limit(20),
-    db.select().from(cityProfiles).limit(30),
-    db.select().from(cityTransformationMilestones).limit(60),
-    db.select().from(entities).where(eq(entities.entityType, 'location')).limit(40),
-    db.select().from(nationalAssets).limit(60),
-    db.select().from(benchmarkIndicators).limit(100),
-    db.select().from(jobsSkillsIntelligence).limit(40),
-    db.select().from(publicServices).limit(40),
-    db.select().from(climateResilienceIntel).limit(40),
-    db.select().from(marketIntelligencePrices).limit(40),
+    db.select().from(nationalProjects).where(and(ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED'))).limit(50),
+    db.select().from(economicIndicators).where(ne(economicIndicators.dataOrigin, 'seed_reference')).limit(40),
+    db.select().from(domainProfiles).where(and(eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'))).limit(150),
+    db.select().from(ethiopiaRegions).where(eq(ethiopiaRegions.verificationStatus, 'VERIFIED')).limit(20),
+    db.select().from(cityProfiles).where(eq(cityProfiles.verificationStatus, 'VERIFIED')).limit(30),
+    db.select().from(cityTransformationMilestones).where(eq(cityTransformationMilestones.verificationStatus, 'VERIFIED')).limit(60),
+    db.select().from(entities).where(and(eq(entities.entityType, 'location'), eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference'))).limit(40),
+    db.select().from(nationalAssets).where(eq(nationalAssets.verificationStatus, 'VERIFIED')).limit(60),
+    db.select().from(benchmarkIndicators).where(inArray(benchmarkIndicators.verificationStatus, ['VERIFIED', 'PUBLISHED'])).limit(100),
+    db.select().from(jobsSkillsIntelligence).where(eq(jobsSkillsIntelligence.verificationStatus, 'VERIFIED')).limit(40),
+    db.select().from(publicServices).where(eq(publicServices.verificationStatus, 'VERIFIED')).limit(40),
+    db.select().from(climateResilienceIntel).where(eq(climateResilienceIntel.verificationStatus, 'VERIFIED')).limit(40),
+    db.select().from(marketIntelligencePrices).where(eq(marketIntelligencePrices.verificationStatus, 'VERIFIED')).limit(40),
   ]);
 
   const graphRecordSet = new Set(graphCtx.linkedRecordIds);
@@ -171,7 +173,7 @@ export async function retrieveCrossDomainEvidence(
 
   const candidates: Array<{ score: number; domain: string; item: RetrievedEvidence }> = [];
 
-  for (const r of records) {
+  for (const r of records.filter(hasPublicFactualProvenance)) {
     const haystack = `${r.title} ${r.summary} ${r.content} ${r.domain} ${r.region || ''} ${
       r.entities?.topics?.join(' ') || ''
     } ${r.entities?.locations?.join(' ') || ''}`.toLowerCase();
@@ -230,7 +232,14 @@ export async function retrieveCrossDomainEvidence(
     });
   }
 
-  for (const p of projects) {
+  for (const p of projects.filter((record) => hasPublicFactualProvenance({
+    sourceUrl: record.supportingSources?.[0]?.url,
+    sourceName: record.sourcePublisher || record.supportingSources?.[0]?.name,
+    sourcePublishedAt: record.sourcePublishedAt || record.supportingSources?.[0]?.publishedDate,
+    geographicScope: record.geographicScope,
+    verificationStatus: record.verificationStatus,
+    dataOrigin: record.dataOrigin,
+  }))) {
     const haystack = `${p.name} ${p.description} ${p.sector} ${p.region} ${p.locationName} ${p.status}`.toLowerCase();
     let score = 0;
     for (const token of tokens) {
@@ -245,20 +254,20 @@ export async function retrieveCrossDomainEvidence(
         item: {
           id: 100000 + p.id,
           title: `${p.name} (Project Status: ${p.status})`,
-          summary: `${p.description} Completion note: ${p.completionSummary || 'In tracking'}. Expected benefits: ${p.expectedBenefits}`,
+          summary: `${p.description} ${p.completionSummary || 'Completion details not supplied.'} Expected benefits: ${p.expectedBenefits}`, 
           domain: 'infrastructure',
           verificationStatus: p.verificationStatus,
-          evidenceClassification: p.verificationStatus === 'DISPUTED' ? 'reported_information' : 'official_announcement',
-          sourceName: p.supportingSources?.[0]?.name || 'Source not supplied',
+          evidenceClassification: p.verificationStatus === 'VERIFIED' ? 'verified_fact' : 'reported_information',
+          sourceName: p.sourcePublisher || p.supportingSources?.[0]?.name || 'Unknown publisher',
           sourceUrl: p.supportingSources?.[0]?.url || null,
-          publishedAt: p.supportingSources?.[0]?.publishedDate || 'Not provided',
-          region: p.region,
+          publishedAt: p.sourcePublishedAt || p.supportingSources?.[0]?.publishedDate || 'Unknown date',
+          region: p.geographicScope || undefined,
         },
       });
     }
   }
 
-  for (const ind of indicators) {
+  for (const ind of indicators.filter(hasPublicFactualProvenance)) {
     const haystack = `${ind.label} ${ind.value} ${ind.category} ${ind.notes || ''}`.toLowerCase();
     let score = 0;
     for (const token of tokens) {
@@ -279,14 +288,14 @@ export async function retrieveCrossDomainEvidence(
           evidenceClassification: isForecast ? 'forecast' : ind.verificationStatus === 'VERIFIED' ? 'verified_fact' : 'estimate',
           sourceName: ind.sourceName,
           sourceUrl: ind.sourceUrl,
-          publishedAt: ind.updatedDate,
-          region: 'National',
+          publishedAt: ind.sourcePublishedAt || ind.reportingPeriod,
+          region: ind.geographicScope || null,
         },
       });
     }
   }
 
-  for (const prof of profiles) {
+  for (const prof of profiles.filter(hasPublicFactualProvenance)) {
     const detailsText = prof.details ? JSON.stringify(prof.details) : '';
     const altText = Array.isArray(prof.alternativeNames) ? prof.alternativeNames.join(' ') : '';
     const haystack = `${prof.title} ${altText} ${prof.domain} ${prof.category} ${prof.subcategory} ${prof.region} ${prof.zoneOrCity || ''} ${prof.summary} ${detailsText}`.toLowerCase();
@@ -329,13 +338,13 @@ export async function retrieveCrossDomainEvidence(
         verificationStatus: prof.verificationStatus,
         sourceName: prof.sourceName,
         sourceUrl: prof.sourceUrl,
-        publishedAt: prof.lastVerifiedAt,
-        region: prof.region,
+        publishedAt: prof.sourcePublishedAt || 'unknown',
+        region: prof.geographicScope || undefined,
       },
     });
   }
 
-  for (const reg of regions) {
+  for (const reg of regions.filter(hasPublicFactualProvenance)) {
     const localText = reg.localNames ? Object.values(reg.localNames).join(' ') : '';
     const haystack = `${reg.name} ${localText} ${reg.capital} ${reg.majorZones.join(' ')} ${reg.majorTowns.join(' ')} ${reg.languagesSpoken.join(' ')} ${reg.communities.join(' ')} ${reg.geographySummary} ${reg.economyHighlights} ${reg.agricultureHighlights} ${reg.tourismHighlights} ${reg.educationHighlights}`.toLowerCase();
 
@@ -364,8 +373,8 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'verified_fact',
         sourceName: reg.sourceName,
         sourceUrl: reg.sourceUrl,
-        publishedAt: reg.lastVerifiedAt,
-        region: reg.name,
+        publishedAt: reg.sourcePublishedAt || 'unknown',
+        region: reg.geographicScope || reg.name || undefined,
       },
     });
   }
@@ -374,10 +383,10 @@ export async function retrieveCrossDomainEvidence(
   const locEntityMap = new Map(locationEntities.map((e) => [e.id, e]));
   const coverageGaps: string[] = [];
 
-  for (const city of cities) {
+  for (const city of cities.filter(hasPublicFactualProvenance)) {
     const cityEnt = locEntityMap.get(city.entityId);
     if (!cityEnt) continue;
-    const cityMs = cityMilestones.filter((m) => m.entityId === city.entityId);
+    const cityMs = cityMilestones.filter((m) => m.entityId === city.entityId && hasPublicFactualProvenance(m));
     const msText = cityMs.map((m) => `${m.title} ${m.historicalBaseline} ${m.currentState}`).join(' ');
     const haystack = `${cityEnt.name} ${city.regionName} ${city.economicBase} ${city.infrastructureProfile} ${city.tourismProfile} ${msText}`.toLowerCase();
 
@@ -415,14 +424,14 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'analysis',
         sourceName: city.sourceName,
         sourceUrl: city.sourceUrl,
-        publishedAt: city.lastVerifiedAt,
-        region: city.regionName,
+        publishedAt: city.sourcePublishedAt || 'unknown',
+        region: city.geographicScope || city.regionName || undefined,
       },
     });
   }
 
   // Phase 3D: National Asset Intelligence retrieval
-  for (const asset of assets) {
+  for (const asset of assets.filter(hasPublicFactualProvenance)) {
     const haystack = `${asset.name} ${asset.assetCategory} ${asset.operationalStatus} ${asset.region} ${asset.locationName} ${asset.responsibleInstitution} ${asset.summary}`.toLowerCase();
     let lexicalScore = 0;
     let matchedTokens = 0;
@@ -457,17 +466,17 @@ export async function retrieveCrossDomainEvidence(
             : 'verified_fact',
         sourceName: asset.sourceName,
         sourceUrl: asset.sourceUrl,
-        publishedAt: asset.lastVerifiedAt,
-        region: asset.region,
+        publishedAt: asset.sourcePublishedAt || 'unknown',
+        region: asset.geographicScope || asset.region || undefined,
       },
     });
   }
 
   // Phase 3D: International Benchmarking retrieval (triggered when comparing peer countries or topics)
-  const isCompareQuery = /compar|kenya|rwanda|ghana|morocco|vietnam|benchmark|peer|electricity|literacy|internet/i.test(query);
+  const isCompareQuery = /compar|benchmark|peer|cross.country|international/i.test(query);
   if (isCompareQuery) {
     const byInd = new Map<string, typeof benchmarks>();
-    for (const b of benchmarks) {
+    for (const b of benchmarks.filter(hasPublicFactualProvenance)) {
       if (!byInd.has(b.indicatorCode)) byInd.set(b.indicatorCode, []);
       byInd.get(b.indicatorCode)!.push(b);
     }
@@ -496,7 +505,7 @@ export async function retrieveCrossDomainEvidence(
           evidenceClassification: 'verified_fact',
           sourceName: first.sourceName,
           sourceUrl: first.sourceUrl,
-          publishedAt: first.lastSyncedAt,
+          publishedAt: first.sourcePublishedAt || String(first.referenceYear),
           region: 'International Comparison',
         },
       });
@@ -504,7 +513,7 @@ export async function retrieveCrossDomainEvidence(
   }
 
   // Phase 3D Addendum: Jobs & Skills Intelligence retrieval
-  for (const job of jobsSkills) {
+  for (const job of jobsSkills.filter(hasPublicFactualProvenance)) {
     const skillsList = Array.isArray(job.skillsRequired) ? job.skillsRequired.join(' ') : '';
     const haystack = `${job.title} ${job.sector} ${job.region} ${job.trainingProvider} ${job.summary} ${skillsList}`.toLowerCase();
     let score = 0;
@@ -531,14 +540,14 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'reported_information',
         sourceName: job.sourceName,
         sourceUrl: job.sourceUrl,
-        publishedAt: job.lastVerifiedAt,
-        region: job.region,
+        publishedAt: job.sourcePublishedAt || 'unknown',
+        region: job.geographicScope || job.region || undefined,
       },
     });
   }
 
   // Phase 3D Addendum: Public Service Discovery retrieval (explicitly non-MESOB guide)
-  for (const svc of services) {
+  for (const svc of services.filter(hasPublicFactualProvenance)) {
     const docsText = Array.isArray(svc.requiredDocuments) ? svc.requiredDocuments.join(' ') : '';
     const stepsText = Array.isArray(svc.processSteps) ? svc.processSteps.join(' ') : '';
     const haystack = `${svc.name} ${svc.category} ${svc.responsibleInstitution} ${svc.eligibility} ${docsText} ${stepsText}`.toLowerCase();
@@ -560,15 +569,15 @@ export async function retrieveCrossDomainEvidence(
         verificationStatus: svc.verificationStatus,
         evidenceClassification: 'official_announcement',
         sourceName: svc.sourceName,
-        sourceUrl: svc.officialUrl,
-        publishedAt: svc.lastVerifiedAt,
-        region: 'National',
+        sourceUrl: svc.sourceUrl,
+        publishedAt: svc.sourcePublishedAt || 'unknown',
+        region: svc.geographicScope || undefined,
       },
     });
   }
 
   // Phase 3D Addendum: Climate & Resilience Intelligence retrieval (non-emergency disclaimer)
-  for (const cl of climateRows) {
+  for (const cl of climateRows.filter(hasPublicFactualProvenance)) {
     const haystack = `${cl.title} ${cl.hazardOrDomain} ${cl.region} ${cl.summary} ${cl.agriculturalImpact} ${cl.resilienceProjectStatus}`.toLowerCase();
     let score = 0;
     for (const token of tokens) {
@@ -594,14 +603,14 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: cl.verificationStatus === 'CORROBORATED' ? 'verified_fact' : 'reported_information',
         sourceName: cl.sourceName,
         sourceUrl: cl.sourceUrl,
-        publishedAt: cl.lastVerifiedAt,
-        region: cl.region,
+        publishedAt: cl.sourcePublishedAt || cl.observationPeriod || 'unknown',
+        region: cl.geographicScope || cl.region || undefined,
       },
     });
   }
 
   // Phase 3D Addendum: Market & Cost-of-Living Intelligence retrieval
-  for (const mp of marketRows) {
+  for (const mp of marketRows.filter(hasPublicFactualProvenance)) {
     const haystack = `${mp.itemName} ${mp.category} ${mp.region} ${mp.evidenceNotes} ${mp.collectionMethod || ''} ${mp.regionalComparisonNote || ''}`.toLowerCase();
     let score = 0;
     for (const token of tokens) {
@@ -633,8 +642,8 @@ export async function retrieveCrossDomainEvidence(
                 : 'reported_information',
         sourceName: mp.sourceName,
         sourceUrl: mp.sourceUrl,
-        publishedAt: mp.observedDate,
-        region: mp.region,
+        publishedAt: mp.sourcePublishedAt || mp.observedDate,
+        region: mp.geographicScope || mp.region || undefined,
       },
     });
   }

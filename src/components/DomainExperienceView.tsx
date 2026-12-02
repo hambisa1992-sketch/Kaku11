@@ -23,6 +23,8 @@ import {
 import { EthiopiaMap } from './EthiopiaMap';
 import { EconomicSnapshot, NationalProjectsTracker } from './ProjectsAndEconomy';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
+import { createPortal } from 'react-dom';
 
 const FALLBACK_DOMAIN_TABS: Array<{ id: string; label: string }> = [
   { id: 'discovery', label: 'Discovery & Culture' },
@@ -95,11 +97,14 @@ export function DomainExperienceView({
   const [submissionForm, setSubmissionForm] = useState({
     submissionType: 'knowledge_correction',
     domain: normalizedInitial,
-    region: 'National',
+    region: '',
     title: '',
     organizationName: '',
     summary: '',
     sourceUrl: '',
+    sourcePublisher: '',
+    sourcePublishedAt: '',
+    geographicScope: '',
     submitterName: '',
     submitterEmail: '',
   });
@@ -210,11 +215,14 @@ export function DomainExperienceView({
       setSubmissionForm({
         submissionType: 'knowledge_correction',
         domain: activeDomain,
-        region: 'National',
+        region: '',
         title: '',
         organizationName: '',
         summary: '',
         sourceUrl: '',
+        sourcePublisher: '',
+        sourcePublishedAt: '',
+        geographicScope: '',
         submitterName: '',
         submitterEmail: '',
       });
@@ -313,7 +321,7 @@ export function DomainExperienceView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-medium tracking-widest uppercase text-[#2592B1]">
-              KAKU Ethiopia · 12 Intelligence Experiences
+              KAKU Ethiopia · Intelligence Domains
             </p>
             <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 font-editorial">
               Explore Ethiopia by Domain & Region
@@ -350,13 +358,13 @@ export function DomainExperienceView({
         </div>
       </div>
 
-      {loadError && (
+      {loadError && !loadError.includes('isolated from the production API') && (
         <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 text-sm">
           {loadError}
         </div>
       )}
 
-      {loading || !bundle ? (
+      {loading ? (
         <div className="space-y-6">
           <div className="h-44 bg-white border border-slate-200 rounded-xl animate-pulse" />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -365,6 +373,11 @@ export function DomainExperienceView({
             ))}
           </div>
         </div>
+      ) : !bundle ? (
+        <EvidenceEmptyState
+          title="This domain's intelligence service could not provide a record bundle"
+          description={loadError || 'No domain response was received. This is a service or collection state, not proof that the domain has no information.'}
+        />
       ) : (
         <div className="space-y-12">
           {/* Domain Hero Overview & AI Prompts */}
@@ -568,7 +581,13 @@ export function DomainExperienceView({
             )}
           </div>
 
-          {/* Discovery Domain: Full 14-Region & Chartered Cities Administrative Hierarchy */}
+          {/* Discovery Domain: evidence-backed administrative-area directory */}
+          {activeDomain === 'discovery' && bundle.regions.length === 0 && (
+            <EvidenceEmptyState
+              title="No source-reviewed administrative-area profiles are available yet"
+              description="Regional and chartered-city profiles appear only when their identity, administrative details, publication date, geographic scope and source are reviewed. An empty directory is not evidence that an area does not exist."
+            />
+          )}
           {activeDomain === 'discovery' && bundle.regions.length > 0 && (
             <section className="space-y-6 pt-4 border-t border-slate-200">
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -577,12 +596,12 @@ export function DomainExperienceView({
                     Geographic & Administrative Hierarchy
                   </p>
                   <h3 className="text-2xl font-semibold text-slate-900 font-editorial">
-                    Ethiopia → 12 Regional States & 2 Chartered Cities
+                    Ethiopia → Administrative Areas
                   </h3>
                   <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-                    Explore every federal region and chartered city with administrative zones, major
-                    towns, languages spoken, communities, sectoral highlights, and transparent data
-                    coverage assessments.
+                    Browse the administrative-area records currently collected and reviewed by KAKU.
+                    This directory is not a completeness guarantee; unlisted areas remain uncollected or
+                    not yet verified.
                   </p>
                 </div>
 
@@ -590,8 +609,8 @@ export function DomainExperienceView({
                   {(
                     [
                       { id: 'all', label: `All (${bundle.regions.length})` },
-                      { id: 'regional_state', label: 'Regional States (12)' },
-                      { id: 'chartered_city', label: 'Chartered Cities (2)' },
+                      { id: 'regional_state', label: `Regional States (${bundle.regions.filter((region) => region.status === 'regional_state').length})` },
+                      { id: 'chartered_city', label: `Chartered Cities (${bundle.regions.filter((region) => region.status === 'chartered_city').length})` },
                     ] as const
                   ).map((rt) => (
                     <button
@@ -639,7 +658,7 @@ export function DomainExperienceView({
                           {reg.name}
                         </h4>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Capital: <strong className="text-slate-700">{reg.capital}</strong>
+                          Capital: <strong className="text-slate-700">{reg.capital || 'Not recorded'}</strong>
                           {reg.localNames?.am ? ` · ${reg.localNames.am}` : ''}
                           {reg.localNames?.om ? ` · ${reg.localNames.om}` : ''}
                         </p>
@@ -759,7 +778,7 @@ export function DomainExperienceView({
                       <span className="uppercase tracking-wide font-semibold text-[#084868]">
                         {ent.entityType}
                       </span>
-                      <span className="text-slate-400">{ent.region || 'National'}</span>
+                      <span className="text-slate-400">{ent.region || 'Geographic scope not recorded'}</span>
                     </div>
                     <h4 className="text-base font-semibold text-slate-900 font-editorial">
                       {ent.name}
@@ -832,7 +851,7 @@ export function DomainExperienceView({
                       </p>
                     </div>
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="text-slate-400">{rec.region || 'National'}</span>
+                      <span className="text-slate-400">{rec.geographicCoverage || 'Geographic scope unknown'}</span>
                       <button
                         type="button"
                         onClick={() => openRecordDossier(rec.slug)}
@@ -887,7 +906,7 @@ export function DomainExperienceView({
       {/* Structured Profile Detail Modal */}
       {selectedProfile && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[1000] bg-slate-950/45 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
@@ -1079,7 +1098,7 @@ export function DomainExperienceView({
       {/* 14-Region Hierarchy Dossier Modal */}
       {selectedRegionSlug && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[10000] bg-slate-950/45 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
@@ -1209,17 +1228,21 @@ export function DomainExperienceView({
                   </div>
                 )}
 
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Source: {regionDetail.region.sourceName}</span>
-                  <a
-                    href={regionDetail.region.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-[#084868] hover:text-[#2592B1]"
-                  >
-                    <span>Official Source</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                <div className="pt-4 border-t border-slate-100 space-y-2 text-xs">
+                  <p><strong className="text-slate-700">Publisher:</strong> {regionDetail.region.sourceName || 'Unknown'}</p>
+                  <p><strong className="text-slate-700">Publication date:</strong> {regionDetail.region.sourcePublishedAt || 'Not recorded'}</p>
+                  <p><strong className="text-slate-700">Geographic scope:</strong> {regionDetail.region.geographicScope || 'Unknown'}</p>
+                  <div className="flex justify-end">
+                    <a
+                      href={regionDetail.region.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#084868] hover:text-[#2592B1]"
+                    >
+                      <span>Open source</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
                 </div>
               </div>
             )}
@@ -1230,7 +1253,7 @@ export function DomainExperienceView({
       {/* Knowledge Record Dossier Modal */}
       {selectedRecordSlug && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[10000] bg-slate-950/45 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
@@ -1300,9 +1323,9 @@ export function DomainExperienceView({
       )}
 
       {/* Community / Institution Submission Modal */}
-      {submissionOpen && (
+      {submissionOpen && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[10000] bg-slate-950/45 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
@@ -1384,8 +1407,9 @@ export function DomainExperienceView({
                   <span className="font-medium text-slate-700">Region / City</span>
                   <input
                     required
+                    minLength={2}
                     type="text"
-                    placeholder="e.g., Oromia, Sidama, Addis Ababa"
+                    placeholder="Enter the relevant region or locality"
                     value={submissionForm.region}
                     onChange={(e) =>
                       setSubmissionForm({ ...submissionForm, region: e.target.value })
@@ -1435,15 +1459,50 @@ export function DomainExperienceView({
                 />
               </label>
 
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="space-y-1 block">
+                  <span className="font-medium text-slate-700">Source publisher</span>
+                  <input
+                    required
+                    minLength={2}
+                    type="text"
+                    placeholder="Name the publisher or issuing organization"
+                    value={submissionForm.sourcePublisher}
+                    onChange={(e) => setSubmissionForm({ ...submissionForm, sourcePublisher: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                  />
+                </label>
+                <label className="space-y-1 block">
+                  <span className="font-medium text-slate-700">Source publication date</span>
+                  <input
+                    required
+                    type="date"
+                    value={submissionForm.sourcePublishedAt}
+                    onChange={(e) => setSubmissionForm({ ...submissionForm, sourcePublishedAt: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                  />
+                </label>
+              </div>
               <label className="space-y-1 block">
-                <span className="font-medium text-slate-700">Public Verification URL (Optional)</span>
+                <span className="font-medium text-slate-700">Source URL</span>
                 <input
+                  required
                   type="url"
-                  placeholder="https://..."
+                  placeholder="Enter the public source URL"
                   value={submissionForm.sourceUrl}
-                  onChange={(e) =>
-                    setSubmissionForm({ ...submissionForm, sourceUrl: e.target.value })
-                  }
+                  onChange={(e) => setSubmissionForm({ ...submissionForm, sourceUrl: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+                />
+              </label>
+              <label className="space-y-1 block">
+                <span className="font-medium text-slate-700">Geographic scope</span>
+                <input
+                  required
+                  minLength={2}
+                  type="text"
+                  placeholder="Specify the exact geographic area covered by this source"
+                  value={submissionForm.geographicScope}
+                  onChange={(e) => setSubmissionForm({ ...submissionForm, geographicScope: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg"
                 />
               </label>
@@ -1494,7 +1553,8 @@ export function DomainExperienceView({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

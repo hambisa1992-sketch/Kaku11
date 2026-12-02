@@ -64,3 +64,17 @@ Seed data is useful as an initial reference, but must be audited before it is pr
 - Forecasts and fiscal-year measures are not mixed with calendar-year actuals.
 - High-impact claims use exact source links and have a traceable verification method/date.
 - Tests cover feed parsing, boilerplate rejection, unknown dates, and status rendering.
+
+
+## National data integrity rules (2026-12-01)
+
+- National factual content is never inserted from application-code seed arrays or static frontend fallback records.
+- This includes statistics, prices, rankings, destinations, institutions, projects, infrastructure records, payment providers, competitor listings and business profiles.
+- Product taxonomies, validation rules, UI labels and security logic may remain code-defined; factual records must be database-backed and source-linked.
+- A record cannot be treated as published factual knowledge without a safe source URL, publisher, valid publication date or reporting period, and explicit geographic scope.
+- Missing dates, coordinates, publishers and geographic scope remain unknown or null. Collection time must not be substituted for source publication time.
+- AI-classified source collection and AI-generated discoveries remain unverified and in editorial review until a human reviewer checks the evidence.
+- A business registrant cannot self-assign verification. A resolved appeal does not itself verify a business.
+- Changes to knowledge records, project records and collected economic indicators preserve the prior state in history.
+- Search, dashboards, maps, reports, tourism discovery and business discovery may display only records that pass their evidence and review filters.
+- Empty or incomplete datasets are valid states and must be presented as not yet collected, not filled with plausible examples.

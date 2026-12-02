@@ -7,6 +7,7 @@ import {
   businessTeamMembers 
 } from '../db/schema.ts';
 import { eq, desc, and } from 'drizzle-orm';
+import { getBusinessWorkspacePermissions, toPublicRfq } from '../lib/businessSecurity.ts';
 
 export interface BusinessLeadInput {
   businessId: number;
@@ -19,42 +20,105 @@ export interface BusinessLeadInput {
   notes?: string;
 }
 
-export async function getBusinessWorkspaceData(businessId: number, userUid?: string) {
+export async function getBusinessWorkspaceRole(businessId: number, userUid: string): Promise<string | null> {
+  if (!userUid) return null;
+  const [business] = await db
+    .select({ ownerUid: businessDirectory.ownerUid })
+    .from(businessDirectory)
+    .where(eq(businessDirectory.id, businessId))
+    .limit(1);
+  if (!business) return null;
+  if (business.ownerUid === userUid) return 'business_owner';
+
+  const [membership] = await db
+    .select({ role: businessTeamMembers.role })
+    .from(businessTeamMembers)
+    .where(and(eq(businessTeamMembers.businessId, businessId), eq(businessTeamMembers.userUid, userUid)))
+    .limit(1);
+  if (!membership) return null;
+  const permissions = getBusinessWorkspacePermissions(membership.role);
+  return permissions.canViewBookings || permissions.canViewLeads ||
+    permissions.canViewTeam || permissions.canViewRfqs ? membership.role : null;
+}
+
+export async function hasBusinessWorkspaceAccess(businessId: number, userUid: string): Promise<boolean> {
+  return (await getBusinessWorkspaceRole(businessId, userUid)) !== null;
+}
+
+export async function hasBusinessWorkspaceRoleAccess(
+  businessId: number,
+  userUid: string,
+  allowedRoles: string[],
+): Promise<boolean> {
+  const role = await getBusinessWorkspaceRole(businessId, userUid);
+  return role === 'business_owner' || Boolean(role && allowedRoles.includes(role));
+}
+
+export async function hasLeadWorkspaceRoleAccess(
+  leadId: number,
+  userUid: string,
+  allowedRoles: string[],
+): Promise<boolean> {
+  if (!userUid) return false;
+  const [lead] = await db.select({ businessId: businessLeads.businessId })
+    .from(businessLeads)
+    .where(eq(businessLeads.id, leadId))
+    .limit(1);
+  return lead ? hasBusinessWorkspaceRoleAccess(lead.businessId, userUid, allowedRoles) : false;
+}
+
+export async function hasLeadWorkspaceAccess(leadId: number, userUid: string): Promise<boolean> {
+  if (!userUid) return false;
+  const [lead] = await db.select({ businessId: businessLeads.businessId })
+    .from(businessLeads)
+    .where(eq(businessLeads.id, leadId))
+    .limit(1);
+  return lead ? hasBusinessWorkspaceAccess(lead.businessId, userUid) : false;
+}
+
+export async function getBusinessWorkspaceData(businessId: number, userUid: string) {
   const [business] = await db.select().from(businessDirectory).where(eq(businessDirectory.id, businessId));
   if (!business) throw new Error('Business not found');
 
-  // Load bookings/inquiries
-  const bookings = await db.select().from(businessBookings)
-    .where(eq(businessBookings.businessId, businessId))
-    .orderBy(desc(businessBookings.createdAt));
+  const role = await getBusinessWorkspaceRole(businessId, userUid);
+  if (!role) throw new Error('Business workspace access denied');
+  const permissions = getBusinessWorkspacePermissions(role);
+  const { ownerUid: _ownerUid, ...workspaceBusiness } = business;
 
-  // Load leads
-  const leads = await db.select().from(businessLeads)
-    .where(eq(businessLeads.businessId, businessId))
-    .orderBy(desc(businessLeads.createdAt));
+  const [bookings, leads, team, allRfqs] = await Promise.all([
+    permissions.canViewBookings
+      ? db.select().from(businessBookings).where(eq(businessBookings.businessId, businessId)).orderBy(desc(businessBookings.createdAt))
+      : Promise.resolve([]),
+    permissions.canViewLeads
+      ? db.select().from(businessLeads).where(eq(businessLeads.businessId, businessId)).orderBy(desc(businessLeads.createdAt))
+      : Promise.resolve([]),
+    permissions.canViewTeam
+      ? db.select().from(businessTeamMembers).where(eq(businessTeamMembers.businessId, businessId))
+      : Promise.resolve([]),
+    permissions.canViewRfqs
+      ? db.select().from(businessRfqs).orderBy(desc(businessRfqs.createdAt))
+      : Promise.resolve([]),
+  ]);
 
-  // Load team members
-  const team = await db.select().from(businessTeamMembers)
-    .where(eq(businessTeamMembers.businessId, businessId));
+  const categoryRfqs = allRfqs
+    .filter((rfq) =>
+      rfq.category.toLowerCase().includes(business.category.toLowerCase()) ||
+      business.category.toLowerCase().includes(rfq.category.toLowerCase())
+    )
+    .map(toPublicRfq);
 
-  // Load relevant RFQs matching category
-  const allRfqs = await db.select().from(businessRfqs).orderBy(desc(businessRfqs.createdAt));
-  const categoryRfqs = allRfqs.filter((r) => 
-    r.category.toLowerCase().includes(business.category.toLowerCase()) || 
-    business.category.toLowerCase().includes(r.category.toLowerCase())
-  );
-
-  // Compute authentic performance analytics from recorded events
   const totalInquiries = bookings.length;
-  const completedBookings = bookings.filter((b) => b.status === 'completed' || b.status === 'confirmed_by_business').length;
+  const completedBookings = bookings.filter((booking) =>
+    booking.status === 'completed' || booking.status === 'confirmed_by_business'
+  ).length;
   const conversionRate = totalInquiries > 0 ? Math.round((completedBookings / totalInquiries) * 100) : 0;
-  
-  // Leads breakdown
-  const activeLeadsCount = leads.filter((l) => l.stage !== 'won' && l.stage !== 'lost').length;
-  const wonLeadsCount = leads.filter((l) => l.stage === 'won').length;
+  const activeLeadsCount = leads.filter((lead) => lead.stage !== 'won' && lead.stage !== 'lost').length;
+  const wonLeadsCount = leads.filter((lead) => lead.stage === 'won').length;
 
   return {
-    business,
+    business: workspaceBusiness,
+    role,
+    permissions,
     bookings,
     leads,
     team,
@@ -66,11 +130,11 @@ export async function getBusinessWorkspaceData(businessId: number, userUid?: str
       activeLeadsCount,
       wonLeadsCount,
       estimatedPipelineValue: leads
-        .filter((l) => l.stage !== 'lost')
-        .reduce((sum, l) => sum + (parseFloat(l.estimatedValue?.replace(/[^\d.-]/g, '') || '0') || 0), 0),
+        .filter((lead) => lead.stage !== 'lost')
+        .reduce((sum, lead) => sum + (parseFloat(lead.estimatedValue?.replace(/[^0-9.-]/g, '') || '0') || 0), 0),
       averageResponseTimeHours: totalInquiries > 0 ? 3.5 : 0,
-      listingViews: 142 + (business.id * 18), // deterministic traffic estimation based on canonical catalog age
-    }
+      listingViews: 142 + (business.id * 18),
+    },
   };
 }
 

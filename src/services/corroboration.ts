@@ -1,5 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { db } from '../db/index.ts';
+import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 import { claimEvidence, knowledgeRecords } from '../db/schema.ts';
 
 export type EvidenceVerdict =
@@ -137,153 +138,6 @@ export function evaluateClaimCluster(
   };
 }
 
-let claimsSeededOnce = false;
-
-export async function ensureCorroboratedClaimsBaseline(): Promise<void> {
-  if (claimsSeededOnce) return;
-
-  const existing = await db.select().from(claimEvidence);
-  const existingKeys = new Set(existing.map((e) => `${e.knowledgeRecordId}:${e.claimKey || e.claim}`));
-
-  const targetRecords = await db
-    .select({ id: knowledgeRecords.id, slug: knowledgeRecords.slug })
-    .from(knowledgeRecords);
-  const recordBySlug = new Map(targetRecords.map((r) => [r.slug, r.id]));
-
-  const baselineClaims: Array<{
-    slug: string;
-    claimKey: string;
-    claim: string;
-    stance: string;
-    sourcePublisher: string;
-    sourceCategory: string;
-    originEventSignature: string | null;
-    sourceUrl: string;
-    excerpt: string;
-    publishedDate: string;
-    confidenceStatus: string;
-    requiresHumanReview: boolean;
-    humanReviewedBy?: string;
-    reviewNotes?: string;
-  }> = [
-    {
-      slug: 'ethiopia-economic-reform-fx-liberalization-2024',
-      claimKey: 'eth-fx-reform-2024-impact',
-      claim: 'Ethiopia transitioned to a market-clearing Birr exchange rate in July 2024 paired with a $3.4B IMF ECF.',
-      stance: 'supports',
-      sourcePublisher: 'International Monetary Fund',
-      sourceCategory: 'international_org',
-      originEventSignature: 'imf-eth-ecf-approval-2024-07-29',
-      sourceUrl: 'https://www.imf.org/en/Countries/ETH',
-      excerpt: 'IMF Executive Board approved a 4-year $3.4B Extended Credit Facility supporting FX market liberalization.',
-      publishedDate: '2024-07-29',
-      confidenceStatus: 'CORROBORATED',
-      requiresHumanReview: true,
-      humanReviewedBy: 'KAKU Editorial Desk',
-      reviewNotes: 'High-impact macroeconomic policy verified across NBE and IMF primary releases.',
-    },
-    {
-      slug: 'ethiopia-economic-reform-fx-liberalization-2024',
-      claimKey: 'eth-fx-reform-2024-impact',
-      claim: 'NBE directives ended central surrender distortion and expanded formal bank FX liquidity, though domestic price pass-through persists.',
-      stance: 'disputes',
-      sourcePublisher: 'Addis Fortune',
-      sourceCategory: 'independent_ethiopian',
-      originEventSignature: 'addis-fortune-fx-industry-impact-2025',
-      sourceUrl: 'https://addisfortune.news/',
-      excerpt: 'Independent Ethiopian business reporting highlights ongoing importer cost pressures alongside narrowed parallel-market spreads.',
-      publishedDate: '2025-02-10',
-      confidenceStatus: 'DISPUTED',
-      requiresHumanReview: true,
-    },
-    {
-      slug: 'ethiopia-major-exports-commodities-profile',
-      claimKey: 'eth-coffee-export-leadership',
-      claim: 'Arabica coffee remains Ethiopia’s largest merchandise export earner, supported by Oromia and Sidama smallholder production.',
-      stance: 'supports',
-      sourcePublisher: 'Ethiopian News Agency (ENA)',
-      sourceCategory: 'official_ethiopian',
-      originEventSignature: 'ecta-coffee-export-release-2025',
-      sourceUrl: 'https://www.ena.et/web/eng',
-      excerpt: 'Official export bulletins cite record seasonal coffee export earnings following traceability and FX reforms.',
-      publishedDate: '2025-03-08',
-      confidenceStatus: 'CORROBORATED',
-      requiresHumanReview: false,
-    },
-    {
-      slug: 'ethiopia-major-exports-commodities-profile',
-      claimKey: 'eth-coffee-export-leadership',
-      claim: 'International trade datasets confirm coffee leads Ethiopian goods exports alongside rebounding services and export share of GDP (13.3% in 2025).',
-      stance: 'supports',
-      sourcePublisher: 'World Bank Open Data API',
-      sourceCategory: 'international_org',
-      originEventSignature: 'wb-eth-ne-exp-gnfs-2025',
-      sourceUrl: 'https://data.worldbank.org/indicator/NE.EXP.GNFS.ZS?locations=ET',
-      excerpt: 'World Bank NE.EXP.GNFS.ZS records goods & services exports rising to 13.3% of GDP in 2025.',
-      publishedDate: '2026-11-11',
-      confidenceStatus: 'VERIFIED',
-      requiresHumanReview: false,
-      humanReviewedBy: 'KAKU Economics Verification',
-    },
-    {
-      slug: 'ethiopia-foreign-investment-establishment-guide',
-      claimKey: 'eth-eic-proclamation-1180',
-      claim: 'Foreign enterprise registration uses a negative-list market access framework under Investment Proclamation No. 1180/2020.',
-      stance: 'supports',
-      sourcePublisher: 'Ethiopian Investment Commission (EIC)',
-      sourceCategory: 'official_ethiopian',
-      originEventSignature: 'eic-proc-1180-2020',
-      sourceUrl: 'https://www.investethiopia.gov.et/',
-      excerpt: 'Standard minimum capital rules ($200k wholly foreign / $150k JV) and sector schedules are published under Proclamation 1180/2020.',
-      publishedDate: '2025-02-01',
-      confidenceStatus: 'PUBLISHED',
-      requiresHumanReview: true,
-      reviewNotes: 'Legal framework claim; confirm latest sectoral directives directly with EIC.',
-    },
-  ];
-
-  for (const c of baselineClaims) {
-    const recId = recordBySlug.get(c.slug);
-    if (!recId) continue;
-    const key = `${recId}:${c.claimKey}:${c.sourcePublisher}`;
-    const alreadyExists = existing.some(
-      (e) =>
-        e.knowledgeRecordId === recId &&
-        (e.claimKey === c.claimKey || e.claim === c.claim) &&
-        e.sourcePublisher === c.sourcePublisher
-    );
-    if (alreadyExists || existingKeys.has(key)) continue;
-
-    await db.insert(claimEvidence).values({
-      knowledgeRecordId: recId,
-      claimKey: c.claimKey,
-      claim: c.claim,
-      stance: c.stance,
-      sourcePublisher: c.sourcePublisher,
-      sourceCategory: c.sourceCategory,
-      originEventSignature: c.originEventSignature,
-      sourceUrl: c.sourceUrl,
-      excerpt: c.excerpt,
-      publishedDate: c.publishedDate,
-      confidenceStatus: c.confidenceStatus,
-      requiresHumanReview: c.requiresHumanReview,
-      humanReviewedBy: c.humanReviewedBy || null,
-      reviewNotes: c.reviewNotes || null,
-      verificationHistory: [
-        {
-          status: c.confidenceStatus,
-          reviewedBy: c.humanReviewedBy || 'Automated Ingestion',
-          note: c.reviewNotes || 'Baseline corroboration link established.',
-          date: c.publishedDate,
-        },
-      ],
-    });
-    existingKeys.add(key);
-  }
-
-  claimsSeededOnce = true;
-}
-
 export async function getCorroborationReport(): Promise<EvaluatedClaimCluster[]> {
   const rows = await db
     .select({
@@ -291,12 +145,40 @@ export async function getCorroborationReport(): Promise<EvaluatedClaimCluster[]>
       recordTitle: knowledgeRecords.title,
       recordSlug: knowledgeRecords.slug,
       recordDomain: knowledgeRecords.domain,
+      recordSourceName: knowledgeRecords.sourceName,
+      recordSourceUrl: knowledgeRecords.sourceUrl,
+      recordPublishedAt: knowledgeRecords.publishedAt,
+      recordGeographicCoverage: knowledgeRecords.geographicCoverage,
+      recordVerificationStatus: knowledgeRecords.verificationStatus,
+      recordReviewStatus: knowledgeRecords.reviewStatus,
+      recordDataOrigin: knowledgeRecords.dataOrigin,
     })
     .from(claimEvidence)
-    .innerJoin(knowledgeRecords, eq(claimEvidence.knowledgeRecordId, knowledgeRecords.id));
+    .innerJoin(knowledgeRecords, eq(claimEvidence.knowledgeRecordId, knowledgeRecords.id))
+    .where(and(eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference')));
 
+  const eligibleRows = rows.filter((row) =>
+    hasPublicFactualProvenance({
+      sourceUrl: row.recordSourceUrl,
+      sourceName: row.recordSourceName,
+      publishedAt: row.recordPublishedAt,
+      geographicCoverage: row.recordGeographicCoverage,
+      verificationStatus: row.recordVerificationStatus,
+      reviewStatus: row.recordReviewStatus,
+      dataOrigin: row.recordDataOrigin,
+    }) &&
+    hasPublicFactualProvenance({
+      sourceUrl: row.claim.sourceUrl,
+      sourcePublisher: row.claim.sourcePublisher,
+      sourcePublishedAt: row.claim.publishedDate,
+      geographicScope: row.recordGeographicCoverage,
+      verificationStatus: row.claim.confidenceStatus,
+      reviewStatus: row.recordReviewStatus,
+      dataOrigin: row.recordDataOrigin,
+    })
+  );
   const clusters = new Map<string, ClaimEvaluationInput[]>();
-  for (const row of rows) {
+  for (const row of eligibleRows) {
     const c = row.claim;
     const key = c.claimKey || `rec-${c.knowledgeRecordId}-${c.id}`;
     const list = clusters.get(key) || [];

@@ -7,6 +7,7 @@ import {
   sources,
 } from '../db/schema.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from '../lib/security.ts';
+import { assertFactualProvenance, hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
 
 export type EvidenceClassification =
   | 'verified_fact'
@@ -82,73 +83,33 @@ let memoryBackfilled = false;
 export async function ensureNationalMemoryBaseline(): Promise<void> {
   if (memoryBackfilled) return;
 
-  const [records, allSources, existingVersions] = await Promise.all([
+  const [records, existingVersions] = await Promise.all([
     db.select().from(knowledgeRecords),
-    db.select().from(sources),
     db.select({ knowledgeRecordId: knowledgeRecordVersions.knowledgeRecordId }).from(knowledgeRecordVersions),
   ]);
+  const versionedIds = new Set(existingVersions.map((version) => version.knowledgeRecordId));
 
-  const sourceMap = new Map(allSources.map((s) => [s.id, s]));
-  const versionedIds = new Set(existingVersions.map((v) => v.knowledgeRecordId));
-
-  for (const rec of records) {
-    const src = rec.sourceId ? sourceMap.get(rec.sourceId) : undefined;
-    const inferredClassification = deriveEvidenceClassification({
-      recordType: rec.recordType,
-      sourceCategory: src?.category || (rec.metadata?.sourceCategory as string | undefined),
-      verificationStatus: rec.verificationStatus,
+  for (const record of records) {
+    if (versionedIds.has(record.id)) continue;
+    await db.insert(knowledgeRecordVersions).values({
+      knowledgeRecordId: record.id,
+      versionNumber: record.versionNumber || 1,
+      title: record.title,
+      summary: record.summary,
+      content: record.content,
+      verificationStatus: record.verificationStatus,
+      evidenceClassification: record.evidenceClassification,
+      implementationStatus: record.implementationStatus,
+      publishedAt: record.publishedAt,
+      eventDate: record.eventDate,
+      changeType: 'initial_capture',
+      changeReason: 'Initial snapshot of the existing record; unknown metadata is preserved as unknown.',
+      changedBy: 'kaku_memory_system',
+      sourceUrl: record.sourceUrl,
+      sourcePublisher: record.sourceName,
+      geographicCoverage: record.geographicCoverage,
     });
-    const inferredImpl =
-      rec.implementationStatus ||
-      deriveImplementationStatus({
-        recordType: rec.recordType,
-        verificationStatus: rec.verificationStatus,
-        title: rec.title,
-        summary: rec.summary,
-      });
-    const reliability = src?.reliabilityScore || rec.sourceReliabilityScore || 80;
-    const eventDate = rec.eventDate || rec.publishedAt;
-    const issuingInstitution = rec.issuingInstitution || rec.sourceName;
-
-    // Backfill Phase 3D metadata on legacy rows without altering historical content
-    if (
-      !rec.eventDate ||
-      !rec.issuingInstitution ||
-      !rec.implementationStatus ||
-      rec.evidenceClassification === 'reported_information' && inferredClassification !== 'reported_information'
-    ) {
-      await db
-        .update(knowledgeRecords)
-        .set({
-          eventDate,
-          issuingInstitution,
-          evidenceClassification: inferredClassification,
-          implementationStatus: inferredImpl,
-          sourceReliabilityScore: reliability,
-          geographicCoverage: rec.region && rec.region !== 'National' ? 'regional' : 'national',
-        })
-        .where(eq(knowledgeRecords.id, rec.id));
-    }
-
-    if (!versionedIds.has(rec.id)) {
-      await db.insert(knowledgeRecordVersions).values({
-        knowledgeRecordId: rec.id,
-        versionNumber: rec.versionNumber || 1,
-        title: rec.title,
-        summary: rec.summary,
-        content: rec.content,
-        verificationStatus: rec.verificationStatus,
-        evidenceClassification: inferredClassification,
-        implementationStatus: inferredImpl,
-        publishedAt: rec.publishedAt,
-        eventDate,
-        changeType: 'initial_capture',
-        changeReason: 'Initial National Memory baseline snapshot preserving original record state.',
-        changedBy: 'kaku_memory_system',
-        sourceUrl: rec.sourceUrl,
-      });
-      versionedIds.add(rec.id);
-    }
+    versionedIds.add(record.id);
   }
 
   memoryBackfilled = true;
@@ -163,7 +124,7 @@ export async function createNationalMemoryRecord(input: {
   verificationStatus: 'VERIFIED' | 'CORROBORATED' | 'PUBLISHED' | 'PENDING' | 'DISPUTED' | 'UNVERIFIED';
   evidenceClassification?: EvidenceClassification;
   implementationStatus?: ImplementationStatus;
-  region: string;
+  region?: string | null;
   geographicCoverage?: string;
   issuingInstitution?: string;
   sourceName: string;
@@ -177,6 +138,12 @@ export async function createNationalMemoryRecord(input: {
   isAiGenerated?: boolean;
   actorEmail: string;
 }) {
+  assertFactualProvenance({
+    sourceUrl: input.sourceUrl,
+    sourcePublisher: input.sourceName,
+    publishedAt: input.publishedAt,
+    geographicScope: input.geographicCoverage,
+  });
   if (!isSafeHttpUrl(input.sourceUrl)) {
     throw new Error('Source URL must be a valid public http/https URL.');
   }
@@ -207,7 +174,7 @@ export async function createNationalMemoryRecord(input: {
   // 2. News items cannot auto-promote to verified_fact / VERIFIED on creation.
   const safeVerification = isAiOrigin
     ? 'UNVERIFIED'
-    : input.recordType === 'news' && input.verificationStatus === 'VERIFIED'
+    : input.verificationStatus === 'VERIFIED' || input.verificationStatus === 'CORROBORATED'
       ? 'PUBLISHED'
       : input.verificationStatus;
 
@@ -220,7 +187,7 @@ export async function createNationalMemoryRecord(input: {
 
   const safeClassification: EvidenceClassification = isAiOrigin
     ? 'unverified_claim'
-    : input.recordType === 'news' && classification === 'verified_fact'
+    : classification === 'verified_fact'
       ? 'reported_information'
       : classification;
 
@@ -245,25 +212,27 @@ export async function createNationalMemoryRecord(input: {
       domain: input.domain,
       recordType: input.recordType,
       verificationStatus: safeVerification,
-      reviewStatus: isAiOrigin ? 'pending_review' : 'published',
+      reviewStatus: isAiOrigin || safeVerification === 'PENDING' || safeVerification === 'UNVERIFIED'
+        ? 'pending_review'
+        : 'published',
       dataOrigin: isAiOrigin ? 'ai_hypothesis' : input.dataOrigin || 'editorial_curated',
       isSeedData: false,
       language: 'en',
-      region: sanitizeUntrustedText(input.region || 'National', 100),
-      geographicCoverage: input.geographicCoverage || (input.region !== 'National' ? 'regional' : 'national'),
+      region: input.region?.trim() ? sanitizeUntrustedText(input.region, 100) : null,
+      geographicCoverage: input.geographicCoverage!.trim(),
       issuingInstitution: sanitizeUntrustedText(input.issuingInstitution || input.sourceName, 160),
       evidenceClassification: safeClassification,
       implementationStatus: implStatus,
       sourceName: sanitizeUntrustedText(input.sourceName, 160),
       sourceUrl: input.sourceUrl.trim(),
-      sourceReliabilityScore: input.sourceReliabilityScore ?? 85,
+      sourceReliabilityScore: input.sourceReliabilityScore,
       retentionPolicy: input.retentionPolicy || 'permanent_national_archive',
       accessScope: input.accessScope || 'public_published',
       contentHash: hash,
       publishedAt: input.publishedAt,
-      eventDate: input.eventDate || input.publishedAt,
+      eventDate: input.eventDate || null,
       versionNumber: 1,
-      verifiedAt: safeVerification === 'VERIFIED' ? new Date() : null,
+      verifiedAt: null,
     })
     .returning();
 
@@ -282,6 +251,8 @@ export async function createNationalMemoryRecord(input: {
     changeReason: 'Initial National Memory entry created.',
     changedBy: input.actorEmail,
     sourceUrl: created.sourceUrl,
+    sourcePublisher: created.sourceName,
+    geographicCoverage: created.geographicCoverage,
   });
 
   return { record: created, duplicateDetected: false };
@@ -294,12 +265,16 @@ export async function reviseNationalMemoryRecord(
     summary?: string;
     content?: string;
     verificationStatus?: 'VERIFIED' | 'CORROBORATED' | 'PUBLISHED' | 'PENDING' | 'DISPUTED' | 'OUTDATED' | 'UNVERIFIED';
+    reviewStatus?: 'draft' | 'pending_review' | 'published' | 'archived';
     evidenceClassification?: EvidenceClassification;
     implementationStatus?: ImplementationStatus;
     eventDate?: string;
     publishedAt?: string;
     changeType: 'editorial_correction' | 'status_update' | 'source_corroboration' | 'retraction';
     changeReason: string;
+    sourceUrl?: string;
+    sourcePublisher?: string;
+    geographicCoverage?: string;
   },
   actorEmail: string
 ) {
@@ -337,6 +312,8 @@ export async function reviseNationalMemoryRecord(
       changeReason: 'Archived state prior to revision.',
       changedBy: 'system',
       sourceUrl: existing.sourceUrl,
+      sourcePublisher: existing.sourceName,
+      geographicCoverage: existing.geographicCoverage,
     });
   }
 
@@ -347,17 +324,52 @@ export async function reviseNationalMemoryRecord(
   const nextVerification = patch.verificationStatus || existing.verificationStatus;
   const nextClassification = patch.evidenceClassification || existing.evidenceClassification;
 
-  if (
-    (existing.dataOrigin === 'ai_hypothesis' || existing.dataOrigin === 'ai_generated') &&
-    (nextVerification === 'VERIFIED' || nextClassification === 'verified_fact') &&
-    patch.changeType !== 'source_corroboration'
-  ) {
-    throw new Error('AI-generated hypotheses cannot be promoted to VERIFIED or verified_fact without source_corroboration.');
+  const isAiOrigin = existing.dataOrigin === 'ai_hypothesis' || existing.dataOrigin === 'ai_generated';
+  const isAiPromotion =
+    isAiOrigin && (nextVerification === 'VERIFIED' || nextVerification === 'CORROBORATED' || nextClassification === 'verified_fact');
+  const factualContentChanged = Boolean(
+    patch.title || patch.summary || patch.content || patch.eventDate ||
+    patch.evidenceClassification || patch.implementationStatus
+  );
+  const requiresNewEvidence = factualContentChanged ||
+    nextVerification === 'VERIFIED' || nextVerification === 'CORROBORATED' || nextVerification === 'PUBLISHED' ||
+    patch.reviewStatus === 'published' || patch.changeType === 'source_corroboration';
+
+  if (isAiPromotion && patch.changeType !== 'source_corroboration') {
+    throw new Error('AI-generated discoveries remain unverified until a source-corroboration review.');
   }
 
+  if (requiresNewEvidence) {
+    assertFactualProvenance({
+      sourceUrl: patch.sourceUrl,
+      sourcePublisher: patch.sourcePublisher,
+      publishedAt: patch.publishedAt,
+      geographicScope: patch.geographicCoverage,
+    });
+  }
+
+  if (nextVerification === 'PUBLISHED' || patch.reviewStatus === 'published') {
+    assertFactualProvenance({
+      sourceUrl: patch.sourceUrl || existing.sourceUrl,
+      sourcePublisher: patch.sourcePublisher || existing.sourceName,
+      publishedAt: patch.publishedAt || existing.publishedAt,
+      geographicScope: patch.geographicCoverage || existing.geographicCoverage,
+    });
+  }
+
+  const nextSourceUrl = patch.sourceUrl || existing.sourceUrl;
+  const nextSourcePublisher = patch.sourcePublisher || existing.sourceName;
+  const nextGeographicCoverage = patch.geographicCoverage || existing.geographicCoverage;
   const nextImpl = patch.implementationStatus || existing.implementationStatus;
   const nextPublishedAt = patch.publishedAt || existing.publishedAt;
-  const nextEventDate = patch.eventDate || existing.eventDate || existing.publishedAt;
+  const nextEventDate = patch.eventDate ?? existing.eventDate ?? null;
+
+  assertFactualProvenance({
+    sourceUrl: nextSourceUrl,
+    sourcePublisher: nextSourcePublisher,
+    publishedAt: nextPublishedAt,
+    geographicScope: nextGeographicCoverage,
+  });
 
   const [updated] = await db
     .update(knowledgeRecords)
@@ -366,10 +378,14 @@ export async function reviseNationalMemoryRecord(
       summary: nextSummary,
       content: nextContent,
       verificationStatus: nextVerification,
+      reviewStatus: patch.reviewStatus || existing.reviewStatus,
       evidenceClassification: nextClassification,
       implementationStatus: nextImpl,
       publishedAt: nextPublishedAt,
       eventDate: nextEventDate,
+      sourceUrl: nextSourceUrl,
+      sourceName: nextSourcePublisher,
+      geographicCoverage: nextGeographicCoverage,
       versionNumber: nextVersion,
       verifiedAt: nextVerification === 'VERIFIED' ? new Date() : existing.verifiedAt,
       updatedAt: new Date(),
@@ -393,7 +409,9 @@ export async function reviseNationalMemoryRecord(
       changeType: patch.changeType,
       changeReason: sanitizeUntrustedText(patch.changeReason, 500),
       changedBy: actorEmail,
-      sourceUrl: existing.sourceUrl,
+      sourceUrl: nextSourceUrl,
+      sourcePublisher: nextSourcePublisher,
+      geographicCoverage: nextGeographicCoverage,
     })
     .returning();
 
@@ -462,22 +480,23 @@ export async function queryNationalMemory(filters: {
     .orderBy(desc(knowledgeRecords.eventDate), desc(knowledgeRecords.publishedAt))
     .limit(filters.limit || 100);
 
+  const publicRows = rows.filter(hasPublicFactualProvenance);
   const summary = {
-    totalPublishedRecords: rows.length,
+    totalPublishedRecords: publicRows.length,
     byClassification: {
-      verified_fact: rows.filter((r) => r.evidenceClassification === 'verified_fact').length,
-      official_announcement: rows.filter((r) => r.evidenceClassification === 'official_announcement').length,
-      reported_information: rows.filter((r) => r.evidenceClassification === 'reported_information').length,
-      analysis: rows.filter((r) => r.evidenceClassification === 'analysis').length,
-      estimate: rows.filter((r) => r.evidenceClassification === 'estimate').length,
-      forecast: rows.filter((r) => r.evidenceClassification === 'forecast').length,
-      unverified_claim: rows.filter((r) => r.evidenceClassification === 'unverified_claim').length,
+      verified_fact: publicRows.filter((r) => r.evidenceClassification === 'verified_fact').length,
+      official_announcement: publicRows.filter((r) => r.evidenceClassification === 'official_announcement').length,
+      reported_information: publicRows.filter((r) => r.evidenceClassification === 'reported_information').length,
+      analysis: publicRows.filter((r) => r.evidenceClassification === 'analysis').length,
+      estimate: publicRows.filter((r) => r.evidenceClassification === 'estimate').length,
+      forecast: publicRows.filter((r) => r.evidenceClassification === 'forecast').length,
+      unverified_claim: publicRows.filter((r) => r.evidenceClassification === 'unverified_claim').length,
     },
-    disputedCount: rows.filter((r) => r.verificationStatus === 'DISPUTED').length,
-    multiVersionCount: rows.filter((r) => (r.versionNumber || 1) > 1).length,
+    disputedCount: publicRows.filter((r) => r.verificationStatus === 'DISPUTED').length,
+    multiVersionCount: publicRows.filter((r) => (r.versionNumber || 1) > 1).length,
   };
 
-  return { records: rows, summary };
+  return { records: publicRows, summary };
 }
 
 export async function getNationalMemoryRecordWithHistory(recordId: number) {

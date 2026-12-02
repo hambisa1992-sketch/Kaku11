@@ -16,6 +16,7 @@ import {
   EntitySummaryItem,
 } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 const ENTITY_TYPES = [
   { id: 'all', label: 'All Types' },
@@ -51,12 +52,14 @@ export function KnowledgeGraphView({
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [detail, setDetail] = useState<EntityDetailPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
     const loadAll = async () => {
       setLoading(true);
+      setLoadError(null);
       try {
         const [entRes, corrRes, commRes] = await Promise.all([
           apiFetch('/api/entities'),
@@ -64,6 +67,9 @@ export function KnowledgeGraphView({
           apiFetch('/api/commercial/listings'),
         ]);
         if (!active) return;
+        if (!entRes.ok || !corrRes.ok || !commRes.ok) {
+          throw new Error('One or more knowledge graph services could not be reached. Check the API deployment and try again.');
+        }
 
         if (entRes.ok) {
           const data = await entRes.json();
@@ -86,6 +92,8 @@ export function KnowledgeGraphView({
           setListings(lData.listings || []);
           setCommercialNotice(lData.editorialIndependenceNotice || '');
         }
+      } catch (error) {
+        if (active) setLoadError(error instanceof Error ? error.message : 'Unable to load evidence graph data.');
       } finally {
         if (active) setLoading(false);
       }
@@ -161,6 +169,12 @@ export function KnowledgeGraphView({
         </div>
       </div>
 
+      {loadError && !loadError.includes('isolated from the production API') && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          {loadError} The registry is not being treated as empty because the data service could not be reached.
+        </div>
+      )}
+
       {/* Mode Selector */}
       <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
         {(
@@ -224,8 +238,13 @@ export function KnowledgeGraphView({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-[640px] overflow-y-auto">
                 {filteredEntities.length === 0 ? (
-                  <div className="p-8 text-center text-sm text-slate-500">
-                    No canonical entities match your filter.
+                  <div className="p-5">
+                    <EvidenceEmptyState
+                      title={entities.length === 0 ? 'The evidence graph is awaiting its first reviewed entities' : 'No entities match these filters'}
+                      description={entities.length === 0
+                        ? 'Canonical entities appear here only after they are linked to source-backed records and pass editorial review. No example institutions, places or projects are inserted.'
+                        : 'Try another entity type or clear the search. Records excluded by evidence and review rules are not shown.'}
+                    />
                   </div>
                 ) : (
                   filteredEntities.map((ent) => (
@@ -255,10 +274,15 @@ export function KnowledgeGraphView({
               </div>
 
               <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-                {detailLoading || !detail ? (
+                {detailLoading ? (
                   <div className="py-16 text-center text-sm text-slate-500">
-                    Loading canonical entity dossier and cross-domain graph...
+                    Loading the selected entity dossier and its source-linked relationships…
                   </div>
+                ) : !detail ? (
+                  <EvidenceEmptyState
+                    title="Select an evidence-backed entity"
+                    description="A dossier appears here when you select a reviewed entity from the registry. If the registry is empty, no dossier is fabricated."
+                  />
                 ) : (
                   <>
                     <div className="border-b border-slate-100 pb-4 space-y-2">
@@ -426,7 +450,12 @@ export function KnowledgeGraphView({
             reporting.
           </div>
 
-          {clusters.map((c) => (
+          {clusters.length === 0 ? (
+            <EvidenceEmptyState
+              title="No claims are ready for source corroboration yet"
+              description="Claim comparisons appear after source-backed records are collected and independent origins can be assessed. Repeated copies of one source are not treated as independent confirmation."
+            />
+          ) : clusters.map((c) => (
             <article
               key={c.claimKey}
               className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
@@ -495,6 +524,12 @@ export function KnowledgeGraphView({
             </div>
           </div>
 
+          {listings.length === 0 ? (
+            <EvidenceEmptyState
+              title="No reviewed commercial listings are available yet"
+              description="Commercial opportunities are displayed only when their listing evidence, publisher, geographic scope and review status are available. Sponsored placements remain clearly separated from factual intelligence."
+            />
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {listings.map((item) => (
               <article
@@ -534,6 +569,7 @@ export function KnowledgeGraphView({
               </article>
             ))}
           </div>
+          )}
         </div>
       )}
     </div>

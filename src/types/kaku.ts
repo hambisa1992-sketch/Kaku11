@@ -39,6 +39,7 @@ export interface KnowledgeRecordItem {
   sourceUrl: string;
   publishedAt: string;
   reportingPeriod: string | null;
+  geographicCoverage?: string | null;
   entities?: {
     organizations?: string[];
     locations?: string[];
@@ -376,6 +377,8 @@ export interface EthiopiaRegionItem {
   longitude: number;
   sourceName: string;
   sourceUrl: string;
+  sourcePublishedAt?: string | null;
+  geographicScope?: string | null;
   lastVerifiedAt: string;
 }
 
@@ -456,6 +459,9 @@ export interface CommunitySubmissionItem {
   organizationName: string | null;
   summary: string;
   sourceUrl: string | null;
+  sourcePublisher: string | null;
+  sourcePublishedAt: string | null;
+  geographicScope: string | null;
   submitterName: string;
   submitterEmail: string;
   status: string;
@@ -511,8 +517,7 @@ export interface NationalCoverageReport {
   nonExistencePrinciple: string;
   summary: {
     regionsTracked: number;
-    wellCoveredRegions: number;
-    sparseRegions: number;
+    regionsNotAssessed: number | null;
     sectorsTracked: number;
     federalInstitutionsTracked: number;
     totalPublishedRecords: number;
@@ -525,7 +530,7 @@ export interface NationalCoverageReport {
     name: string;
     capital: string;
     status: string;
-    computedConfidence: 'high' | 'moderate' | 'partial' | 'sparse';
+    computedConfidence: 'not_assessed';
     counts: {
       knowledgeRecords: number;
       domainProfiles: number;

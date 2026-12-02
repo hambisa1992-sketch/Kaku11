@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { EconomicIndicatorItem, NationalProjectItem } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicatorItem[] }) {
   return (
@@ -23,7 +24,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
       {indicators.length === 0 ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
           <h3 className="font-semibold">Economic indicators are not available yet</h3>
-          <p className="mt-1 leading-6">KAKU is unable to display a sourced snapshot right now. No figures are being estimated or invented. Please check again after the data service is restored.</p>
+          <p className="mt-1 leading-6">No source-reviewed economic indicator records have been collected for this view yet. KAKU will not estimate or invent figures; check the source registry and collection status for the next update.</p>
         </div>
       ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -52,7 +53,7 @@ export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicator
                       : 'text-amber-800'
                   }
                 >
-                  {ind.dataOrigin === 'live_api' ? 'Live API retrieval' : 'Seed / curated reference'}
+                  {ind.dataOrigin === 'live_api' ? 'Live API retrieval' : 'Source collection status not confirmed'}
                 </span>
               </p>
               {ind.notes && <p className="text-xs text-slate-600 leading-relaxed">{ind.notes}</p>}
@@ -106,9 +107,7 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
             National Development Project Intelligence
           </h2>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Distinguishes official announcements and procurement from documented construction and
-            operational delivery. Seeded entries represent historical reference baselines (reviewed
-            early 2025) and are labeled separately from live-collected feeds.
+            Distinguishes source-documented announcements, procurement, construction and operational delivery. Only evidence-reviewed project records are displayed; missing project information is not inferred.
           </p>
         </div>
 
@@ -147,6 +146,14 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
         </div>
       </div>
 
+      {filtered.length === 0 ? (
+        <EvidenceEmptyState
+          title={projects.length === 0 ? 'No source-reviewed project records are available yet' : 'No projects match these filters'}
+          description={projects.length === 0
+            ? 'Projects appear after an attributable source documents the project, its status and geographic scope. Planned, announced and completed states are kept distinct.'
+            : 'Try another sector or lifecycle state. Projects excluded by evidence and review rules are not included.'}
+        />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {filtered.map((project) => (
           <article
@@ -177,7 +184,7 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
                   >
                     {project.dataOrigin === 'editorial_curated'
                       ? 'Editorial Curated'
-                      : 'Reference Baseline'}
+                      : 'Origin not classified'}
                   </span>
                 </p>
               </div>
@@ -281,6 +288,7 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
           </article>
         ))}
       </div>
+      )}
     </section>
   );
 }

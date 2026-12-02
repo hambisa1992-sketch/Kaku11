@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { and, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from './src/db/index.ts';
 import {
@@ -25,6 +25,19 @@ import {
 import { AuthRequest, optionalAuth, requireAuth, requireRole } from './src/middleware/auth.ts';
 import { rateLimit } from './src/middleware/rateLimit.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from './src/lib/security.ts';
+import { assertFactualProvenance, hasPublicFactualProvenance, hasValidCoordinates, isCalendarDate } from './src/lib/evidencePolicy.ts';
+import { toPublicRfq } from './src/lib/businessSecurity.ts';
+const hasProjectEvidence = (project: typeof nationalProjects.$inferSelect): boolean =>
+  hasPublicFactualProvenance({
+    sourceUrl: project.supportingSources?.[0]?.url,
+    sourceName: project.sourcePublisher || project.supportingSources?.[0]?.name,
+    sourcePublishedAt: project.sourcePublishedAt || project.supportingSources?.[0]?.publishedDate,
+    geographicScope: project.geographicScope,
+    verificationStatus: project.verificationStatus,
+    dataOrigin: project.dataOrigin,
+  });
+
+
 import { AiServiceError, aiProvider } from './src/services/aiProvider.ts';
 import {
   runDueSources,
@@ -66,7 +79,11 @@ import {
   getBusinessWorkspaceData, 
   createBusinessLead, 
   updateLeadStage, 
-  addBusinessTeamMember 
+  addBusinessTeamMember,
+  hasBusinessWorkspaceAccess,
+  hasLeadWorkspaceAccess,
+  hasBusinessWorkspaceRoleAccess,
+  hasLeadWorkspaceRoleAccess
 } from './src/services/businessCopilot.ts';
 import { 
   generateTravelItinerary, 
@@ -156,93 +173,17 @@ app.use((req, res, next) => {
   next();
 });
 
-const COMMERCIAL_TIERS = [
-  {
-    code: 'KAKU_PUBLIC',
-    name: 'KAKU Public',
-    audience: 'Citizens, students, travelers, and global researchers',
-    status: 'Active',
-    monthlyLimit: '25 AI research briefings/day',
-    features: [
-      'Full Ethiopia Discovery & Cultural Archive',
-      'National Development Project Tracker & Live Map',
-      'Multilingual AI Assistant (English, Amharic, Afaan Oromoo)',
-      'Traceable source citations & verification badges',
-    ],
-  },
-  {
-    code: 'KAKU_PRO',
-    name: 'KAKU Pro',
-    audience: 'Analysts, journalists, policy researchers, and academics',
-    status: 'Architecture Ready',
-    monthlyLimit: '250 deep research briefings/day',
-    features: [
-      'Cross-source claim contradiction matrix',
-      'Historical indicator & timeline comparison',
-      'Exportable research dossiers (Markdown & JSON)',
-    ],
-  },
-  {
-    code: 'KAKU_BUSINESS',
-    name: 'KAKU Business',
-    audience: 'Domestic enterprises, consultants, and market entry teams',
-    status: 'Architecture Ready',
-    monthlyLimit: '500 briefings/day + workspace seats',
-    features: [
-      'Sector regulatory watchlists (NBE, EIC, MoTRI)',
-      'Regional logistics & industrial park briefings',
-      'Multi-seat editorial notes & saved dossiers',
-    ],
-  },
-  {
-    code: 'KAKU_TRADE',
-    name: 'KAKU Trade',
-    audience: 'Exporters, importers, commodity buyers, and logistics operators',
-    status: 'Architecture Ready',
-    monthlyLimit: 'Unlimited commodity & customs intelligence',
-    features: [
-      'Coffee, oilseed, horticulture, and mineral trade flows',
-      'Customs & Addis–Djibouti corridor operational briefs',
-      'Verified chamber & export association directories',
-    ],
-  },
-  {
-    code: 'KAKU_INVESTMENT',
-    name: 'KAKU Investment',
-    audience: 'Institutional investors, DFIs, and private capital funds',
-    status: 'Architecture Ready',
-    monthlyLimit: 'Full macro & project diligence suite',
-    features: [
-      'Industrial park & SEZ incentive intelligence',
-      'Sovereign macro & IMF/World Bank indicator alerts',
-      'Independent risk & milestone verification logs',
-    ],
-  },
-  {
-    code: 'KAKU_ENTERPRISE',
-    name: 'KAKU Enterprise',
-    audience: 'Multilateral institutions, embassies, and global corporations',
-    status: 'Architecture Ready',
-    monthlyLimit: 'Dedicated API quotas & custom collectors',
-    features: [
-      'Licensed structured datasets & REST API access',
-      'Custom institutional source feeds & SLA monitoring',
-      'Role-based SSO & audit compliance exports',
-    ],
-  },
-];
-
 const BENCHMARK_QUESTIONS = [
-  "What are Ethiopia's major exports?",
+  "What source-backed records describe the country’s major export categories?",
   "Explain Ethiopia's economic structure.",
-  'What is the current status of the Grand Ethiopian Renaissance Dam?',
+  'What dated evidence is available about major infrastructure projects?',
   'How can a foreign investor establish a business in Ethiopia?',
-  'What are the major UNESCO tourist destinations in Ethiopia?',
-  'What is known about Ethiopian coffee producing regions like Yirgacheffe and Jimma?',
+  'What evidence-reviewed heritage and tourism destinations are currently recorded?',
+  'What source-backed information is available about agricultural production and coffee?',
   'Compare official and independent perspectives on Ethiopia’s 2024 exchange rate reform.',
   'What changed in Ethiopia’s latest macroeconomic policy?',
-  'Explain Hawassa Industrial Park status and regulatory context.',
-  'What practical guidance exists for living and working in Addis Ababa?',
+  'What evidence describes industrial park status and the relevant regulatory context?',
+  'What verified public information is available for living and working in Ethiopian cities?',
 ];
 
 async function recordAudit(
@@ -305,21 +246,23 @@ app.get('/api/overview', async (_req, res) => {
           publishedAt: knowledgeRecords.publishedAt,
           reportingPeriod: knowledgeRecords.reportingPeriod,
           entities: knowledgeRecords.entities,
+          geographicCoverage: knowledgeRecords.geographicCoverage,
+          reviewStatus: knowledgeRecords.reviewStatus,
         })
         .from(knowledgeRecords)
-        .where(eq(knowledgeRecords.reviewStatus, 'published'))
+         .where(and(eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference')))
         .orderBy(desc(knowledgeRecords.publishedAt), desc(knowledgeRecords.id))
         .limit(36),
-      db.select().from(economicIndicators),
-      db.select().from(nationalProjects).orderBy(desc(nationalProjects.lastVerifiedAt)),
+      db.select().from(economicIndicators).where(ne(economicIndicators.dataOrigin, 'seed_reference')),
+      db.select().from(nationalProjects).where(and(ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED'))).orderBy(desc(nationalProjects.lastVerifiedAt)),
       db.select().from(sources).where(eq(sources.isActive, true)),
       db.select().from(ingestionJobs).orderBy(desc(ingestionJobs.startedAt)).limit(10),
     ]);
 
     res.json({
-      records,
-      indicators,
-      projects,
+      records: records.filter(hasPublicFactualProvenance),
+      indicators: indicators.filter(hasPublicFactualProvenance),
+      projects: projects.filter(hasProjectEvidence),
       sourcesCount: activeSources.length,
       recentJobs: jobs,
     });
@@ -337,7 +280,7 @@ app.get('/api/knowledge', async (req, res) => {
     const origin = typeof req.query.origin === 'string' ? req.query.origin.trim() : '';
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
 
-    const conditions = [eq(knowledgeRecords.reviewStatus, 'published')];
+    const conditions = [eq(knowledgeRecords.reviewStatus, 'published'), ne(knowledgeRecords.dataOrigin, 'seed_reference')];
     if (domain && domain !== 'all') {
       conditions.push(eq(knowledgeRecords.domain, domain));
     }
@@ -382,7 +325,7 @@ app.get('/api/knowledge', async (req, res) => {
       .orderBy(desc(knowledgeRecords.publishedAt), desc(knowledgeRecords.id))
       .limit(80);
 
-    res.json({ records: rows });
+    res.json({ records: rows.filter(hasPublicFactualProvenance) });
   } catch (error) {
     console.error('Knowledge query failed:', error);
     res.status(500).json({ error: 'Failed to retrieve knowledge records.' });
@@ -398,7 +341,7 @@ app.get('/api/knowledge/:slug', async (req, res) => {
       .where(eq(knowledgeRecords.slug, req.params.slug))
       .limit(1);
 
-    if (!record || record.reviewStatus !== 'published') {
+    if (!record || record.reviewStatus !== 'published' || !hasPublicFactualProvenance(record)) {
       return res.status(404).json({ error: 'Knowledge record not found.' });
     }
 
@@ -420,7 +363,7 @@ app.get('/api/projects', async (req, res) => {
     const sector = typeof req.query.sector === 'string' ? req.query.sector.trim() : '';
     const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
 
-    const conditions = [];
+    const conditions = [ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED')];
     if (sector && sector !== 'all') {
       conditions.push(eq(nationalProjects.sector, sector));
     }
@@ -432,7 +375,7 @@ app.get('/api/projects', async (req, res) => {
       ? await db.select().from(nationalProjects).where(and(...conditions))
       : await db.select().from(nationalProjects);
 
-    res.json({ projects: rows });
+    res.json({ projects: rows.filter(hasProjectEvidence) });
   } catch (error) {
     console.error('Projects query failed:', error);
     res.status(500).json({ error: 'Failed to retrieve national projects.' });
@@ -446,12 +389,14 @@ app.get('/api/map', async (req, res) => {
 
     const [locations, projects] = await Promise.all([
       category && category !== 'all' && category !== 'project'
-        ? db.select().from(mapLocations).where(eq(mapLocations.category, category))
-        : db.select().from(mapLocations),
-      db.select().from(nationalProjects),
+        ? db.select().from(mapLocations).where(and(eq(mapLocations.category, category), eq(mapLocations.verificationStatus, 'VERIFIED')))
+        : db.select().from(mapLocations).where(eq(mapLocations.verificationStatus, 'VERIFIED')),
+      db.select().from(nationalProjects).where(and(ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED'))),
     ]);
 
-    const projectMarkers = projects.map((p) => ({
+    const projectMarkers = projects.filter((project) =>
+      hasProjectEvidence(project) && hasValidCoordinates(project.latitude, project.longitude)
+    ).map((p) => ({
       id: `project-${p.id}`,
       name: p.name,
       category: 'project',
@@ -461,15 +406,19 @@ app.get('/api/map', async (req, res) => {
       latitude: p.latitude,
       longitude: p.longitude,
       summary: p.description,
-      sourceName: p.supportingSources?.[0]?.name || 'Source not supplied',
+      sourceName: p.sourcePublisher || p.supportingSources?.[0]?.name || null,
       sourceUrl: p.supportingSources?.[0]?.url || null,
+      sourcePublishedAt: p.sourcePublishedAt || p.supportingSources?.[0]?.publishedDate || null,
+      geographicScope: p.geographicScope || null,
       verificationStatus: p.verificationStatus,
     }));
 
     const locationMarkers =
       category === 'project'
         ? []
-        : locations.map((l) => ({
+        : locations.filter((location) =>
+          hasPublicFactualProvenance(location) && hasValidCoordinates(location.latitude, location.longitude)
+        ).map((l) => ({
             id: `loc-${l.id}`,
             name: l.name,
             category: l.category,
@@ -481,7 +430,9 @@ app.get('/api/map', async (req, res) => {
             summary: l.summary,
             sourceName: l.sourceName,
             sourceUrl: l.sourceUrl,
-            verificationStatus: 'PUBLISHED',
+            sourcePublishedAt: l.sourcePublishedAt,
+            geographicScope: l.geographicScope,
+            verificationStatus: l.verificationStatus,
           }));
 
     res.json({
@@ -493,10 +444,59 @@ app.get('/api/map', async (req, res) => {
   }
 });
 
+const sourceRegistrationSchema = z.object({
+  name: z.string().min(2).max(180),
+  feedUrl: z.string().url(),
+  category: z.string().min(2).max(80),
+  country: z.string().min(2).max(100),
+  language: z.string().min(2).max(12).default('en'),
+  publisher: z.string().min(2).max(180),
+  sourceType: z.enum(['api', 'rss', 'web_public', 'institutional_report', 'research_index']),
+  integrationMethod: z.string().min(5).max(240),
+  accessNotes: z.string().min(5).max(500),
+  collectionFrequencyMinutes: z.number().int().min(15).max(10080).default(360),
+  requiresAuth: z.boolean().default(false),
+});
+
+app.post('/api/sources', rateLimit(10, 60 * 1000), requireAuth, requireRole(['admin', 'editor']), async (req: AuthRequest, res) => {
+  const parsed = sourceRegistrationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid source registration.' });
+  }
+  const data = parsed.data;
+  if (!isSafeHttpUrl(data.feedUrl)) {
+    return res.status(400).json({ error: 'Source feed must use a safe public HTTP or HTTPS URL.' });
+  }
+  try {
+    const normalizedUrl = new URL(data.feedUrl);
+    const [created] = await db.insert(sources).values({
+      name: sanitizeUntrustedText(data.name, 180),
+      domain: normalizedUrl.hostname.toLowerCase(),
+      feedUrl: normalizedUrl.toString(),
+      category: data.category,
+      country: data.country,
+      language: data.language,
+      publisher: sanitizeUntrustedText(data.publisher, 180),
+      sourceType: data.sourceType,
+      integrationMethod: sanitizeUntrustedText(data.integrationMethod, 240),
+      accessNotes: sanitizeUntrustedText(data.accessNotes, 500),
+      collectionFrequencyMinutes: data.collectionFrequencyMinutes,
+      isActive: true,
+      healthStatus: 'registered_unintegrated',
+      requiresAuth: data.requiresAuth,
+    }).returning();
+    res.status(201).json({ source: created });
+  } catch (error) {
+    console.error('Source registration failed:', error);
+    res.status(409).json({ error: 'Source could not be registered; its domain may already exist.' });
+  }
+});
+
 app.get('/api/sources', async (_req, res) => {
   try {
     await ensureInitialSeed();
-    const list = await db.select().from(sources).orderBy(desc(sources.reliabilityScore));
+    const list = await db.select().from(sources).orderBy(sources.name);
+    const publicList = list.map((source) => ({ ...source, reliabilityScore: null, reliabilityTier: 'not_assessed' }));
     const healthSummary = {
       active_collecting: list.filter((s) => s.isActive && s.healthStatus === 'active_collecting').length,
       temporarily_failing: list.filter((s) => s.isActive && s.healthStatus === 'temporarily_failing').length,
@@ -505,7 +505,7 @@ app.get('/api/sources', async (_req, res) => {
       disabled: list.filter((s) => !s.isActive || s.healthStatus === 'disabled').length,
       total: list.length,
     };
-    res.json({ sources: list, healthSummary });
+    res.json({ sources: publicList, healthSummary });
   } catch (error) {
     console.error('Sources query failed:', error);
     res.status(500).json({ error: 'Failed to load source registry.' });
@@ -513,7 +513,7 @@ app.get('/api/sources', async (_req, res) => {
 });
 
 app.get('/api/tiers', (_req, res) => {
-  res.json({ tiers: COMMERCIAL_TIERS });
+  res.json({ tiers: [], status: 'not_configured', message: 'Commercial tiers and quotas are not yet configured in the shared database.' });
 });
 
 app.get('/api/entities', async (req, res) => {
@@ -574,7 +574,7 @@ app.get('/api/commercial/listings', async (req, res) => {
       .orderBy(commercialListings.isSponsored, desc(commercialListings.id));
 
     res.json({
-      listings: rows,
+      listings: rows.filter(hasPublicFactualProvenance),
       editorialIndependenceNotice:
         'Commercial directory entries and disclosed sponsored placements are strictly isolated from KAKU factual search ranking, AI synthesis, and verification statuses.',
     });
@@ -667,6 +667,9 @@ export const communitySubmissionSchema = z.object({
     ])
     .optional()
     .nullable(),
+  sourcePublisher: z.string().max(180).optional().nullable(),
+  sourcePublishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date').optional().nullable(),
+  geographicScope: z.string().max(160).optional().nullable(),
   submitterName: z.string().min(2).max(120),
   submitterEmail: z.string().email().max(160),
 });
@@ -694,6 +697,9 @@ app.post('/api/submissions', rateLimit(10, 60 * 1000), async (req, res) => {
           : null,
         summary: sanitizeUntrustedText(data.summary, 1500),
         sourceUrl: data.sourceUrl && data.sourceUrl.trim() ? data.sourceUrl.trim() : null,
+        sourcePublisher: data.sourcePublisher ? sanitizeUntrustedText(data.sourcePublisher, 180) : null,
+        sourcePublishedAt: data.sourcePublishedAt || null,
+        geographicScope: data.geographicScope ? sanitizeUntrustedText(data.geographicScope, 160) : null,
         submitterName: sanitizeUntrustedText(data.submitterName, 120),
         submitterEmail: data.submitterEmail.trim().toLowerCase(),
         status: 'pending_review',
@@ -718,7 +724,7 @@ app.get('/api/business-marketplace', async (req, res) => {
     const region = typeof req.query.region === 'string' ? req.query.region.trim() : '';
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
 
-    const conditions = [eq(businessDirectory.status, 'active')];
+    const conditions = [eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED')];
     if (category && category !== 'all') {
       conditions.push(eq(businessDirectory.category, category));
     }
@@ -745,7 +751,7 @@ app.get('/api/business-marketplace', async (req, res) => {
 
     res.json({
       categories: BUSINESS_CATEGORIES,
-      businesses: rows,
+      businesses: rows.filter(hasPublicFactualProvenance),
     });
   } catch (error) {
     console.error('Business marketplace list failed:', error);
@@ -759,10 +765,10 @@ app.get('/api/businesses/:slug', async (req, res) => {
     const [business] = await db
       .select()
       .from(businessDirectory)
-      .where(eq(businessDirectory.slug, req.params.slug))
+      .where(and(eq(businessDirectory.slug, req.params.slug), eq(businessDirectory.status, 'active'), eq(businessDirectory.verificationStatus, 'VERIFIED')))
       .limit(1);
 
-    if (!business) {
+    if (!business || !hasPublicFactualProvenance(business)) {
       return res.status(404).json({ error: 'Business profile not found.' });
     }
 
@@ -788,18 +794,22 @@ const registerBusinessSchema = z.object({
   woreda: z.string().max(100).optional().nullable(),
   cityTown: z.string().min(2).max(100),
   address: z.string().min(5).max(250),
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
   summary: z.string().min(15).max(400),
   description: z.string().min(30).max(3000),
   servicesOffered: z.array(z.string()).default([]),
   contactPhone: z.string().min(7).max(50),
   contactEmail: z.string().email().optional().nullable(),
   websiteUrl: z.union([z.literal(''), z.string().url()]).optional().nullable(),
-  verificationTier: z.enum(['self_submitted', 'source_discovered', 'identity_verified', 'service_verified']).default('self_submitted'),
+  sourcePublisher: z.string().max(160).optional().nullable(),
+  sourceUrl: z.union([z.literal(''), z.string().url()]).optional().nullable(),
+  sourcePublishedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+  geographicScope: z.string().max(160).optional().nullable(),
+  verificationTier: z.enum(['self_submitted', 'source_discovered', 'identity_verified', 'service_verified']).optional(),
 });
 
-app.post('/api/businesses', optionalAuth, async (req: AuthRequest, res) => {
+app.post('/api/businesses', rateLimit(5, 60 * 1000), optionalAuth, async (req: AuthRequest, res) => {
   const parsed = registerBusinessSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid business registration payload.' });
@@ -808,6 +818,12 @@ app.post('/api/businesses', optionalAuth, async (req: AuthRequest, res) => {
   try {
     await ensureBusinessMarketplaceSeed();
     const data = parsed.data;
+    if (data.sourceUrl && !isSafeHttpUrl(data.sourceUrl)) {
+      return res.status(400).json({ error: 'Evidence URL must use a safe public HTTP or HTTPS address.' });
+    }
+    if (data.sourcePublishedAt && !isCalendarDate(data.sourcePublishedAt)) {
+      return res.status(400).json({ error: 'Evidence publication date must be a valid YYYY-MM-DD date.' });
+    }
     const slug = `${slugify(data.name)}-${slugify(data.cityTown)}`;
     const [created] = await db
       .insert(businessDirectory)
@@ -820,18 +836,24 @@ app.post('/api/businesses', optionalAuth, async (req: AuthRequest, res) => {
         woreda: data.woreda ? sanitizeUntrustedText(data.woreda, 100) : null,
         cityTown: sanitizeUntrustedText(data.cityTown, 100),
         address: sanitizeUntrustedText(data.address, 250),
-        latitude: data.latitude,
-        longitude: data.longitude,
+        latitude: data.latitude ?? null,
+        longitude: data.longitude ?? null,
         summary: sanitizeUntrustedText(data.summary, 400),
         description: sanitizeUntrustedText(data.description, 3000),
         servicesOffered: data.servicesOffered,
         contactPhone: sanitizeUntrustedText(data.contactPhone, 50),
         contactEmail: data.contactEmail ? data.contactEmail.trim().toLowerCase() : null,
         websiteUrl: data.websiteUrl && data.websiteUrl.trim() ? data.websiteUrl.trim() : null,
-        verificationTier: data.verificationTier,
-        verificationStatus: data.verificationTier === 'self_submitted' ? 'PUBLISHED' : 'VERIFIED',
+        // A registrant cannot self-assign verification or publish a factual listing.
+        verificationTier: 'self_submitted',
+        verificationStatus: 'UNVERIFIED',
+        status: 'pending_review',
+        sourceName: data.sourcePublisher ? sanitizeUntrustedText(data.sourcePublisher, 160) : null,
+        sourceUrl: data.sourceUrl && data.sourceUrl.trim() ? data.sourceUrl.trim() : null,
+        sourcePublishedAt: data.sourcePublishedAt || null,
+        geographicScope: data.geographicScope ? sanitizeUntrustedText(data.geographicScope, 160) : null,
         ownerUid: req.dbUser?.uid || null,
-        lastVerifiedAt: new Date().toISOString().slice(0, 10),
+        lastVerifiedAt: null,
       })
       .returning();
 
@@ -1270,6 +1292,11 @@ const verifyKnowledgeSchema = z.object({
     'UNVERIFIED',
   ]),
   reviewStatus: z.enum(['draft', 'pending_review', 'published', 'archived']),
+  changeReason: z.string().min(5).max(500),
+  sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL').optional(),
+  sourcePublisher: z.string().min(2).max(180).optional(),
+  publishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date').optional(),
+  geographicCoverage: z.string().min(2).max(160).optional(),
 });
 
 app.patch(
@@ -1283,30 +1310,39 @@ app.patch(
     }
     const parsed = verifyKnowledgeSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Invalid verification status payload.' });
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid verification payload.' });
     }
 
     try {
-      const [updated] = await db
-        .update(knowledgeRecords)
-        .set({
-          verificationStatus: parsed.data.verificationStatus,
-          reviewStatus: parsed.data.reviewStatus,
-          verifiedAt: parsed.data.verificationStatus === 'VERIFIED' ? new Date() : null,
-          updatedAt: new Date(),
-        })
-        .where(eq(knowledgeRecords.id, id))
-        .returning();
+      const [existing] = await db.select().from(knowledgeRecords)
+        .where(eq(knowledgeRecords.id, id)).limit(1);
+      if (!existing) return res.status(404).json({ error: 'Knowledge record not found.' });
 
-      if (!updated) {
-        return res.status(404).json({ error: 'Knowledge record not found.' });
+      const promoting = parsed.data.verificationStatus === 'VERIFIED' ||
+        parsed.data.verificationStatus === 'CORROBORATED';
+      if (promoting && (!parsed.data.sourceUrl || !parsed.data.sourcePublisher ||
+        !parsed.data.publishedAt || !parsed.data.geographicCoverage)) {
+        return res.status(400).json({
+          error: 'Verification requires a new source URL, publisher, publication date and geographic scope.',
+        });
       }
 
+      const updated = await reviseNationalMemoryRecord(id, {
+        verificationStatus: parsed.data.verificationStatus,
+        reviewStatus: parsed.data.reviewStatus,
+        changeType: promoting ? 'source_corroboration' : 'status_update',
+        changeReason: parsed.data.changeReason,
+        sourceUrl: parsed.data.sourceUrl,
+        sourcePublisher: parsed.data.sourcePublisher,
+        publishedAt: parsed.data.publishedAt,
+        geographicCoverage: parsed.data.geographicCoverage,
+      }, req.dbUser?.email || 'editor');
+
       await recordAudit(req.dbUser, 'VERIFY_KNOWLEDGE', 'knowledge_record', String(id), parsed.data);
-      res.json({ record: updated });
+      res.json({ result: updated });
     } catch (error) {
       console.error('Verify knowledge failed:', error);
-      res.status(500).json({ error: 'Failed to update knowledge verification.' });
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Failed to update knowledge verification.' });
     }
   }
 );
@@ -1330,11 +1366,12 @@ const createKnowledgeSchema = z.object({
     'agriculture',
   ]),
   recordType: z.enum(['briefing', 'news', 'analysis', 'official_announcement', 'dataset', 'guide']),
-  verificationStatus: z.enum(['VERIFIED', 'CORROBORATED', 'PUBLISHED', 'PENDING', 'DISPUTED']),
-  region: z.string().min(2).max(100).default('National'),
-  sourceName: z.string().min(2).max(160),
+  verificationStatus: z.enum(['PUBLISHED', 'PENDING', 'DISPUTED', 'UNVERIFIED']),
+  region: z.string().min(2).max(100).optional().nullable(),
+  geographicCoverage: z.string().min(2).max(160),
+  sourceName: z.string().min(2).max(180),
   sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public URL'),
-  publishedAt: z.string().min(4).max(32),
+  publishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date'),
 });
 
 app.post(
@@ -1348,31 +1385,34 @@ app.post(
     }
 
     try {
-      const hash = sha256(`${parsed.data.title}|${parsed.data.sourceUrl}`);
-      const slug = `${slugify(parsed.data.title)}-${hash.slice(0, 6)}`;
-
-      const [created] = await db
-        .insert(knowledgeRecords)
-        .values({
-          ...parsed.data,
-          slug,
-          contentHash: hash,
-          reviewStatus: 'published',
-          dataOrigin: 'editorial_curated',
-          isSeedData: false,
-          language: 'en',
-          verifiedAt: parsed.data.verificationStatus === 'VERIFIED' ? new Date() : null,
-        })
-        .returning();
+      const result = await createNationalMemoryRecord({
+        title: parsed.data.title,
+        summary: parsed.data.summary,
+        content: parsed.data.content,
+        domain: parsed.data.domain,
+        recordType: parsed.data.recordType,
+        verificationStatus: parsed.data.verificationStatus,
+        region: parsed.data.region,
+        geographicCoverage: parsed.data.geographicCoverage,
+        sourceName: parsed.data.sourceName,
+        sourceUrl: parsed.data.sourceUrl,
+        publishedAt: parsed.data.publishedAt,
+        dataOrigin: 'editorial_curated',
+        actorEmail: req.dbUser?.email || 'editor',
+      });
+      const created = result.record;
 
       await recordAudit(req.dbUser, 'CREATE_KNOWLEDGE', 'knowledge_record', String(created.id), {
         title: created.title,
       });
 
-      res.status(201).json({ record: created });
+      res.status(result.duplicateDetected ? 200 : 201).json({
+        record: created,
+        duplicateDetected: result.duplicateDetected,
+      });
     } catch (error) {
       console.error('Create knowledge record failed:', error);
-      res.status(500).json({ error: 'Failed to publish knowledge record.' });
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Failed to publish knowledge record.' });
     }
   }
 );
@@ -1403,13 +1443,10 @@ const updateProjectSchema = z.object({
   verifiedResults: z.string().max(1000).nullable().optional(),
   policyAlignment: z.string().max(500).nullable().optional(),
   changeReason: z.string().max(500).optional(),
-  sourceUrl: z
-    .union([
-      z.literal(''),
-      z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL'),
-    ])
-    .nullable()
-    .optional(),
+  sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL'),
+  sourcePublisher: z.string().min(2).max(180),
+  sourcePublishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date'),
+  geographicScope: z.string().min(2).max(160),
 });
 
 app.patch(
@@ -1432,7 +1469,7 @@ app.patch(
         id,
         {
           ...parsed.data,
-          sourceUrl: parsed.data.sourceUrl && parsed.data.sourceUrl.trim() ? parsed.data.sourceUrl.trim() : null,
+          sourceUrl: parsed.data.sourceUrl.trim(),
         },
         req.dbUser?.email || 'editor'
       );
@@ -1548,6 +1585,25 @@ app.patch(
       if (!existing) {
         return res.status(404).json({ error: 'Claim evidence item not found.' });
       }
+      const [parentRecord] = await db.select().from(knowledgeRecords)
+        .where(eq(knowledgeRecords.id, existing.knowledgeRecordId)).limit(1);
+      if (!parentRecord) {
+        return res.status(404).json({ error: 'Parent knowledge record not found.' });
+      }
+      if (['VERIFIED', 'CORROBORATED', 'PUBLISHED'].includes(parsed.data.confidenceStatus)) {
+        assertFactualProvenance({
+          sourceUrl: existing.sourceUrl,
+          sourcePublisher: existing.sourcePublisher,
+          publishedAt: existing.publishedDate,
+          geographicScope: parentRecord.geographicCoverage,
+        });
+        assertFactualProvenance({
+          sourceUrl: parentRecord.sourceUrl,
+          sourcePublisher: parentRecord.sourceName,
+          publishedAt: parentRecord.publishedAt,
+          geographicScope: parentRecord.geographicCoverage,
+        });
+      }
       const nextHistory = [
         ...(Array.isArray(existing.verificationHistory) ? existing.verificationHistory : []),
         {
@@ -1599,6 +1655,10 @@ const createCommercialListingSchema = z.object({
   region: z.string().min(2).max(100),
   summary: z.string().min(10).max(500),
   websiteUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public URL').optional(),
+  sourcePublisher: z.string().min(2).max(180),
+  sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public URL'),
+  sourcePublishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date'),
+  geographicScope: z.string().min(2).max(160),
   isSponsored: z.boolean().default(false),
   disclosureLabel: z.string().min(4).max(160).optional(),
 });
@@ -1617,15 +1677,28 @@ app.post(
       const disclosureLabel =
         parsed.data.disclosureLabel ||
         (parsed.data.isSponsored
-          ? 'Sponsored Placement · Strictly isolated from KAKU factual rankings'
-          : 'Verified Commercial Directory Entry');
+          ? 'Sponsored Placement · Separate from factual rankings'
+          : 'Submitted Listing · Pending Evidence Review');
       const [created] = await db
         .insert(commercialListings)
         .values({
-          ...parsed.data,
+          name: parsed.data.name,
+          listingType: parsed.data.listingType,
+          tierRequired: parsed.data.tierRequired,
+          sector: parsed.data.sector,
+          region: parsed.data.region,
+          summary: parsed.data.summary,
+          websiteUrl: parsed.data.websiteUrl || null,
+          isSponsored: parsed.data.isSponsored,
+          sourceName: parsed.data.sourcePublisher,
+          sourceUrl: parsed.data.sourceUrl,
+          sourcePublishedAt: parsed.data.sourcePublishedAt,
+          geographicScope: parsed.data.geographicScope,
           slug,
           disclosureLabel,
-          status: 'active',
+          status: 'pending_review',
+          verificationStatus: 'UNVERIFIED',
+          dataOrigin: 'admin_submitted',
         })
         .returning();
       await recordAudit(req.dbUser, 'CREATE_COMMERCIAL_LISTING', 'commercial_listing', String(created.id), {
@@ -1679,6 +1752,47 @@ app.patch(
     }
 
     try {
+      const [existingSubmission] = await db.select().from(communitySubmissions)
+        .where(eq(communitySubmissions.id, id)).limit(1);
+      if (!existingSubmission) {
+        return res.status(404).json({ error: 'Submission not found.' });
+      }
+
+      if (parsed.data.status === 'approved') {
+        if (existingSubmission.submissionType === 'business_listing') {
+          return res.status(400).json({
+            error: 'Business listings must pass the dedicated business verification workflow; this contribution queue cannot publish them.',
+          });
+        }
+        const missingEvidence = [
+          !existingSubmission.sourceUrl || !isSafeHttpUrl(existingSubmission.sourceUrl) ? 'source URL' : null,
+          !existingSubmission.sourcePublisher?.trim() ? 'publisher' : null,
+          !existingSubmission.sourcePublishedAt || !isCalendarDate(existingSubmission.sourcePublishedAt) ? 'publication date' : null,
+          !existingSubmission.geographicScope?.trim() ? 'geographic scope' : null,
+        ].filter(Boolean);
+        if (missingEvidence.length) {
+          return res.status(400).json({
+            error: `Cannot approve this factual contribution: missing ${missingEvidence.join(', ')}.`,
+          });
+        }
+        await createNationalMemoryRecord({
+          title: existingSubmission.title,
+          summary: existingSubmission.summary,
+          content: existingSubmission.summary,
+          domain: existingSubmission.domain,
+          recordType: 'briefing',
+          verificationStatus: 'PUBLISHED',
+          region: existingSubmission.region,
+          geographicCoverage: existingSubmission.geographicScope!,
+          issuingInstitution: existingSubmission.sourcePublisher!,
+          sourceName: existingSubmission.sourcePublisher!,
+          sourceUrl: existingSubmission.sourceUrl!,
+          publishedAt: existingSubmission.sourcePublishedAt!,
+          dataOrigin: 'approved_contribution',
+          actorEmail: req.dbUser?.email || 'editor',
+        });
+      }
+
       const [updated] = await db
         .update(communitySubmissions)
         .set({
@@ -1804,15 +1918,18 @@ const createRfqSchema = z.object({
   deadline: z.string().min(4).max(50),
 });
 
-app.post('/api/rfqs', async (req, res) => {
+app.post('/api/rfqs', optionalAuth, rateLimit(5, 60 * 1000, { scope: 'rfq-create-ip', identity: 'ip' }), rateLimit(3, 60 * 1000, { scope: 'rfq-create-user', identity: 'user' }), async (req, res) => {
   const parsed = createRfqSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid RFQ payload.' });
   }
   try {
     const created = await createRfq(parsed.data);
-    res.status(201).json({ rfq: created });
+    res.status(201).json({ rfq: toPublicRfq(created) });
   } catch (error) {
+    if (error instanceof Error && error.message === 'RFQ_DEADLINE_INVALID_OR_EXPIRED') {
+      return res.status(400).json({ error: 'Provide a valid future RFQ deadline.' });
+    }
     console.error('Create RFQ failed:', error);
     res.status(500).json({ error: 'Failed to submit RFQ.' });
   }
@@ -1820,17 +1937,15 @@ app.post('/api/rfqs', async (req, res) => {
 
 const addQuoteSchema = z.object({
   supplierId: z.number().int().positive(),
-  supplierName: z.string().min(2).max(160),
   price: z.string().min(1).max(100),
   quantity: z.string().min(1).max(100),
   specifications: z.string().min(2).max(500),
   deliveryTerms: z.string().min(2).max(200),
   warranty: z.string().min(2).max(100),
   validityPeriod: z.string().min(2).max(100),
-  verificationStatus: z.string().min(2).max(50),
 });
 
-app.post('/api/rfqs/:id/quote', async (req, res) => {
+app.post('/api/rfqs/:id/quote', requireAuth, rateLimit(20, 60 * 1000, { scope: 'rfq-quote-ip', identity: 'ip' }), rateLimit(10, 60 * 1000, { scope: 'rfq-quote-user', identity: 'user' }), async (req: AuthRequest, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid RFQ ID.' });
@@ -1840,9 +1955,28 @@ app.post('/api/rfqs/:id/quote', async (req, res) => {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid quotation payload.' });
   }
   try {
+    if (!req.dbUser || !(await hasBusinessWorkspaceRoleAccess(parsed.data.supplierId, req.dbUser.uid, ['business_owner', 'business_manager']))) {
+      return res.status(403).json({ error: 'Only an authorized member of the supplying business can submit its quotation.' });
+    }
     const updated = await addQuotationToRfq(id, parsed.data);
-    res.json({ rfq: updated });
+    res.json({ rfq: toPublicRfq(updated) });
   } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    const conflictMessages: Record<string, string> = {
+      RFQ_NOT_FOUND: 'RFQ not found.',
+      RFQ_NOT_OPEN: 'This RFQ is no longer accepting quotations.',
+      RFQ_DEADLINE_PASSED: 'The RFQ deadline has passed.',
+      SUPPLIER_NOT_FOUND: 'Supplier business not found.',
+      SUPPLIER_ALREADY_QUOTED: 'This supplier has already submitted a quotation for this RFQ.',
+      RFQ_QUOTATION_CONFLICT: 'The quotation could not be accepted because the RFQ changed. Please refresh and try again.',
+    };
+    if (conflictMessages[code]) {
+      const status = code === 'RFQ_NOT_FOUND' || code === 'SUPPLIER_NOT_FOUND' ? 404 : 409;
+      return res.status(status).json({ error: conflictMessages[code] });
+    }
+    if (code === 'RFQ_DEADLINE_INVALID_OR_EXPIRED') {
+      return res.status(400).json({ error: 'Provide a valid future RFQ deadline.' });
+    }
     console.error('Add quotation failed:', error);
     res.status(500).json({ error: 'Failed to submit quotation.' });
   }
@@ -1899,6 +2033,10 @@ app.patch(
       ]),
       reviewNotes: z.string().max(500).optional(),
       expirationDate: z.string().optional(),
+      sourcePublisher: z.string().min(2).max(180).optional(),
+      sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL').optional(),
+      sourcePublishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date').optional(),
+      geographicScope: z.string().min(2).max(160).optional(),
     });
     const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -1910,6 +2048,10 @@ app.patch(
         reviewNotes: parsed.data.reviewNotes,
         reviewedBy: req.dbUser?.email || 'editor',
         expirationDate: parsed.data.expirationDate,
+        sourcePublisher: parsed.data.sourcePublisher,
+        sourceUrl: parsed.data.sourceUrl,
+        sourcePublishedAt: parsed.data.sourcePublishedAt,
+        geographicScope: parsed.data.geographicScope,
       });
       await recordAudit(req.dbUser, 'UPDATE_VERIFICATION_DIMENSION', 'verification_item', String(id), parsed.data);
       res.json({ item: updated });
@@ -1931,7 +2073,7 @@ const fraudReportSchema = z.object({
   evidenceUrl: z.string().url().optional(),
 });
 
-app.post('/api/fraud-reports', async (req, res) => {
+app.post('/api/fraud-reports', rateLimit(5, 60 * 1000), async (req, res) => {
   const parsed = fraudReportSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid fraud report payload.' });
@@ -1998,7 +2140,7 @@ const appealSchema = z.object({
   evidenceFiles: z.array(z.string()).optional(),
 });
 
-app.post('/api/business-appeals', async (req, res) => {
+app.post('/api/business-appeals', rateLimit(5, 60 * 1000), async (req, res) => {
   const parsed = appealSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid appeal payload.' });
@@ -2074,13 +2216,16 @@ app.get('/api/businesses/check-duplicate', async (req, res) => {
 });
 
 // Business Copilot Workspace
-app.get('/api/businesses/:id/workspace', async (req, res) => {
+app.get('/api/businesses/:id/workspace', requireAuth, async (req: AuthRequest, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid business ID.' });
   }
   try {
-    const data = await getBusinessWorkspaceData(id);
+    if (!req.dbUser || !(await hasBusinessWorkspaceAccess(id, req.dbUser.uid))) {
+      return res.status(403).json({ error: 'You are not authorized to access this business workspace.' });
+    }
+    const data = await getBusinessWorkspaceData(id, req.dbUser.uid);
     res.json(data);
   } catch (error) {
     console.error('Load workspace failed:', error);
@@ -2098,7 +2243,7 @@ const createLeadSchema = z.object({
   notes: z.string().max(500).optional(),
 });
 
-app.post('/api/businesses/:id/leads', async (req, res) => {
+app.post('/api/businesses/:id/leads', requireAuth, async (req: AuthRequest, res) => {
   const businessId = Number(req.params.id);
   if (!Number.isInteger(businessId) || businessId <= 0) {
     return res.status(400).json({ error: 'Invalid business ID.' });
@@ -2108,6 +2253,9 @@ app.post('/api/businesses/:id/leads', async (req, res) => {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid lead payload.' });
   }
   try {
+    if (!req.dbUser || !(await hasBusinessWorkspaceRoleAccess(businessId, req.dbUser.uid, ['business_owner', 'business_manager', 'sales_staff']))) {
+      return res.status(403).json({ error: 'You are not authorized to manage leads for this business.' });
+    }
     const lead = await createBusinessLead({ businessId, ...parsed.data });
     res.status(201).json({ lead });
   } catch (error) {
@@ -2116,7 +2264,7 @@ app.post('/api/businesses/:id/leads', async (req, res) => {
   }
 });
 
-app.patch('/api/business-leads/:id/stage', async (req, res) => {
+app.patch('/api/business-leads/:id/stage', requireAuth, async (req: AuthRequest, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid lead ID.' });
@@ -2124,14 +2272,16 @@ app.patch('/api/business-leads/:id/stage', async (req, res) => {
   const stageSchema = z.object({
     stage: z.enum(['new_lead', 'contacted', 'negotiation', 'won', 'lost']),
     note: z.string().max(300).optional(),
-    actor: z.string().max(100).default('staff'),
   });
   const parsed = stageSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid stage payload.' });
   }
   try {
-    const updated = await updateLeadStage(id, parsed.data.stage, parsed.data.note || '', parsed.data.actor);
+    if (!req.dbUser || !(await hasLeadWorkspaceRoleAccess(id, req.dbUser.uid, ['business_owner', 'business_manager', 'sales_staff']))) {
+      return res.status(403).json({ error: 'You are not authorized to update this lead.' });
+    }
+    const updated = await updateLeadStage(id, parsed.data.stage, parsed.data.note || '', req.dbUser.email);
     res.json({ lead: updated });
   } catch (error) {
     console.error('Update lead stage failed:', error);
@@ -2147,7 +2297,7 @@ const travelRequestSchema = z.object({
   preferredActivities: z.array(z.string()).optional(),
 });
 
-app.post('/api/travel/itinerary', async (req, res) => {
+app.post('/api/travel/itinerary', rateLimit(10, 60 * 1000), async (req, res) => {
   const parsed = travelRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid itinerary request.' });
@@ -2185,13 +2335,16 @@ const contributionSchema = z.object({
   organizationName: z.string().max(160).optional(),
   summary: z.string().min(10).max(1500),
   sourceUrl: z.string().url().optional(),
+  sourcePublisher: z.string().min(2).max(160).optional(),
+  sourcePublishedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  geographicScope: z.string().min(2).max(160).optional(),
   submitterName: z.string().min(2).max(100),
   submitterEmail: z.string().email(),
   contributorRole: z.string().max(100).optional(),
   contentRightsNotice: z.string().max(500).optional(),
 });
 
-app.post('/api/knowledge-contributions', async (req, res) => {
+app.post('/api/knowledge-contributions', rateLimit(10, 60 * 1000), async (req, res) => {
   const parsed = contributionSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid contribution payload.' });
@@ -2205,7 +2358,7 @@ app.post('/api/knowledge-contributions', async (req, res) => {
   }
 });
 
-app.get('/api/knowledge-contributions', async (req, res) => {
+app.get('/api/knowledge-contributions', requireAuth, requireRole(['admin', 'editor']), async (req, res) => {
   const status = req.query.status ? String(req.query.status) : undefined;
   try {
     const contributions = await getKnowledgeContributions(status);
@@ -2259,7 +2412,7 @@ app.get('/api/coverage/analytics', async (_req, res) => {
 app.get('/api/coverage/payment-providers', (_req, res) => {
   try {
     res.json({
-      providers: getEthiopianPaymentProvidersAnalysis(),
+      ...getEthiopianPaymentProvidersAnalysis(),
       offlineSchema: getOfflineOnboardingSchema(),
     });
   } catch (error) {
@@ -2294,7 +2447,7 @@ app.get('/api/memory/:id/history', async (req, res) => {
   try {
     await ensureInitialSeed();
     const detail = await getNationalMemoryRecordWithHistory(id);
-    if (!detail) {
+    if (!detail || !hasPublicFactualProvenance(detail.record)) {
       return res.status(404).json({ error: 'National Memory record not found.' });
     }
     res.json(detail);
@@ -2310,19 +2463,20 @@ const createMemorySchema = z.object({
   content: z.string().min(15).max(5000),
   domain: z.string().min(2).max(80),
   recordType: z.enum(['briefing', 'news', 'analysis', 'official_announcement', 'dataset', 'guide']),
-  verificationStatus: z.enum(['VERIFIED', 'CORROBORATED', 'PUBLISHED', 'PENDING', 'DISPUTED', 'UNVERIFIED']),
+  verificationStatus: z.enum(['PUBLISHED', 'PENDING', 'DISPUTED', 'UNVERIFIED']),
   evidenceClassification: z
-    .enum(['verified_fact', 'official_announcement', 'reported_information', 'estimate', 'analysis', 'forecast', 'unverified_claim'])
+    .enum(['official_announcement', 'reported_information', 'estimate', 'analysis', 'forecast', 'unverified_claim'])
     .optional(),
   implementationStatus: z
     .enum(['announced', 'enacted', 'under_implementation', 'completed', 'planned', 'disputed', 'not_applicable'])
     .optional(),
-  region: z.string().min(2).max(100).default('National'),
+  region: z.string().min(2).max(100).optional().nullable(),
+  geographicCoverage: z.string().min(2).max(160),
   issuingInstitution: z.string().max(160).optional(),
-  sourceName: z.string().min(2).max(160),
+  sourceName: z.string().min(2).max(180),
   sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL'),
-  publishedAt: z.string().min(4).max(30),
-  eventDate: z.string().min(4).max(30).optional(),
+  publishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date'),
+  eventDate: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD event date').optional(),
 });
 
 app.post(
@@ -2362,8 +2516,11 @@ const reviseMemorySchema = z.object({
   implementationStatus: z
     .enum(['announced', 'enacted', 'under_implementation', 'completed', 'planned', 'disputed', 'not_applicable'])
     .optional(),
-  eventDate: z.string().min(4).max(30).optional(),
-  publishedAt: z.string().min(4).max(30).optional(),
+  eventDate: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD event date').optional(),
+  publishedAt: z.string().refine(isCalendarDate, 'Must be a valid YYYY-MM-DD publication date').optional(),
+  sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Must be a valid public http/https URL').optional(),
+  sourcePublisher: z.string().min(2).max(180).optional(),
+  geographicCoverage: z.string().min(2).max(160).optional(),
   changeType: z.enum(['editorial_correction', 'status_update', 'source_corroboration', 'retraction']),
   changeReason: z.string().min(5).max(500),
 });
