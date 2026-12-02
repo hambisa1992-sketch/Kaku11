@@ -1,0 +1,61 @@
+name: KAKU Visual Review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaku-visual-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Desktop and mobile page captures
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      KAKU_PREVIEW_URL: https://feat-stage1-security-foundat.kaku-ethiopia.pages.dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install isolated Playwright runtime
+        run: |
+          npm install --prefix /tmp/kaku-visual playwright
+          ln -s /tmp/kaku-visual/node_modules node_modules
+          npx --prefix /tmp/kaku-visual playwright install --with-deps chromium
+
+      - name: Wait for Cloudflare branch preview
+        run: |
+          for attempt in $(seq 1 24); do
+            if curl --fail --silent --show-error "$KAKU_PREVIEW_URL" >/dev/null; then
+              echo "Preview is reachable."
+              exit 0
+            fi
+            echo "Preview not ready yet (attempt $attempt/24)."
+            sleep 15
+          done
+          echo "Cloudflare branch preview did not become reachable."
+          exit 1
+
+      - name: Capture public pages at desktop and mobile sizes
+        run: node scripts/capture-visual-review.mjs
+
+      - name: Upload visual review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaku-screen-review-${{ github.run_number }}
+          path: artifacts/visual-review/
+          if-no-files-found: warn
+          retention-days: 14
