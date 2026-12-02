@@ -425,7 +425,7 @@ export function MarketplaceIntelligenceHub() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold uppercase tracking-wider mb-3">
               <ShieldCheck className="w-4 h-4" /> KAKU Phase 3C Trust, Marketplace & Opportunity Network
             </div>
-            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-white">
+            <h1 style={{ color: "#FFFFFF" }} className="text-3xl md:text-5xl font-extrabold tracking-tight !text-white">
               Ethiopia Intelligence & Opportunity Network
             </h1>
             <p className="text-emerald-100/90 mt-2 max-w-3xl text-sm md:text-base leading-relaxed">
