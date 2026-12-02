@@ -453,8 +453,8 @@ export function BusinessMarketplaceView() {
         ) : businesses.length === 0 ? (
           <div className="py-2">
             <EvidenceEmptyState
-              title={directory.length === 0 ? 'No source-reviewed business listings are available yet' : 'No businesses match these filters'}
-              description={directory.length === 0
+              title={selectedCategory === 'all' && selectedRegion === 'all' && !query.trim() ? 'No source-reviewed business listings are available yet' : 'No businesses match these filters'}
+              description={selectedCategory === 'all' && selectedRegion === 'all' && !query.trim()
                 ? 'Business profiles are shown only after their identity, location and relevant verification evidence have been reviewed. New registrations remain pending review and are not presented as verified suppliers.'
                 : 'Try another category, region or search term. Pending or unsupported listings are not promoted into public discovery.'}
             />
