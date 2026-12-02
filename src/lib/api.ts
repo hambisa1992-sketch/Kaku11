@@ -23,7 +23,7 @@ const previewApiUnavailable =
  */
 export function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (typeof input === 'string' && input.startsWith('/api/')) {
-    if (previewApiUnavailable) throw new Error(previewApiUnavailable);
+    if (previewApiUnavailable) return Promise.reject(new Error(previewApiUnavailable));
     const target = apiBase ? `${apiBase}${input}` : input;
     return fetch(target, init).then((response) => {
       const contentType = response.headers.get('content-type') || '';
