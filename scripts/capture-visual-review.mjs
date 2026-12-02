@@ -34,7 +34,29 @@ try {
         deviceScaleFactor: 1,
       });
       const errors = [];
+      const failedResources = [];
       page.on('pageerror', (error) => errors.push(error.message));
+      page.on('requestfailed', (request) => {
+        failedResources.push({
+          url: request.url(),
+          resourceType: request.resourceType(),
+          failure: request.failure()?.errorText || 'request failed',
+        });
+      });
+      page.on('response', async (response) => {
+        const request = response.request();
+        if (request.resourceType() === 'script') {
+          const contentType = response.headers()['content-type'] || '';
+          if (!contentType.includes('javascript') && !contentType.includes('ecmascript')) {
+            failedResources.push({
+              url: response.url(),
+              resourceType: 'script',
+              status: response.status(),
+              contentType,
+            });
+          }
+        }
+      });
       page.on('console', (message) => {
         if (message.type() === 'error') errors.push(message.text());
       });
@@ -60,6 +82,7 @@ try {
         screenshot: `${viewport.name}-${name}.png`,
         responseStatus,
         pageErrors: errors,
+        failedResources,
       });
       await page.close();
     }
