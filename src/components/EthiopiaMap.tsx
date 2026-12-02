@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ExternalLink, MapPin, Minus, Plus, RotateCcw, Search } from 'lucide-react';
 import { MapMarkerItem, NationalProjectItem } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 interface EthiopiaMapProps {
   markers: MapMarkerItem[];
@@ -240,6 +241,18 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
                 );
               })}
             </svg>
+            {filteredMarkers.length === 0 && (
+              <div className="absolute inset-4 flex items-center justify-center">
+                <div className="max-w-lg">
+                  <EvidenceEmptyState
+                    title={markers.length === 0 ? 'No reviewed coordinates have been collected yet' : 'No mapped locations match this filter'}
+                    description={markers.length === 0
+                      ? 'The map will plot a place only after its coordinates and geographic scope have traceable evidence and pass review. An empty map is not evidence that a place does not exist.'
+                      : 'Clear the search or choose another map layer. Locations without reviewed coordinates remain off the map.'}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="px-4 py-2.5 border-t border-slate-100 bg-white flex flex-wrap items-center gap-4 text-xs text-slate-600">
@@ -327,16 +340,22 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
               </div>
             </div>
           ) : (
-            <div className="py-12 text-center text-sm text-slate-500">
-              <MapPin className="w-5 h-5 mx-auto mb-2 text-slate-400" />
-              Select any point on the Ethiopia map to inspect verified details.
+            <div className="py-8">
+              <EvidenceEmptyState
+                title="No location selected"
+                description={markers.length === 0
+                  ? 'There are no evidence-reviewed map locations to inspect yet.'
+                  : 'Choose a visible map point or clear the current filters to inspect a location.'}
+              />
             </div>
           )}
 
           <div className="mt-6 pt-4 border-t border-slate-100">
             <p className="text-xs text-slate-500 mb-2">Quick jump to mapped points</p>
             <div className="max-h-36 overflow-y-auto divide-y divide-slate-100">
-              {filteredMarkers.slice(0, 8).map((m) => (
+              {filteredMarkers.length === 0 ? (
+                <p className="py-3 text-xs text-slate-500">No mapped locations in this view.</p>
+              ) : filteredMarkers.slice(0, 8).map((m) => (
                 <button
                   key={m.id}
                   type="button"
