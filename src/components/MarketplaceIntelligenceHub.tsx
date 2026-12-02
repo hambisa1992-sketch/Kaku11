@@ -198,7 +198,7 @@ export function MarketplaceIntelligenceHub() {
         setMatrix(data.matrix || []);
       }
     } catch (err) {
-      console.error('Failed to load tab data:', err);
+      if (!(err instanceof Error) || !err.message.includes('isolated from the production API')) console.error('Failed to load tab data:', err);
     }
   };
 
