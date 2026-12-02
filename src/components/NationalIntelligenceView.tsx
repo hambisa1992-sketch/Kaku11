@@ -671,7 +671,7 @@ export function NationalIntelligenceView({
                         <span className="text-slate-400">·</span>
                         <span className="capitalize text-slate-600">{rec.domain}</span>
                         <span className="text-slate-400">·</span>
-                        <span className="text-slate-600">{rec.region || 'National'}</span>
+                        <span className="text-slate-600">{rec.geographicCoverage || 'Geographic scope unknown'}</span>
                       </div>
 
                       <h3 className="text-base font-semibold text-slate-900 font-editorial">{rec.title}</h3>
