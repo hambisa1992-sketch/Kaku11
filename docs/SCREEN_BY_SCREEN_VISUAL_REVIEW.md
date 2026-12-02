@@ -92,7 +92,9 @@ Routes to inspect in that preview:
 - Community contribution intake now requires source publisher, publication date, source URL, geographic scope and a user-supplied region/locality; it no longer defaults an unknown region to “National”.
 - The benchmark peer selector now derives available peers from returned comparison records rather than a fixed peer-country list.
 - The National Memory city view no longer defaults to a hardcoded city.
-- Added `.github/workflows/visual-review.yml` and `scripts/capture-visual-review.mjs` to capture all ten public routes at desktop and mobile sizes, plus the contribution evidence form, and upload a 14-day GitHub Actions screenshot artifact. This records the current preview state and browser errors; it does not synthesize real national facts.
+- Added `.github/workflows/visual-review.yml` and `scripts/capture-visual-review.mjs` to capture all ten public routes at desktop and mobile sizes, plus the top and bottom of the contribution evidence form, and upload a 14-day GitHub Actions screenshot artifact.
+- Visual review run #47 completed successfully: 20 route/viewport results returned HTTP 200, with zero uncaught page errors and zero failed script resources; 24 PNG screenshots were uploaded.
+- Screenshots are taken from the immutable Cloudflare deployment URL resolved from the latest successful PR deployment comment, not the mutable branch alias. This records the current preview state and browser errors; it does not synthesize real national facts.
 - The screenshot workflow captures the current frontend and any configured staging data. Without a staging API, pages should show explicit API-unavailable/empty states rather than falling back to production records. Incomplete editorial records are documented as a separate authenticated queue state; a fully isolated three-state data-fixture run still requires a disposable staging API/database.
 - This document records expected visual states from the code. The current Pages preview must not be treated as an isolated staging environment.
 - Production schema and legacy rows remain uninspected. No production migration, merge or deployment is authorized by this review.
