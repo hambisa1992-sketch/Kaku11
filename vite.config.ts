@@ -20,6 +20,14 @@ export default defineConfig(() => {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
+          const buildInfo = {
+            commitSha: process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || null,
+            branch: process.env.CF_PAGES_BRANCH || null,
+          };
+          fs.writeFileSync(
+            path.join(distDir, 'build-info.json'),
+            JSON.stringify(buildInfo, null, 2),
+          );
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
