@@ -68,3 +68,6 @@ jobs:
 
       - name: Align domain profiles with the application schema
         run: bun run db:migrate:domain-profiles
+
+      - name: Align Ethiopia regions with the application schema
+        run: bun run db:migrate:ethiopia-regions
