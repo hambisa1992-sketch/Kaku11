@@ -750,6 +750,12 @@ export function NationalIntelligenceView({
                 </div>
               </div>
 
+              {coverage.regionCoverage.length === 0 ? (
+                <EvidenceEmptyState
+                  title="No source-reviewed administrative-area records are available"
+                  description="Regional coverage is generated from the reviewed administrative-area registry. KAKU does not insert a fixed list of places or infer that unlisted areas do not exist."
+                />
+              ) : (
               <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
                 <div className="p-4 border-b border-slate-200">
                   <h3 className="text-sm font-semibold text-slate-900">
@@ -796,7 +802,14 @@ export function NationalIntelligenceView({
                   </tbody>
                 </table>
               </div>
+              )}
 
+              {coverage.sectorCoverage.length === 0 ? (
+                <EvidenceEmptyState
+                  title="Sector coverage has not yet been assessed"
+                  description="Sector coverage appears as records are collected, reviewed and linked to the shared knowledge system."
+                />
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {coverage.sectorCoverage.map((s) => (
                   <div key={s.sectorId} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
@@ -821,6 +834,7 @@ export function NationalIntelligenceView({
                   </div>
                 ))}
               </div>
+              )}
             </div>
           )}
           {tab === 'coverage' && !coverage && (
