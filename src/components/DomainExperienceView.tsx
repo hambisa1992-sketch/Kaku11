@@ -219,6 +219,9 @@ export function DomainExperienceView({
         organizationName: '',
         summary: '',
         sourceUrl: '',
+        sourcePublisher: '',
+        sourcePublishedAt: '',
+        geographicScope: '',
         submitterName: '',
         submitterEmail: '',
       });
@@ -577,7 +580,13 @@ export function DomainExperienceView({
             )}
           </div>
 
-          {/* Discovery Domain: Full 14-Region & Chartered Cities Administrative Hierarchy */}
+          {/* Discovery Domain: evidence-backed administrative-area directory */}
+          {activeDomain === 'discovery' && bundle.regions.length === 0 && (
+            <EvidenceEmptyState
+              title="No source-reviewed administrative-area profiles are available yet"
+              description="Regional and chartered-city profiles appear only when their identity, administrative details, publication date, geographic scope and source are reviewed. An empty directory is not evidence that an area does not exist."
+            />
+          )}
           {activeDomain === 'discovery' && bundle.regions.length > 0 && (
             <section className="space-y-6 pt-4 border-t border-slate-200">
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -586,12 +595,12 @@ export function DomainExperienceView({
                     Geographic & Administrative Hierarchy
                   </p>
                   <h3 className="text-2xl font-semibold text-slate-900 font-editorial">
-                    Ethiopia → 12 Regional States & 2 Chartered Cities
+                    Ethiopia → Administrative Areas
                   </h3>
                   <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-                    Explore every federal region and chartered city with administrative zones, major
-                    towns, languages spoken, communities, sectoral highlights, and transparent data
-                    coverage assessments.
+                    Browse the administrative-area records currently collected and reviewed by KAKU.
+                    This directory is not a completeness guarantee; unlisted areas remain uncollected or
+                    not yet verified.
                   </p>
                 </div>
 
@@ -599,8 +608,8 @@ export function DomainExperienceView({
                   {(
                     [
                       { id: 'all', label: `All (${bundle.regions.length})` },
-                      { id: 'regional_state', label: 'Regional States (12)' },
-                      { id: 'chartered_city', label: 'Chartered Cities (2)' },
+                      { id: 'regional_state', label: `Regional States (${bundle.regions.filter((region) => region.status === 'regional_state').length})` },
+                      { id: 'chartered_city', label: `Chartered Cities (${bundle.regions.filter((region) => region.status === 'chartered_city').length})` },
                     ] as const
                   ).map((rt) => (
                     <button
@@ -648,7 +657,7 @@ export function DomainExperienceView({
                           {reg.name}
                         </h4>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Capital: <strong className="text-slate-700">{reg.capital}</strong>
+                          Capital: <strong className="text-slate-700">{reg.capital || 'Not recorded'}</strong>
                           {reg.localNames?.am ? ` · ${reg.localNames.am}` : ''}
                           {reg.localNames?.om ? ` · ${reg.localNames.om}` : ''}
                         </p>
@@ -1218,17 +1227,21 @@ export function DomainExperienceView({
                   </div>
                 )}
 
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Source: {regionDetail.region.sourceName}</span>
-                  <a
-                    href={regionDetail.region.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-[#084868] hover:text-[#2592B1]"
-                  >
-                    <span>Official Source</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                <div className="pt-4 border-t border-slate-100 space-y-2 text-xs">
+                  <p><strong className="text-slate-700">Publisher:</strong> {regionDetail.region.sourceName || 'Unknown'}</p>
+                  <p><strong className="text-slate-700">Publication date:</strong> {regionDetail.region.sourcePublishedAt || 'Not recorded'}</p>
+                  <p><strong className="text-slate-700">Geographic scope:</strong> {regionDetail.region.geographicScope || 'Unknown'}</p>
+                  <div className="flex justify-end">
+                    <a
+                      href={regionDetail.region.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#084868] hover:text-[#2592B1]"
+                    >
+                      <span>Open source</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
                 </div>
               </div>
             )}
