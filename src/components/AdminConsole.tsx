@@ -119,6 +119,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   const [data, setData] = useState<AdminDashboardPayload | null>(null);
   const [submissions, setSubmissions] = useState<CommunitySubmissionItem[]>([]);
   const [tourismIntake, setTourismIntake] = useState<TourismIntakeItem[]>([]);
+  const [tourismStatus, setTourismStatus] = useState<'pending_review' | 'needs_more_evidence' | 'possible_duplicate' | 'approved_for_editorial_import' | 'rejected'>('pending_review');
   const [commercialListings, setCommercialListings] = useState<CommercialListingAdminItem[]>([]);
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
   const [qaResult, setQaResult] = useState<QaBenchmarkResult | null>(null);
@@ -207,7 +208,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
         setCommercialListings(listingJson.listings || []);
       }
       if (profile?.role === 'admin' || profile?.role === 'editor') {
-        const tourismRes = await apiFetch('/api/admin/tourism/intake?status=pending_review', {
+        const tourismRes = await apiFetch(`/api/admin/tourism/intake?status=${tourismStatus}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (tourismRes.ok) {
@@ -1263,9 +1264,17 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
 
       {tab === 'tourism' && (
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900">National Tourism Destination Intake</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Review source-backed suggestions for large and small destinations. Approval authorizes a separate editorial import; it does not publish a destination.</p>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">National Tourism Destination Intake</h3>
+              <p className="text-xs text-slate-500 mt-0.5">Review source-backed suggestions. Approval authorizes a separate editorial import; it does not publish a destination.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <select value={tourismStatus} onChange={(event) => setTourismStatus(event.target.value as typeof tourismStatus)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                <option value="pending_review">Pending review</option><option value="needs_more_evidence">Needs more evidence</option><option value="possible_duplicate">Possible duplicates</option><option value="approved_for_editorial_import">Approved for editorial import</option><option value="rejected">Rejected</option>
+              </select>
+              <button type="button" onClick={() => void loadAdminData()} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#084868]">Load queue</button>
+            </div>
           </div>
           {tourismIntake.length === 0 ? (
             <div className="py-8 text-center text-xs text-slate-500">No pending tourism destination suggestions.</div>
