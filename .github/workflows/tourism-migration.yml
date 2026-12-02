@@ -40,12 +40,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for name in SQL_HOST SQL_USER SQL_PASSWORD SQL_DB_NAME; do
+          for name in SQL_HOST SQL_DB_NAME; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Missing required GitHub Actions secret: ${name}"
               exit 1
             fi
           done
+          if [[ -z "$SQL_USER" && -z "$SQL_ADMIN_USER" ]]; then
+            echo "::error::Set SQL_USER or SQL_ADMIN_USER."
+            exit 1
+          fi
+          if [[ -z "$SQL_PASSWORD" && -z "$SQL_ADMIN_PASSWORD" ]]; then
+            echo "::error::Set SQL_PASSWORD or SQL_ADMIN_PASSWORD."
+            exit 1
+          fi
           if [[ -n "$SQL_PORT" ]] && ! [[ "$SQL_PORT" =~ ^[0-9]+$ ]]; then
             echo "::error::SQL_PORT must be a number."
             exit 1
