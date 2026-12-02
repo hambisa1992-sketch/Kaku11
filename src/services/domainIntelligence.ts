@@ -2699,6 +2699,7 @@ export async function getDomainIntelligenceBundle(domainId: string) {
           publishedAt: knowledgeRecords.publishedAt,
           reportingPeriod: knowledgeRecords.reportingPeriod,
           entities: knowledgeRecords.entities,
+          metadata: knowledgeRecords.metadata,
         })
         .from(knowledgeRecords)
         .where(eq(knowledgeRecords.reviewStatus, 'published'))
@@ -2723,6 +2724,8 @@ export async function getDomainIntelligenceBundle(domainId: string) {
   };
 
   const matchedRecords = allRecords.filter((r) => {
+    // The News experience is a live feed, never a hardcoded seed-news archive.
+    if (domain === 'news') return r.dataOrigin === 'live_collected';
     if (r.domain === domain) return true;
     if (domainKeywordRegex[domain]) {
       return (
@@ -2731,6 +2734,11 @@ export async function getDomainIntelligenceBundle(domainId: string) {
       );
     }
     return false;
+  }).map((record) => {
+    const imageUrl = typeof record.metadata?.imageUrl === 'string' ? record.metadata.imageUrl : null;
+    const imageAttribution = typeof record.metadata?.imageAttribution === 'string' ? record.metadata.imageAttribution : null;
+    const imageSourceUrl = typeof record.metadata?.imageSourceUrl === 'string' ? record.metadata.imageSourceUrl : null;
+    return { ...record, imageUrl, imageAttribution, imageSourceUrl };
   });
 
   const matchedEntities = allEntities.filter(

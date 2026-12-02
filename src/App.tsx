@@ -1,9 +1,5 @@
 import { apiFetch } from './lib/api';
 import { useEffect, useState } from 'react';
-import addisSkyline from './assets/images/ethiopia_addis_skyline_1795777007563.jpg';
-import coffeeHighlands from './assets/images/ethiopia_highland_coffee_1795777008651.jpg';
-import lalibelaHeritage from './assets/images/ethiopia_heritage_lalibela_1795777008419.jpg';
-import simienLandscape from './assets/images/ethiopia_simien_landscape_1795777008881.jpg';
 import { LogOut, ShieldCheck, User } from 'lucide-react';
 import { AdminConsole } from './components/AdminConsole';
 import { BusinessMarketplaceView } from './components/BusinessMarketplaceView';
@@ -365,18 +361,26 @@ function KakuPlatform() {
                   </div>
                 </div>
                 <div className="relative min-h-[300px] overflow-hidden lg:min-h-full">
-                  <img src={addisSkyline} alt="Addis Ababa skyline" className="absolute inset-0 h-full w-full object-cover object-center" />
+                  <div className="kaku-hero-scenes absolute inset-0" aria-label="Ethiopian places and landscapes">
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Addis_Ababa_skyline.jpg?width=1600" alt="Addis Ababa skyline" className="kaku-hero-scene kaku-scene-1 absolute inset-0 h-full w-full object-cover object-center" fetchPriority="high" />
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/GERD_Dam.jpg?width=1600" alt="Grand Ethiopian Renaissance Dam, official PMO photograph" className="kaku-hero-scene kaku-scene-2 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn_Churches%2C_Lalibela-107573.jpg?width=1200" alt="Lalibela rock-hewn heritage landscape" className="kaku-hero-scene kaku-scene-3 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Simien_Mountains_National_Park_in_Ethiopia.jpg?width=1600" alt="Simien Mountains landscape" className="kaku-hero-scene kaku-scene-4 absolute inset-0 h-full w-full object-cover object-center" loading="lazy" />
+                  </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-[#062D43] via-[#062D43]/20 to-transparent lg:bg-gradient-to-r lg:from-[#062D43] lg:via-[#062D43]/20 lg:to-transparent" />
                   <div className="absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-8">
                     <div className="max-w-[260px] rounded-2xl border border-white/20 bg-[#062D43]/75 p-4 shadow-2xl backdrop-blur-md">
                       <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">A connected view</p>
                       <p className="mt-1 font-editorial text-xl leading-tight text-white">One country. Many perspectives.</p>
                       <p className="mt-2 text-xs leading-5 text-slate-200">Discover context, compare evidence and explore what is changing.</p>
+                      <p className="mt-2 text-[9px] uppercase tracking-wider text-slate-300">Photos: <a href="https://commons.wikimedia.org/wiki/File:Addis_Ababa_skyline.jpg" target="_blank" rel="noopener noreferrer" className="underline">Addis skyline — Simfan34, CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:GERD_Dam.jpg" target="_blank" rel="noopener noreferrer" className="underline">GERD — PMO Ethiopia, public domain in Ethiopia</a> · <a href="https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches,_Lalibela-107573.jpg" target="_blank" rel="noopener noreferrer" className="underline">Lalibela — Francesco Bandarin / UNESCO, CC BY-SA 3.0 IGO</a> · <a href="https://commons.wikimedia.org/wiki/File:Simien_Mountains_National_Park_in_Ethiopia.jpg" target="_blank" rel="noopener noreferrer" className="underline">Simien — Barrowbob, CC BY-SA 4.0</a></p>
                     </div>
                   </div>
                 </div>
               </div>
             </section>
+
+            <LatestNewsVisuals />
 
             {/* Explore the platform */}
             <section aria-label="Explore KAKU" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -478,9 +482,10 @@ function KakuPlatform() {
                 <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-slate-100">
                     <ImageWithFallback
-                      src={coffeeHighlands}
-                      alt="Ethiopian highland arabica coffee harvest in terraced mountains"
+                      src="https://commons.wikimedia.org/wiki/Special:FilePath/Coffee_beans_in_Ethiopia.jpg?width=1200"
+                      alt="Coffee beans in Addis Ababa, Ethiopia"
                     />
+                    <p className="px-2 py-1 text-[10px] text-slate-500">Photo: Ninaras · <a href="https://commons.wikimedia.org/wiki/File:Coffee_beans_in_Ethiopia.jpg" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA 4.0</a></p>
                   </div>
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                     <div>
@@ -506,9 +511,10 @@ function KakuPlatform() {
                 <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-slate-100">
                     <ImageWithFallback
-                      src={lalibelaHeritage}
+                      src="https://commons.wikimedia.org/wiki/Special:FilePath/Rock-Hewn_Churches%2C_Lalibela-107573.jpg?width=1200"
                       alt="Monolithic carved volcanic stone heritage architecture in northern Ethiopia"
                     />
+                    <p className="px-2 py-1 text-[10px] text-slate-500">Photo: Francesco Bandarin / UNESCO · <a href="https://commons.wikimedia.org/wiki/File:Rock-Hewn_Churches,_Lalibela-107573.jpg" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA 3.0 IGO</a></p>
                   </div>
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                     <div>
@@ -534,9 +540,10 @@ function KakuPlatform() {
                 <article className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                   <div className="aspect-[4/3] bg-slate-100">
                     <ImageWithFallback
-                      src={simienLandscape}
+                      src="https://commons.wikimedia.org/wiki/Special:FilePath/Simien_Mountains_National_Park_in_Ethiopia.jpg?width=1200"
                       alt="Simien Mountains highland escarpment at dawn in northern Ethiopia"
                     />
+                    <p className="px-2 py-1 text-[10px] text-slate-500">Photo: Barrowbob · <a href="https://commons.wikimedia.org/wiki/File:Simien_Mountains_National_Park_in_Ethiopia.jpg" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA 4.0</a></p>
                   </div>
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                     <div>
@@ -650,6 +657,54 @@ function KakuPlatform() {
         </div>
       </footer>
     </div>
+  );
+}
+
+function LatestNewsVisuals() {
+  const [records, setRecords] = useState<KnowledgeRecordItem[]>([]);
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/domains/news')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { records?: KnowledgeRecordItem[] } | null) => {
+        if (active) setRecords((data?.records || []).slice(0, 6));
+      })
+      .catch(() => {
+        if (active) setRecords([]);
+      });
+    return () => { active = false; };
+  }, []);
+
+  if (records.length === 0) return null;
+  return (
+    <section className="space-y-5" aria-labelledby="kaku-latest-news">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-4">
+        <div>
+          <p className="text-xs font-semibold tracking-widest uppercase text-[#2592B1]">Continuously collected · Source-linked</p>
+          <h2 id="kaku-latest-news" className="text-2xl sm:text-3xl font-semibold text-slate-900">Latest from Ethiopia</h2>
+          <p className="mt-1 text-sm text-slate-600">Live-collected reporting and official updates. AI research remains clearly marked pending editorial review.</p>
+        </div>
+        <a href="/domains/news" className="text-xs font-semibold text-[#084868] hover:text-[#2592B1]">Open news desk →</a>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {records.slice(0, 3).map((record) => (
+          <article key={record.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {record.imageUrl ? (
+              <img src={record.imageUrl} alt={`Publisher image for ${record.title}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[16/9] w-full object-cover bg-slate-100" />
+            ) : (
+              <div className="flex aspect-[16/9] items-center justify-center bg-slate-100 px-5 text-center text-xs text-slate-500">No publisher image supplied for this story</div>
+            )}
+            <div className="space-y-2 p-4">
+              <p className="text-[11px] text-slate-500">{record.sourceName} · {record.publishedAt}</p>
+              <h3 className="text-base font-semibold leading-snug text-slate-900">{record.title}</h3>
+              <p className="text-xs leading-5 text-slate-600 line-clamp-3">{record.summary}</p>
+              {record.imageAttribution && <p className="text-[10px] text-slate-500">Image: {record.imageAttribution}</p>}
+              <a href={record.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex text-xs font-semibold text-[#084868] hover:text-[#2592B1]">Original source →</a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 

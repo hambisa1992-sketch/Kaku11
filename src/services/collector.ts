@@ -29,6 +29,7 @@ export interface ParsedFeedItem {
   link: string;
   pubDate: string | null;
   excerpt: string;
+  imageUrl: string | null;
 }
 
 export function normalizePublicationDate(value: string | null | undefined): string | null {
@@ -111,8 +112,19 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
       const excerpt = normalizeFeedExcerpt(stripHtmlToText(
         String(item.description || item['content:encoded'] || item.summary || '')
       ));
+      const enclosure = item.enclosure && typeof item.enclosure === 'object'
+        ? (item.enclosure as Record<string, unknown>)['@_url']
+        : null;
+      const mediaContent = item['media:content'] && typeof item['media:content'] === 'object'
+        ? (item['media:content'] as Record<string, unknown>)['@_url']
+        : null;
+      const mediaThumbnail = item['media:thumbnail'] && typeof item['media:thumbnail'] === 'object'
+        ? (item['media:thumbnail'] as Record<string, unknown>)['@_url']
+        : null;
+      const candidateImage = String(enclosure || mediaContent || mediaThumbnail || '');
+      const imageUrl = candidateImage.startsWith('https://') && isSafeHttpUrl(candidateImage) ? candidateImage : null;
       if (title && link && isSafeHttpUrl(link)) {
-        items.push({ title, link, pubDate, excerpt });
+        items.push({ title, link, pubDate, excerpt, imageUrl });
       }
     }
   }
@@ -143,8 +155,15 @@ export function extractRssItems(xmlBody: string): ParsedFeedItem[] {
       const rawPubDate = item.published;
       const pubDate = rawPubDate ? String(rawPubDate).trim() : null;
       const excerpt = normalizeFeedExcerpt(stripHtmlToText(String(item.summary || item.content || '')));
+      const atomLinks = Array.isArray(item.link) ? item.link : [item.link];
+      const imageLink = atomLinks.find((entry) => {
+        const value = entry as Record<string, string>;
+        return value?.['@_rel'] === 'enclosure' && /^image\//i.test(value?.['@_type'] || '');
+      }) as Record<string, string> | undefined;
+      const candidateImage = imageLink?.['@_href'] || '';
+      const imageUrl = candidateImage.startsWith('https://') && isSafeHttpUrl(candidateImage) ? candidateImage : null;
       if (title && link && isSafeHttpUrl(link)) {
-        items.push({ title, link, pubDate, excerpt });
+        items.push({ title, link, pubDate, excerpt, imageUrl });
       }
     }
   }
@@ -708,8 +727,15 @@ async function syncPublicHtmlHeadlines(
       source.domain === 'www.undp.org' &&
       absUrl.includes('/ethiopia/') &&
       (absUrl.includes('/news') || absUrl.includes('/press-releases') || absUrl.includes('/publications') || absUrl.includes('/stories'));
+    const articlePath = new URL(absUrl).pathname;
+    const isPmoArticle =
+      source.domain === 'pmo.gov.et' &&
+      /\/(news|press-release|press-releases|statement|statements|speeches|speech|article)\//i.test(articlePath);
+    const isGcsArticle =
+      source.domain === 'www.gcs.gov.et' &&
+      /\/(en\/)?(news|press-release|press-releases|statements|articles)\//i.test(articlePath);
 
-    if (isEnaArticle || isUndpArticle) {
+    if (isEnaArticle || isUndpArticle || isPmoArticle || isGcsArticle) {
       seenLinks.add(absUrl);
       candidates.push({ title: rawText, link: absUrl });
     }
@@ -731,12 +757,37 @@ async function syncPublicHtmlHeadlines(
       continue;
     }
 
-    const classified = await aiProvider.classifyCollectedItem(item.title, item.title, source.publisher);
+    // Headline-only HTML capture is a discovery lead. Never invent article text or dates.
     const recType = source.category === 'official_ethiopian' ? 'official_announcement' : 'news';
-    // Headline-only HTML extraction is a discovery lead, not claim-level verification.
     const verStatus = 'PENDING';
-    // The HTML extractor captures headlines and links only; it does not establish publication date.
     const pubDate = null;
+    const classified = {
+      isEthiopiaRelevant: true,
+      domain: 'news',
+      recordType: recType,
+      evidenceSummary: item.title,
+      entities: { organizations: [source.publisher], locations: [], projects: [], topics: [] },
+      requiresHumanReview: true,
+    };
+    let articleImageUrl: string | null = null;
+    try {
+      const { response: articleResponse } = await fetchWithRetry(item.link, {
+        'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0 (+source attribution)',
+        Accept: 'text/html,application/xhtml+xml',
+      });
+      const articleHtml = await articleResponse.text();
+      const articlePage = cheerio.load(articleHtml);
+      const imageCandidate =
+        articlePage('meta[property="og:image"]').attr('content') ||
+        articlePage('meta[name="twitter:image"]').attr('content') ||
+        '';
+      const absoluteImage = imageCandidate ? new URL(imageCandidate, item.link).toString() : '';
+      if (absoluteImage.startsWith('https://') && isSafeHttpUrl(absoluteImage)) {
+        articleImageUrl = absoluteImage;
+      }
+    } catch {
+      // Article image extraction is best-effort; never block headline discovery.
+    }
     const classification = deriveEvidenceClassification({
       recordType: recType,
       sourceCategory: source.category,
@@ -746,7 +797,7 @@ async function syncPublicHtmlHeadlines(
       recordType: recType,
       verificationStatus: verStatus,
       title: item.title,
-      summary: classified.evidenceSummary || item.title,
+      summary: item.title,
     });
 
     const [createdRec] = await db
@@ -777,7 +828,17 @@ async function syncPublicHtmlHeadlines(
         eventDate: pubDate,
         versionNumber: 1,
         entities: classified.entities,
-        metadata: { collectedByJobId: jobId, collectionMethod: 'html_headlines', sourceCategory: source.category, publicationDateStatus: 'missing' },
+        metadata: {
+          collectedByJobId: jobId,
+          collectionMethod: 'html_headlines',
+          sourceCategory: source.category,
+          publicationDateStatus: 'missing',
+          researchStatus: 'research_not_completed',
+          claimVerification: 'not_independently_verified',
+          imageUrl: articleImageUrl,
+          imageSourceUrl: articleImageUrl ? item.link : null,
+          imageAttribution: articleImageUrl ? source.publisher : null,
+        },
       })
       .onConflictDoNothing({ target: knowledgeRecords.slug })
       .returning({ id: knowledgeRecords.id, title: knowledgeRecords.title, summary: knowledgeRecords.summary, content: knowledgeRecords.content, domain: knowledgeRecords.domain, region: knowledgeRecords.region, sourceId: knowledgeRecords.sourceId, verificationStatus: knowledgeRecords.verificationStatus, evidenceClassification: knowledgeRecords.evidenceClassification, implementationStatus: knowledgeRecords.implementationStatus, publishedAt: knowledgeRecords.publishedAt, eventDate: knowledgeRecords.eventDate, sourceUrl: knowledgeRecords.sourceUrl });
@@ -880,6 +941,7 @@ export async function runSourceCollection(
       const feedItems = extractRssItems(xml);
       fetched = feedItems.length;
 
+      let researchedItems = 0;
       for (const item of feedItems.slice(0, 12)) {
         const isEthiopianPublisher =
           source.country.toLowerCase() === 'ethiopia' || source.domain === 'allafrica.com';
@@ -905,12 +967,29 @@ export async function runSourceCollection(
 
         const usableExcerpt = normalizeFeedExcerpt(item.excerpt);
         const hasUsableExcerpt = usableExcerpt.length > 0;
-        const recordVerificationStatus = hasUsableExcerpt ? 'PUBLISHED' : 'PENDING';
+        const research = researchedItems < 2
+          ? await aiProvider.researchCollectedNews({
+              title: item.title,
+              excerpt: usableExcerpt,
+              originalPublisher: source.publisher,
+              originalUrl: item.link,
+            }).catch((error) => {
+              console.warn('News research fallback; retain source excerpt only:', error);
+              return null;
+            })
+          : null;
+        if (researchedItems < 2) researchedItems += 1;
+        const recordVerificationStatus = 'PENDING';
         const classified = await aiProvider.classifyCollectedItem(
           item.title,
           usableExcerpt,
           source.publisher
         );
+        const recordSummary = research?.summary || (hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title);
+        const researchSourceList = research?.citations || [];
+        const researchSourceText = researchSourceList.length
+          ? researchSourceList.map((citation, index) => `[${index + 1}] ${citation.title} — ${citation.publisher}: ${citation.url}`).join('\n')
+          : 'No independent web-grounding citations were returned. This item remains a discovery lead and requires further source research.';
         if (!classified.isEthiopiaRelevant && !isEthiopianPublisher) continue;
 
         const parsedDate = normalizePublicationDate(item.pubDate);
@@ -936,9 +1015,9 @@ export async function runSourceCollection(
           .values({
             slug: `${slugify(item.title) || 'ethiopia-update'}-${contentHash.slice(0, 8)}`,
             title: item.title,
-            summary: hasUsableExcerpt ? (classified.evidenceSummary || usableExcerpt) : item.title,
-            content: hasUsableExcerpt
-              ? `${classified.evidenceSummary || usableExcerpt}\n\nSource-reported excerpt from ${source.publisher}. Full article: ${item.link}`
+            summary: recordSummary,
+            content: hasUsableExcerpt || research
+              ? `KAKU research summary (AI-assisted; editorial review pending):\n${recordSummary}\n\nOriginal source: ${source.publisher} — ${item.link}\n\nAdditional sources discovered during research:\n${researchSourceText}\n\nResearch timestamp: ${research?.researchedAt || 'Not completed'}; this is not a publisher publication date.`
               : `Headline-only discovery reference. The publisher feed supplied no usable article excerpt, so KAKU has not established the underlying claims. Consult the original publisher before relying on this item: ${item.link}`,
             domain: classified.domain,
             recordType: rssRecType,
@@ -967,6 +1046,13 @@ export async function runSourceCollection(
               publicationDateStatus: parsedDate ? 'publisher_provided' : 'missing',
               excerptStatus: hasUsableExcerpt ? 'usable_publisher_excerpt' : 'headline_only_no_usable_excerpt',
               claimVerification: 'not_independently_verified',
+              researchStatus: research ? 'ai_researched_pending_editorial_review' : 'research_not_completed',
+              researchModel: research?.model || null,
+              researchTimestamp: research?.researchedAt || null,
+              researchCitations: researchSourceList,
+              imageUrl: item.imageUrl,
+              imageSourceUrl: item.imageUrl ? item.link : null,
+              imageAttribution: item.imageUrl ? source.publisher : null,
             },
           })
           .onConflictDoNothing({ target: knowledgeRecords.slug })
@@ -1087,6 +1173,80 @@ export async function runDueSources(
   return jobs;
 }
 
+let pendingNewsResearchRunning = false;
+let lastPendingNewsResearchAt = 0;
+
+/**
+ * Drain a small queue of newly collected stories that were not researched
+ * inline. This keeps collection jobs bounded while ensuring the backlog
+ * progresses automatically without an editor manually starting each item.
+ */
+export async function researchPendingNewsRecords(): Promise<{ researched: number; remaining: number }> {
+  if (pendingNewsResearchRunning || !process.env.GEMINI_API_KEY) {
+    return { researched: 0, remaining: 0 };
+  }
+  if (Date.now() - lastPendingNewsResearchAt < 15 * 60 * 1000) {
+    return { researched: 0, remaining: 0 };
+  }
+  pendingNewsResearchRunning = true;
+  try {
+    const pending = await db
+      .select({
+        id: knowledgeRecords.id,
+        title: knowledgeRecords.title,
+        summary: knowledgeRecords.summary,
+        sourceName: knowledgeRecords.sourceName,
+        sourceUrl: knowledgeRecords.sourceUrl,
+        metadata: knowledgeRecords.metadata,
+      })
+      .from(knowledgeRecords)
+      .where(
+        and(
+          eq(knowledgeRecords.dataOrigin, 'live_collected'),
+          sql`metadata ->> 'researchStatus' = 'research_not_completed'`
+        )
+      )
+      .orderBy(knowledgeRecords.collectedAt)
+      .limit(2);
+
+    if (pending.length > 0) lastPendingNewsResearchAt = Date.now();
+    let researched = 0;
+    for (const record of pending) {
+      if (!record.sourceUrl || !isSafeHttpUrl(record.sourceUrl)) continue;
+      const result = await aiProvider.researchCollectedNews({
+        title: record.title,
+        excerpt: record.summary,
+        originalPublisher: record.sourceName,
+        originalUrl: record.sourceUrl,
+      });
+      if (!result) continue;
+      const citationsText = result.citations.length
+        ? result.citations.map((citation, index) => `[${index + 1}] ${citation.title} — ${citation.publisher}: ${citation.url}`).join('\\n')
+        : 'No additional web-grounding citations were returned.';
+      await db
+        .update(knowledgeRecords)
+        .set({
+          summary: result.summary,
+          content: `KAKU research summary (AI-assisted; editorial review pending):\\n${result.summary}\\n\\nOriginal source: ${record.sourceName} — ${record.sourceUrl}\\n\\nAdditional sources discovered during research:\\n${citationsText}\\n\\nResearch timestamp: ${result.researchedAt}. This is not a publisher publication date.`,
+          metadata: {
+            ...(record.metadata || {}),
+            researchStatus: 'ai_researched_pending_editorial_review',
+            researchModel: result.model,
+            researchTimestamp: result.researchedAt,
+            researchCitations: result.citations,
+            claimVerification: 'not_independently_verified',
+          },
+          updatedAt: new Date(),
+        })
+        .where(eq(knowledgeRecords.id, record.id));
+      researched += 1;
+    }
+    return { researched, remaining: Math.max(0, pending.length - researched) };
+  } finally {
+    pendingNewsResearchRunning = false;
+  }
+}
+
 let schedulerTimer: NodeJS.Timeout | null = null;
 let schedulerRunning = false;
 
@@ -1112,6 +1272,7 @@ export function startAutonomousScheduler(): void {
           )
         );
       await runDueSources('scheduled_sync');
+      await researchPendingNewsRecords();
     } catch (error) {
       console.error('Autonomous scheduler cycle error:', error);
     } finally {

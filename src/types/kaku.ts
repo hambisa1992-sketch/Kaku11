@@ -45,6 +45,9 @@ export interface KnowledgeRecordItem {
     projects?: string[];
     topics?: string[];
   } | null;
+  imageUrl?: string | null;
+  imageAttribution?: string | null;
+  imageSourceUrl?: string | null;
 }
 
 export interface ClaimEvidenceItem {
