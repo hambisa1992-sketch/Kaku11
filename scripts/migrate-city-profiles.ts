@@ -18,13 +18,13 @@ try {
   await client.query('CREATE TABLE IF NOT EXISTS kaku_schema_migrations (id text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
   const existing = await client.query('SELECT id FROM kaku_schema_migrations WHERE id = $1', [migrationId]);
   if (existing.rowCount) {
-    process.stdout.write('City profiles evidence columns migration already applied.\\n');
+    process.stdout.write('City profiles evidence columns migration already applied.\n');
   } else {
     await client.query('BEGIN');
     await client.query(sql);
     await client.query('INSERT INTO kaku_schema_migrations (id) VALUES ($1)', [migrationId]);
     await client.query('COMMIT');
-    process.stdout.write('City profiles evidence columns migration applied.\\n');
+    process.stdout.write('City profiles evidence columns migration applied.\n');
   }
 } catch (error) {
   await client.query('ROLLBACK');
