@@ -588,8 +588,14 @@ app.get('/api/commercial/listings', async (req, res) => {
   }
 });
 
-app.get('/api/tourism/sources', (_req, res) => {
-  res.json(getTourismSourceRegistry());
+app.get('/api/tourism/sources', async (_req, res) => {
+  try {
+    const registered = await db.select().from(sources).where(eq(sources.category, 'tourism')).orderBy(sources.name);
+    return res.json(getTourismSourceRegistry(registered));
+  } catch (error) {
+    console.error('Tourism source registry query failed:', error);
+    return res.status(500).json({ error: 'Unable to load database-registered tourism sources.' });
+  }
 });
 
 app.get('/api/domains', async (_req, res) => {
@@ -1214,6 +1220,7 @@ const createSourceSchema = z.object({
     'international_media',
     'international_org',
     'research_industry',
+    'tourism',
   ]),
   country: z.string().min(2).max(80),
   language: z.string().min(2).max(10).default('en'),
