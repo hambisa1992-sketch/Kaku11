@@ -266,7 +266,7 @@ export function BusinessMarketplaceView() {
               KAKU Ethiopia Business & Services Marketplace
             </h1>
             <p className="text-sm text-slate-600 mt-2 max-w-3xl leading-relaxed">
-              Discover 17 verified Ethiopian business categories—from hotels, restaurants, and tour operators
+              Browse Ethiopian business and service categories—from hotels, restaurants, and tour operators
               to construction, technology, healthcare, and manufacturing. Ask natural-language questions or
               browse structured profiles with provenance badges.
             </p>
