@@ -313,7 +313,7 @@ export function DomainExperienceView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-medium tracking-widest uppercase text-[#2592B1]">
-              KAKU Ethiopia · 12 Intelligence Experiences
+              KAKU Ethiopia · Intelligence Domains
             </p>
             <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 font-editorial">
               Explore Ethiopia by Domain & Region
