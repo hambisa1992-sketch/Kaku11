@@ -39,6 +39,7 @@ export interface KnowledgeRecordItem {
   sourceUrl: string;
   publishedAt: string;
   reportingPeriod: string | null;
+  geographicCoverage?: string | null;
   entities?: {
     organizations?: string[];
     locations?: string[];
