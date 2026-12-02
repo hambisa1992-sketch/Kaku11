@@ -1,0 +1,77 @@
+import { chromium } from 'playwright';
+import { mkdir, writeFile } from 'node:fs/promises';
+
+const baseUrl = process.env.KAKU_PREVIEW_URL;
+if (!baseUrl) throw new Error('KAKU_PREVIEW_URL is required.');
+
+const routes = [
+  ['intelligence-home', '/'],
+  ['national-memory', '/national-memory'],
+  ['knowledge-graph', '/knowledge-graph'],
+  ['domains-economy', '/domains/economy'],
+  ['business-marketplace', '/marketplace'],
+  ['intelligence-hub', '/intelligence-hub'],
+  ['projects-map', '/projects'],
+  ['tourism', '/tourism'],
+  ['sources', '/sources'],
+  ['about', '/about'],
+];
+
+await mkdir('artifacts/visual-review', { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const results = [];
+
+try {
+  for (const viewport of [
+    { name: 'desktop', width: 1440, height: 1000 },
+    { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: true },
+  ]) {
+    for (const [name, path] of routes) {
+      const page = await browser.newPage({
+        viewport: { width: viewport.width, height: viewport.height },
+        isMobile: viewport.isMobile || false,
+        hasTouch: viewport.hasTouch || false,
+        deviceScaleFactor: 1,
+      });
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+      });
+      let responseStatus = null;
+      try {
+        const response = await page.goto(new URL(path, baseUrl).toString(), {
+          waitUntil: 'domcontentloaded',
+          timeout: 60000,
+        });
+        responseStatus = response?.status() ?? null;
+        await page.waitForTimeout(2200);
+        await page.screenshot({
+          path: `artifacts/visual-review/${viewport.name}-${name}.png`,
+          fullPage: true,
+          animations: 'disabled',
+        });
+      } catch (error) {
+        errors.push(error instanceof Error ? error.message : String(error));
+      }
+      results.push({
+        viewport: viewport.name,
+        route: path,
+        screenshot: `${viewport.name}-${name}.png`,
+        responseStatus,
+        pageErrors: errors,
+      });
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
+
+await writeFile(
+  'artifacts/visual-review/results.json',
+  JSON.stringify({ baseUrl, capturedAt: new Date().toISOString(), results }, null, 2),
+);
+const failed = results.filter((result) => result.responseStatus !== 200 || result.pageErrors.length > 0);
+console.log(JSON.stringify({ captured: results.length, failed: failed.length, failures: failed }, null, 2));
+if (failed.length > 0) process.exitCode = 1;
