@@ -65,3 +65,6 @@ jobs:
 
       - name: Align existing evidence tables with the application schema
         run: bun run db:migrate:evidence-schema
+
+      - name: Align domain profiles with the application schema
+        run: bun run db:migrate:domain-profiles
