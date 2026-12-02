@@ -4,7 +4,7 @@ Review branch: `feat/stage1-security-foundation`
 
 Review purpose: verify how each public and editorial screen should behave when its database contains (1) reviewed source-backed records, (2) incomplete or pending evidence, or (3) no eligible records.
 
-This is a source-code and UI-state review. It is not a claim that every page has been visually browser-tested at every viewport. The Cloudflare Pages preview is a frontend preview; the configured API fallback points to the separately hosted KAKU API. Do not use write actions in the preview as a substitute for an isolated staging backend.
+This is a source-code and UI-state review. It is not a claim that every page has been visually browser-tested at every viewport. Cloudflare branch/commit previews are now isolated from the production Render API. They require an explicitly configured non-production staging `VITE_API_BASE_URL` before live records or write workflows can be tested. Do not use a frontend-only preview as a substitute for an isolated staging backend.
 
 ## Shared visual language
 
@@ -91,6 +91,6 @@ Routes to inspect in that preview:
 - The benchmark peer selector now derives available peers from returned comparison records rather than a fixed peer-country list.
 - The National Memory city view no longer defaults to a hardcoded city.
 - Added `.github/workflows/visual-review.yml` and `scripts/capture-visual-review.mjs` to capture all ten public routes at desktop and mobile sizes and upload a 14-day GitHub Actions screenshot artifact. This records the current preview state and browser errors; it does not synthesize real national facts.
-- The screenshot workflow captures the currently served data state. Incomplete editorial records are documented as a separate authenticated queue state; a fully isolated three-state data-fixture run still requires a disposable staging API/database.
+- The screenshot workflow captures the current frontend and any configured staging data. Without a staging API, pages should show explicit API-unavailable/empty states rather than falling back to production records. Incomplete editorial records are documented as a separate authenticated queue state; a fully isolated three-state data-fixture run still requires a disposable staging API/database.
 - This document records expected visual states from the code. The current Pages preview must not be treated as an isolated staging environment.
 - Production schema and legacy rows remain uninspected. No production migration, merge or deployment is authorized by this review.
