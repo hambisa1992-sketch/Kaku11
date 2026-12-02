@@ -20,6 +20,25 @@ import {
 import { VerificationLabel } from './VerificationLabel';
 import { EvidenceIncompleteNotice } from './EvidenceEmptyState';
 
+type CommercialListingAdminItem = {
+  id: number;
+  name: string;
+  listingType: string;
+  sector: string;
+  region: string;
+  summary: string;
+  websiteUrl: string | null;
+  isSponsored: boolean;
+  disclosureLabel: string | null;
+  sourceName: string | null;
+  sourceUrl: string | null;
+  sourcePublishedAt: string | null;
+  geographicScope: string | null;
+  status: string;
+  verificationStatus: string;
+  createdAt: string | null;
+};
+
 interface AdminDashboardPayload {
   sources: SourceRegistryItem[];
   jobs: IngestionJobItem[];
@@ -65,13 +84,14 @@ interface QaBenchmarkResult {
 export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   const { profile, getIdToken } = useAuth();
   const [tab, setTab] = useState<
-    'sources' | 'verification' | 'announcements' | 'submissions' | 'projects' | 'memory' | 'qa' | 'users' | 'audit'
+    'sources' | 'verification' | 'announcements' | 'commercial' | 'submissions' | 'projects' | 'memory' | 'qa' | 'users' | 'audit'
   >('sources');
   const [memoryIdInput, setMemoryIdInput] = useState('');
   const [revisionReason, setRevisionReason] = useState('');
   const [revisionStatus, setRevisionStatus] = useState<'VERIFIED' | 'CORROBORATED' | 'PUBLISHED' | 'DISPUTED' | 'OUTDATED'>('CORROBORATED');
   const [data, setData] = useState<AdminDashboardPayload | null>(null);
   const [submissions, setSubmissions] = useState<CommunitySubmissionItem[]>([]);
+  const [commercialListings, setCommercialListings] = useState<CommercialListingAdminItem[]>([]);
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
   const [qaResult, setQaResult] = useState<QaBenchmarkResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -108,11 +128,14 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     try {
       const token = await getIdToken();
       if (!token) return;
-      const [res, subRes] = await Promise.all([
+      const [res, subRes, listingRes] = await Promise.all([
         apiFetch('/api/admin/dashboard', {
           headers: { Authorization: `Bearer ${token}` },
         }),
         apiFetch('/api/admin/submissions', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        apiFetch('/api/admin/commercial/listings', {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
@@ -122,6 +145,10 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
       if (subRes.ok) {
         const subJson = (await subRes.json()) as { submissions: CommunitySubmissionItem[] };
         setSubmissions(subJson.submissions || []);
+      }
+      if (listingRes.ok) {
+        const listingJson = (await listingRes.json()) as { listings: CommercialListingAdminItem[] };
+        setCommercialListings(listingJson.listings || []);
       }
       if (profile?.role === 'admin') {
         const uRes = await apiFetch('/api/admin/users', {
@@ -276,6 +303,37 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
       onDataChanged();
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Unable to publish briefing');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleReviewCommercialListing = async (
+    listing: CommercialListingAdminItem,
+    status: 'active' | 'rejected' | 'archived' | 'pending_review'
+  ) => {
+    const reviewNotes = window.prompt(
+      status === 'active'
+        ? 'Explain the evidence review supporting publication. This remains source-reported, not independently verified:'
+        : 'Record the reason for this listing decision:'
+    );
+    if (!reviewNotes?.trim()) return;
+    setActionBusy(`commercial-listing-${listing.id}`);
+    setFeedback(null);
+    try {
+      const token = await getIdToken();
+      const response = await apiFetch(`/api/admin/commercial/listings/${listing.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status, reviewNotes: reviewNotes.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Listing review failed.');
+      setFeedback(`Listing “${result.listing.name}” moved to ${result.listing.status}. Historical before/after state was recorded in the audit log.`);
+      await loadAdminData();
+      onDataChanged();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'Listing review failed.');
     } finally {
       setActionBusy(null);
     }
@@ -566,6 +624,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
             { id: 'sources', label: 'Sources & Jobs' },
             { id: 'verification', label: 'Verification & Publish' },
             { id: 'announcements', label: `Announcements (${data.announcements.length})` },
+            { id: 'commercial', label: `Commercial Listings (${commercialListings.length})` },
             {
               id: 'submissions',
               label: `Submissions (${submissions.filter((s) => s.status === 'pending_review').length})`,
@@ -944,6 +1003,59 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
               </article>
             ))}
           </div>
+        </div>
+      )}
+
+      {tab === 'commercial' && (
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <h3 className="text-sm font-semibold text-slate-900">Commercial listing review</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Listings remain private while pending. Publishing means source-reported and evidence-backed; it does not mean independently verified. Sponsored placements remain separately disclosed and excluded from factual rankings.
+            </p>
+          </div>
+          {commercialListings.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
+              No commercial listings have been submitted. New listings will appear here after an authorized evidence-backed submission.
+            </div>
+          ) : commercialListings.map((listing) => (
+            <article key={listing.id} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-sm font-semibold text-slate-900">{listing.name}</h4>
+                    <span className="text-[10px] rounded bg-slate-100 px-2 py-1 uppercase tracking-wide text-slate-600">{listing.status.replace(/_/g, ' ')}</span>
+                    {listing.isSponsored && <span className="text-[10px] rounded bg-amber-50 px-2 py-1 text-amber-800">Sponsored · disclosed</span>}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">{listing.listingType.replace(/_/g, ' ')} · {listing.sector} · {listing.region}</p>
+                </div>
+                <span className="text-[10px] text-slate-500">Record #{listing.id} · {listing.verificationStatus}</span>
+              </div>
+              <p className="text-xs text-slate-700">{listing.summary}</p>
+              <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600 space-y-1">
+                <p>Publisher: {listing.sourceName || 'Unknown / not supplied'}</p>
+                <p>Source publication date: {listing.sourcePublishedAt || 'Unknown / not supplied'}</p>
+                <p>Geographic scope: {listing.geographicScope || 'Unknown / not supplied'}</p>
+                <p>Disclosure: {listing.disclosureLabel || (listing.isSponsored ? 'Disclosure not supplied' : 'Not sponsored')}</p>
+                {listing.sourceUrl ? <a href={listing.sourceUrl} target="_blank" rel="noreferrer" className="inline-block underline text-[#084868] break-all">Open evidence source</a> : <p>Evidence URL: Not supplied</p>}
+                {listing.websiteUrl && <a href={listing.websiteUrl} target="_blank" rel="noreferrer" className="inline-block underline text-[#084868] break-all">Open listing website</a>}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {listing.status !== 'active' && (
+                  <button type="button" disabled={!!actionBusy} onClick={() => handleReviewCommercialListing(listing, 'active')} className="px-3 py-1.5 rounded-md bg-[#084868] text-white text-xs disabled:opacity-50">Publish with evidence</button>
+                )}
+                {listing.status !== 'rejected' && (
+                  <button type="button" disabled={!!actionBusy} onClick={() => handleReviewCommercialListing(listing, 'rejected')} className="px-3 py-1.5 rounded-md border border-slate-300 text-slate-700 text-xs disabled:opacity-50">Reject</button>
+                )}
+                {listing.status !== 'archived' && (
+                  <button type="button" disabled={!!actionBusy} onClick={() => handleReviewCommercialListing(listing, 'archived')} className="px-3 py-1.5 rounded-md border border-slate-300 text-slate-700 text-xs disabled:opacity-50">Archive</button>
+                )}
+                {(listing.status === 'rejected' || listing.status === 'archived') && (
+                  <button type="button" disabled={!!actionBusy} onClick={() => handleReviewCommercialListing(listing, 'pending_review')} className="px-3 py-1.5 rounded-md border border-slate-300 text-slate-700 text-xs disabled:opacity-50">Return to review</button>
+                )}
+              </div>
+            </article>
+          ))}
         </div>
       )}
 
