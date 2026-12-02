@@ -34,6 +34,7 @@ try {
         deviceScaleFactor: 1,
       });
       const errors = [];
+      const consoleErrors = [];
       const failedResources = [];
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('requestfailed', (request) => {
@@ -58,7 +59,7 @@ try {
         }
       });
       page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
+        if (message.type() === 'error') consoleErrors.push(message.text());
       });
       let responseStatus = null;
       try {
@@ -82,6 +83,7 @@ try {
         screenshot: `${viewport.name}-${name}.png`,
         responseStatus,
         pageErrors: errors,
+        consoleErrors,
         failedResources,
       });
       await page.close();
@@ -95,6 +97,6 @@ await writeFile(
   'artifacts/visual-review/results.json',
   JSON.stringify({ baseUrl, capturedAt: new Date().toISOString(), results }, null, 2),
 );
-const failed = results.filter((result) => result.responseStatus !== 200 || result.pageErrors.length > 0);
+const failed = results.filter((result) => result.responseStatus !== 200 || result.pageErrors.length > 0 || result.failedResources.length > 0);
 console.log(JSON.stringify({ captured: results.length, failed: failed.length, failures: failed }, null, 2));
 if (failed.length > 0) process.exitCode = 1;
