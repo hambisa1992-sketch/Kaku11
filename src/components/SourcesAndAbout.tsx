@@ -113,9 +113,7 @@ export function SourceRegistryView({
           KAKU Source Health Dashboard & Registry
         </h2>
         <p className="text-sm text-slate-600 mt-1 max-w-3xl">
-          Every source monitored by KAKU Ethiopia is tested against real endpoints and graded for
-          authority, licensing, and collection health. KAKU stores metadata, original URLs, and
-          permitted excerpts—never republishing copyrighted full articles.
+          Sources registered by authorized editors are tracked for publisher metadata, access conditions and collection health. KAKU stores source URLs and permitted excerpts rather than republishing copyrighted full articles.
         </p>
       </div>
 
@@ -202,10 +200,18 @@ export function SourceRegistryView({
 
         <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
           <Activity className="w-3.5 h-3.5 text-[#2592B1]" />
-          <span>Showing {filteredSources.length} verified registry entries</span>
+          <span>Showing {filteredSources.length} registered source entries</span>
         </span>
       </div>
 
+      {filteredSources.length === 0 ? (
+        <EvidenceEmptyState
+          title={sources.length === 0 ? 'No source feeds have been registered yet' : 'No sources match this health filter'}
+          description={sources.length === 0
+            ? 'Editors must register and authorize source feeds before collection begins. KAKU does not invent publisher entries or collection history.'
+            : 'Choose another health filter to inspect the registered source feeds.'}
+        />
+      ) : (
       <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
         <table className="w-full text-left text-xs sm:text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs">
@@ -309,6 +315,7 @@ export function SourceRegistryView({
           </tbody>
         </table>
       </div>
+      )}
     </section>
   );
 }
