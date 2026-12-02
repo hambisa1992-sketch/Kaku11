@@ -148,38 +148,50 @@ export function NationalIntelligenceView({
   const [emergencyNotice, setEmergencyNotice] = useState('');
 
   const loadMemory = async () => {
-    const params = new URLSearchParams();
-    if (memClassification !== 'all') params.set('classification', memClassification);
-    if (memImplStatus !== 'all') params.set('implementationStatus', memImplStatus);
-    if (memQuery.trim()) params.set('q', memQuery.trim());
-    const res = await apiFetch(`/api/memory?${params.toString()}`);
-    if (res.ok) {
-      const data = await res.json();
-      setMemoryRecords(data.records || []);
-      setMemorySummary(data.summary || null);
+    try {
+      const params = new URLSearchParams();
+      if (memClassification !== 'all') params.set('classification', memClassification);
+      if (memImplStatus !== 'all') params.set('implementationStatus', memImplStatus);
+      if (memQuery.trim()) params.set('q', memQuery.trim());
+      const res = await apiFetch(`/api/memory?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setMemoryRecords(data.records || []);
+        setMemorySummary(data.summary || null);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load National Memory records.');
     }
   };
 
   const loadAssets = async () => {
-    const params = new URLSearchParams();
-    if (assetStatusFilter !== 'all') params.set('status', assetStatusFilter);
-    if (assetCategoryFilter !== 'all') params.set('category', assetCategoryFilter);
-    const res = await apiFetch(`/api/assets?${params.toString()}`);
-    if (res.ok) {
-      const data = await res.json();
-      setAssets(data.assets || []);
-      setAssetStatusSummary(data.statusSummary || {});
+    try {
+      const params = new URLSearchParams();
+      if (assetStatusFilter !== 'all') params.set('status', assetStatusFilter);
+      if (assetCategoryFilter !== 'all') params.set('category', assetCategoryFilter);
+      const res = await apiFetch(`/api/assets?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setAssets(data.assets || []);
+        setAssetStatusSummary(data.statusSummary || {});
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load national asset records.');
     }
   };
 
   const loadBenchmarks = async () => {
-    const params = new URLSearchParams();
-    if (benchmarkTopic !== 'all') params.set('topic', benchmarkTopic);
-    if (selectedCountries.length > 0) params.set('countries', selectedCountries.join(','));
-    const res = await apiFetch(`/api/benchmarks?${params.toString()}`);
-    if (res.ok) {
-      const data = await res.json();
-      setBenchmarks(data.comparisons || []);
+    try {
+      const params = new URLSearchParams();
+      if (benchmarkTopic !== 'all') params.set('topic', benchmarkTopic);
+      if (selectedCountries.length > 0) params.set('countries', selectedCountries.join(','));
+      const res = await apiFetch(`/api/benchmarks?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setBenchmarks(data.comparisons || []);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load international benchmark records.');
     }
   };
 
