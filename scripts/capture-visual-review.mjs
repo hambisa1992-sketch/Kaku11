@@ -76,6 +76,19 @@ try {
           animations: 'disabled',
           timeout: 20000,
         });
+        if (name === 'domains-economy') {
+          const contributionButton = page.getByRole('button', { name: /Submit Knowledge \/ Listing/i });
+          if (await contributionButton.count()) {
+            await contributionButton.click();
+            await page.waitForTimeout(350);
+            await page.screenshot({
+              path: `artifacts/visual-review/${viewport.name}-contribution-evidence-form.png`,
+              fullPage: true,
+              animations: 'disabled',
+              timeout: 20000,
+            });
+          }
+        }
       } catch (error) {
         errors.push(error instanceof Error ? error.message : String(error));
       }
