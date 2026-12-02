@@ -438,7 +438,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
 
   return (
     <div className="space-y-8">
-      <section className="relative isolate min-h-[540px] overflow-hidden rounded-[1.5rem] bg-[#07364D] text-white shadow-xl sm:min-h-[600px]">
+      <section className="kaku-origins-hero relative isolate min-h-[580px] overflow-hidden rounded-[1.5rem] bg-[#07364D] text-white shadow-[0_30px_90px_-35px_rgba(4,35,49,.65)] sm:min-h-[650px]">
         <div className="absolute inset-0 -z-10">
           {heroPhoto?.url && (
             <img
@@ -448,24 +448,29 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
               className="kaku-tourism-hero-image h-full w-full object-cover"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#061F2B]/85 via-[#062F43]/45 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#041D2B]/90 via-[#062F43]/58 to-[#062F43]/10" />
+          <div className="kaku-origins-contours absolute inset-0 pointer-events-none" aria-hidden="true" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#061F2B]/85 via-transparent to-[#061F2B]/10" />
         </div>
-        <div className="relative flex min-h-[540px] flex-col justify-between px-6 py-7 sm:min-h-[600px] sm:px-12 sm:py-10">
+        <div className="relative flex min-h-[580px] flex-col justify-between px-6 py-7 sm:min-h-[650px] sm:px-14 sm:py-11">
           <div className="flex items-center justify-between gap-3">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#062F43]/45 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] text-white backdrop-blur-md"><Sparkles className="h-4 w-4 text-[#F0CD7A]" /> KAKU · Discover Ethiopia</p>
-            <span className="hidden rounded-full border border-white/25 bg-[#062F43]/40 px-4 py-2 text-xs text-white/90 backdrop-blur-md sm:inline-flex">Real places. Rich stories. Better journeys.</span>
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#062F43]/45 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.24em] text-white backdrop-blur-md"><Sparkles className="h-4 w-4 text-[#F0CD7A]" /> The cradle of humankind</p>
+            <span className="hidden rounded-full border border-white/25 bg-[#062F43]/40 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/90 backdrop-blur-md sm:inline-flex">KAKU Ethiopia · Independent discovery</span>
           </div>
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-end">
             <div className="max-w-3xl kaku-tourism-reveal">
-              <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.02] tracking-tight drop-shadow-lg sm:text-6xl lg:text-7xl">Ethiopia is more than a destination.</h1>
-              <p className="mt-5 max-w-2xl text-base leading-7 text-white drop-shadow sm:text-lg">Explore documented places, living cultures and landscapes across Ethiopia, with evidence and information gaps clearly identified.</p>
-              <button type="button" onClick={() => document.getElementById("tourism-search")?.focus()} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#E9C779] px-6 py-3.5 text-sm font-bold text-[#07364D] shadow-lg transition hover:-translate-y-0.5 hover:bg-white"><Search className="h-4 w-4" /> Explore Ethiopia</button>
+              <p className="mb-3 text-sm font-semibold tracking-[0.04em] text-[#F3D58E] drop-shadow">Welcome to the</p>
+              <h1 className="max-w-3xl font-editorial text-5xl font-semibold leading-[.98] tracking-[-.045em] text-white drop-shadow-lg sm:text-7xl lg:text-[5.6rem]">Land of<br className="hidden sm:block" /> Origins<span className="text-[#E7C477]">.</span></h1>
+              <p className="mt-6 max-w-2xl text-base leading-7 text-white/90 drop-shadow sm:text-lg">Ancient stories. Living cultures. Extraordinary landscapes. Discover Ethiopia through real places, source-backed stories and journeys that go beyond the familiar.</p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => document.getElementById("tourism-search")?.focus()} className="inline-flex items-center gap-2 rounded-full bg-[#E8C477] px-6 py-3.5 text-sm font-bold text-[#07364D] shadow-lg transition hover:-translate-y-0.5 hover:bg-white"><Search className="h-4 w-4" /> Explore destinations</button>
+                <button type="button" onClick={() => onAskAssistant('Help me discover Ethiopia. Ask about my interests, travel dates and starting point, then suggest source-backed destinations and experiences. Clearly label unknowns and never invent services or current conditions.')} className="inline-flex items-center gap-2 rounded-full border border-white/55 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20">Find your journey <ArrowUpRight className="h-4 w-4" /></button>
+              </div>
             </div>
             <div className="rounded-2xl border border-white/25 bg-[#062F43]/55 p-4 shadow-xl backdrop-blur-md kaku-tourism-reveal-delay">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F0CD7A]">Now discovering</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F0CD7A]">A closer look</p>
               <p className="mt-2 text-lg font-bold leading-snug">{heroPhoto?.destinationTitle || 'Ethiopia'}</p>
-              <p className="mt-1 text-xs leading-5 text-white/80">{heroPhoto?.caption || 'Explore places across Ethiopia'}</p>
+              <p className="mt-1 text-xs leading-5 text-white/80">{heroPhoto?.caption || 'Explore the stories, places and cultures of Ethiopia through the records currently available in KAKU.'}</p>
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/20 pt-3">
                 <div><p className="text-2xl font-extrabold">{destinationProfiles.length}</p><p className="text-[10px] text-white/75">Destination places</p></div>
                 <div><p className="text-2xl font-extrabold">{regionsCovered}</p><p className="text-[10px] text-white/75">Regions represented</p></div>
@@ -606,16 +611,16 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
             </div>
             <span className="text-xs text-slate-500">{filteredDestinations.length} destination places to explore</span>
           </div>
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 lg:grid-cols-12">
             {filteredDestinations.map((place, index) => (
               <button
                 key={place.slug}
                 type="button"
                 onClick={() => setSelectedSlug(place.slug)}
-                className="kaku-tourism-card group overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition-all hover:border-[#9CCBD7] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2592B1] focus-visible:ring-offset-2"
+                className={`kaku-tourism-card group overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition-all hover:border-[#9CCBD7] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2592B1] focus-visible:ring-offset-2 ${index === 0 ? 'lg:col-span-7 lg:row-span-2' : 'lg:col-span-5'}`}
                 style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }}
               >
-                <div className="relative h-56 overflow-hidden bg-[#EAF2F3]">
+                <div className={`relative overflow-hidden bg-[#EAF2F3] ${index === 0 ? 'h-72 sm:h-96' : 'h-56'}`}>
                   {place.details?.photos?.[0]?.url ? (
                     <img src={place.details.photos[0].url} alt={place.details.photos[0].alt || place.title} loading="lazy" className="kaku-tourism-card-image h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                   ) : (
@@ -626,7 +631,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
                   <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-medium text-slate-700">{evidenceStatusLabel(place.verificationStatus)}</span>
                 </div>
                 <div className="p-5">
-                  <h3 className="font-editorial text-xl font-semibold leading-snug text-slate-900">{place.title}</h3>
+                  <h3 className={`font-editorial font-semibold leading-snug text-slate-900 ${index === 0 ? 'text-2xl sm:text-3xl' : 'text-xl'}`}>{place.title}</h3>
                   <p className="mt-2 text-xs text-slate-500">{[place.village, place.kebele, place.locality, place.woreda, place.zoneOrCity, place.region].filter(Boolean).join(' · ')}</p>
                   <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{place.summary}</p>
                   <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#084868]">Explore destination <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" /></span>
