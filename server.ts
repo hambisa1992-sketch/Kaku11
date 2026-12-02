@@ -846,6 +846,8 @@ app.patch('/api/admin/tourism/intake/:id/review', requireAuth, requireRole(['adm
   const parsed = tourismIntakeReviewSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid review decision.' });
   try {
+    const [previous] = await db.select().from(tourismDestinationIntake).where(eq(tourismDestinationIntake.id, id)).limit(1);
+    if (!previous) return res.status(404).json({ error: 'Destination suggestion not found.' });
     const [updated] = await db.update(tourismDestinationIntake).set({
       status: parsed.data.status,
       reviewerNotes: sanitizeUntrustedText(parsed.data.reviewerNotes, 1500),
@@ -853,6 +855,11 @@ app.patch('/api/admin/tourism/intake/:id/review', requireAuth, requireRole(['adm
       reviewedAt: new Date(),
     }).where(eq(tourismDestinationIntake.id, id)).returning();
     if (!updated) return res.status(404).json({ error: 'Destination suggestion not found.' });
+    await recordAudit(req.dbUser, 'REVIEW_TOURISM_DESTINATION_INTAKE', 'tourism_destination_intake', String(id), {
+      before: { status: previous.status, reviewerNotes: previous.reviewerNotes },
+      after: { status: updated.status, reviewerNotes: updated.reviewerNotes },
+      sourceUrl: updated.sourceUrl,
+    });
     return res.json({
       submission: updated,
       message: parsed.data.status === 'approved_for_editorial_import'
@@ -1260,7 +1267,7 @@ const createSourceSchema = z.object({
   language: z.string().min(2).max(10).default('en'),
   publisher: z.string().min(2).max(120),
   sourceType: z.enum(['api', 'rss', 'web_public', 'institutional_report']),
-  reliabilityScore: z.number().int().min(10).max(100).default(80),
+  reliabilityScore: z.number().int().min(10).max(100).optional().nullable(),
   integrationMethod: z.string().min(2).max(160),
   accessNotes: z.string().min(2).max(300),
   collectionFrequencyMinutes: z.number().int().min(15).max(10080).default(360),
@@ -1277,8 +1284,9 @@ app.post(
     }
 
     try {
-      const reliabilityTier =
-        parsed.data.reliabilityScore >= 90
+      const reliabilityTier = parsed.data.reliabilityScore == null
+        ? 'not_assessed'
+        : parsed.data.reliabilityScore >= 90
           ? 'official'
           : parsed.data.reliabilityScore >= 80
             ? 'high'
