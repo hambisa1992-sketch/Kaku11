@@ -1098,13 +1098,8 @@ export function NationalIntelligenceView({
 
               {assets.length === 0 ? (
                 <EvidenceEmptyState
-                  title="No evidence-reviewed national assets are available yet"
-                  description="Assets will appear after their identity, location, lifecycle status and source evidence have been reviewed. Missing capacity, cost and coordinates remain unknown."
-                />
-              ) : assets.length === 0 && assetCategoryFilter !== 'all' ? (
-                <EvidenceEmptyState
-                  title="No assets match this category"
-                  description="Choose another category or return to all asset categories. KAKU does not fill category gaps with examples."
+                  title="No evidence-reviewed national assets are available for this selection"
+                  description="Assets appear only after their identity, location, lifecycle status and source evidence have been reviewed. Try another filter or return after new records have been collected."
                 />
               ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
