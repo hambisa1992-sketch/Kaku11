@@ -374,6 +374,12 @@ export function AboutAndCommercialView({ tiers }: { tiers: CommercialTierItem[] 
           </p>
         </div>
 
+        {tiers.length === 0 ? (
+          <EvidenceEmptyState
+            title="Commercial access tiers have not been configured"
+            description="KAKU will display tier names, limits and features only when an authorized commercial configuration is available. No prices or service limits are invented here."
+          />
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {tiers.map((tier) => (
             <div
@@ -399,6 +405,7 @@ export function AboutAndCommercialView({ tiers }: { tiers: CommercialTierItem[] 
             </div>
           ))}
         </div>
+        )}
       </section>
     </div>
   );
