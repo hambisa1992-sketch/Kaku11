@@ -7,6 +7,7 @@ import {
   normalizeAiDiscoveryStatus,
   normalizeGeographicScope,
   hasPublicFactualProvenance,
+  hasValidCoordinates,
 } from '../src/lib/evidencePolicy.ts';
 
 test('factual publication requires source URL, publisher, publication date and geographic scope', () => {
@@ -84,4 +85,16 @@ test('public factual retrieval requires a source, publisher, date or reporting p
   assert.equal(hasPublicFactualProvenance({ ...complete, reviewStatus: 'pending_review' }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, reviewStatus: 'draft' }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, reviewStatus: 'archived' }), false);
+});
+
+
+test('map coordinates must be complete, finite and within geographic bounds', () => {
+  assert.equal(hasValidCoordinates(9.03, 38.74), true);
+  assert.equal(hasValidCoordinates(-90, -180), true);
+  assert.equal(hasValidCoordinates(90, 180), true);
+  assert.equal(hasValidCoordinates(null, 38.74), false);
+  assert.equal(hasValidCoordinates(9.03, null), false);
+  assert.equal(hasValidCoordinates(Number.NaN, 38.74), false);
+  assert.equal(hasValidCoordinates(91, 38.74), false);
+  assert.equal(hasValidCoordinates(9.03, 181), false);
 });
