@@ -351,7 +351,7 @@ export function DomainExperienceView({
         </div>
       </div>
 
-      {loadError && (
+      {loadError && !loadError.includes('isolated from the production API') && (
         <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 text-sm">
           {loadError}
         </div>
