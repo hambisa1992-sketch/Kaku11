@@ -16,7 +16,8 @@
     "db:migrate": "drizzle-kit migrate --config=src/db/drizzle.config.ts",
     "db:check": "drizzle-kit check --config=src/db/drizzle.config.ts",
     "test:integration": "node --import tsx --test tests/evidenceIntegration.test.ts",
-    "db:migrate:evidence-schema": "tsx scripts/migrate-evidence-schema.ts"
+    "db:migrate:evidence-schema": "tsx scripts/migrate-evidence-schema.ts",
+    "db:migrate:domain-profiles": "tsx scripts/migrate-domain-profiles.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
