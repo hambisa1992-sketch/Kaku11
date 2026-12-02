@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { apiFetch } from '../lib/api';
 import { ArrowUpRight, Compass, MapPin, Route, Search, X, Sparkles } from 'lucide-react';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 type LocalService = {
   name: string;
