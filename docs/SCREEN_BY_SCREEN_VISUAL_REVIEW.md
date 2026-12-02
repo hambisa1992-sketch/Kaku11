@@ -85,7 +85,8 @@ Routes to inspect in that preview:
 
 ## Findings and remaining limits
 
-- Explicit empty states were added or improved for the knowledge graph, map, project tracker, business directory, National Memory, regional/sector coverage, city profiles, assets, benchmarks, observatory, jobs/skills, public services, and climate/resilience.
+- Explicit empty states were added or improved for the knowledge graph, map, project tracker, business directory, National Memory, regional/sector coverage, city profiles, assets, benchmarks, observatory, jobs/skills, public services, climate/resilience, source registry and commercial tiers.
+- The map no longer uses a fixed national bounding box or hardcoded latitude/longitude graticule; its viewport is derived from the current reviewed coordinates only.
 - The tourism catalogue, Knowledge Explorer, and several Intelligence Hub sections already had empty or coverage-gap notices.
 - The editor queue now exposes missing source metadata, and direct knowledge creation no longer offers self-assigned VERIFIED or CORROBORATED states.
 - The benchmark peer selector now derives available peers from returned comparison records rather than a fixed peer-country list.
