@@ -1,0 +1,64 @@
+name: Run tourism database migration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaku-tourism-database-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate-tourism:
+    name: Apply additive tourism intake migration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SQL_HOST: ${{ secrets.SQL_HOST }}
+      SQL_PORT: ${{ secrets.SQL_PORT }}
+      SQL_USER: ${{ secrets.SQL_USER }}
+      SQL_PASSWORD: ${{ secrets.SQL_PASSWORD }}
+      SQL_DB_NAME: ${{ secrets.SQL_DB_NAME }}
+      SQL_SSL: ${{ secrets.SQL_SSL || 'true' }}
+      SQL_ADMIN_USER: ${{ secrets.SQL_ADMIN_USER }}
+      SQL_ADMIN_PASSWORD: ${{ secrets.SQL_ADMIN_PASSWORD }}
+    steps:
+      - name: Check out KAKU
+        uses: actions/checkout@v4
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Validate required database settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SQL_HOST SQL_DB_NAME; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required GitHub Actions secret: ${name}"
+              exit 1
+            fi
+          done
+          if [[ -z "$SQL_USER" && -z "$SQL_ADMIN_USER" ]]; then
+            echo "::error::Set SQL_USER or SQL_ADMIN_USER."
+            exit 1
+          fi
+          if [[ -z "$SQL_PASSWORD" && -z "$SQL_ADMIN_PASSWORD" ]]; then
+            echo "::error::Set SQL_PASSWORD or SQL_ADMIN_PASSWORD."
+            exit 1
+          fi
+          if [[ -n "$SQL_PORT" ]] && ! [[ "$SQL_PORT" =~ ^[0-9]+$ ]]; then
+            echo "::error::SQL_PORT must be a number."
+            exit 1
+          fi
+          echo "Required database settings are present. Secret values are not displayed."
+
+      - name: Run the idempotent tourism migration
+        run: bun run db:migrate:tourism

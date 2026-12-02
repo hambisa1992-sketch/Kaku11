@@ -305,3 +305,21 @@ button { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .kaku-view { animation: none !important; }
 }
+
+
+/* Land of Origins tourism editorial treatment */
+.kaku-origins-hero {
+  background: radial-gradient(ellipse at 78% 22%, rgba(48, 139, 153, .34), transparent 36%), radial-gradient(ellipse at 8% 92%, rgba(184, 149, 80, .16), transparent 34%), linear-gradient(118deg, #061f2b 0%, #07384b 54%, #0b5364 100%);
+}
+.kaku-origins-contours {
+  opacity: .2;
+  background-image: repeating-radial-gradient(ellipse at 76% 48%, transparent 0 28px, rgba(255,255,255,.22) 29px 30px, transparent 31px 48px), linear-gradient(115deg, transparent 45%, rgba(255,255,255,.08) 45.2%, transparent 45.6%);
+  mask-image: linear-gradient(90deg, transparent 18%, black 70%);
+}
+.kaku-origins-hero h1 { max-width: 11ch; text-wrap: balance; }
+.kaku-view-tourism .kaku-tourism-card { border-radius: 1.35rem; border-color: #d8e3e4; box-shadow: 0 16px 38px -30px rgba(6, 45, 60, .48); }
+.kaku-view-tourism .kaku-tourism-card > div:last-child { padding: clamp(1rem, 2.3vw, 1.5rem); }
+.kaku-view-tourism .kaku-tourism-card-image { transition: transform .8s cubic-bezier(.2,.7,.25,1), filter .5s ease; }
+.kaku-view-tourism .kaku-tourism-card:hover .kaku-tourism-card-image { filter: saturate(1.06); }
+@media (max-width: 1023px) { .kaku-view-tourism .kaku-tourism-card { grid-column: span 1 / span 1; } .kaku-view-tourism .kaku-tourism-card:first-child { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .kaku-origins-hero { border-radius: 1.15rem; } .kaku-origins-contours { opacity: .13; } }
