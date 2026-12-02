@@ -396,7 +396,7 @@ export function BusinessMarketplaceView() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              All Categories (17)
+              All Categories
             </button>
             {categories.map((cat) => (
               <button
