@@ -135,6 +135,9 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
         apiFetch('/api/admin/submissions', {
           headers: { Authorization: `Bearer ${token}` },
         }),
+        apiFetch('/api/admin/commercial/listings', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
       ]);
       if (res.ok) {
         setData(await res.json());
@@ -142,6 +145,10 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
       if (subRes.ok) {
         const subJson = (await subRes.json()) as { submissions: CommunitySubmissionItem[] };
         setSubmissions(subJson.submissions || []);
+      }
+      if (listingRes.ok) {
+        const listingJson = (await listingRes.json()) as { listings: CommercialListingAdminItem[] };
+        setCommercialListings(listingJson.listings || []);
       }
       if (profile?.role === 'admin') {
         const uRes = await apiFetch('/api/admin/users', {
