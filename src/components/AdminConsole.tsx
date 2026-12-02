@@ -90,7 +90,8 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   const [revisionReason, setRevisionReason] = useState('');
   const [revisionStatus, setRevisionStatus] = useState<'VERIFIED' | 'CORROBORATED' | 'PUBLISHED' | 'DISPUTED' | 'OUTDATED'>('CORROBORATED');
   const [data, setData] = useState<AdminDashboardPayload | null>(null);
-  const [submissions, setSubmissions] = useState<CommunitySubmissionItem[]>([]);\n  const [commercialListings, setCommercialListings] = useState<CommercialListingAdminItem[]>([]);
+  const [submissions, setSubmissions] = useState<CommunitySubmissionItem[]>([]);
+  const [commercialListings, setCommercialListings] = useState<CommercialListingAdminItem[]>([]);
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
   const [qaResult, setQaResult] = useState<QaBenchmarkResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -615,7 +616,8 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
           [
             { id: 'sources', label: 'Sources & Jobs' },
             { id: 'verification', label: 'Verification & Publish' },
-            { id: 'announcements', label: `Announcements (${data.announcements.length})` },\n            { id: 'commercial', label: `Commercial Listings (${commercialListings.length})` },
+            { id: 'announcements', label: `Announcements (${data.announcements.length})` },
+            { id: 'commercial', label: `Commercial Listings (${commercialListings.length})` },
             {
               id: 'submissions',
               label: `Submissions (${submissions.filter((s) => s.status === 'pending_review').length})`,
