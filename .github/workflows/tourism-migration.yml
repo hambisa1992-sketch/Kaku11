@@ -71,3 +71,6 @@ jobs:
 
       - name: Align Ethiopia regions with the application schema
         run: bun run db:migrate:ethiopia-regions
+
+      - name: Align entity link evidence columns with the application schema
+        run: bun run db:migrate:entity-links
