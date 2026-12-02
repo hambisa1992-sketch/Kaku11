@@ -442,8 +442,14 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
         </section>}
       </section>
 
-      {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</div>}
+      {error && !error.includes('isolated from the production API') && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</div>}
       {loading && <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading the national destination catalogue…</div>}
+      {!loading && error?.includes('isolated from the production API') && (
+        <EvidenceEmptyState
+          title="Live destination records are not connected in this preview"
+          description="The branch preview is isolated from production data. Configure a staging API to inspect reviewed destination records; no production tourism data is being displayed here."
+        />
+      )}
       {!loading && !error && destinations.length === 0 && (
         <div className="rounded-xl border border-slate-200 bg-white p-7">
           <h2 className="font-semibold text-slate-900">The tourism catalogue is ready for verified destination records</h2>
