@@ -207,7 +207,7 @@ function KakuPlatform() {
           <button
             type="button"
             onClick={() => navigateToView('intelligence')}
-            className="text-lg font-bold tracking-tight text-[#084868] font-editorial whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex flex-col items-start text-left text-lg font-bold tracking-tight text-[#084868] font-editorial whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>KAKU Ethiopia</span>
             <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8A6B2E]">
@@ -392,7 +392,7 @@ function KakuPlatform() {
                   </div>
                 </div>
                 <div className="relative min-h-[300px] overflow-hidden lg:min-h-full">
-                  <img src={addisSkyline} alt="Urban skyline photograph" className="absolute inset-0 h-full w-full object-cover object-center" />
+                  <img src={addisSkyline} alt="Urban skyline photograph" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#062D43] via-[#062D43]/20 to-transparent lg:bg-gradient-to-r lg:from-[#062D43] lg:via-[#062D43]/20 lg:to-transparent" />
                   <div className="absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-8">
                     <div className="max-w-[260px] rounded-2xl border border-white/20 bg-[#062D43]/75 p-4 shadow-2xl backdrop-blur-md">
