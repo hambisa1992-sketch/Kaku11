@@ -31,6 +31,7 @@ import {
   PublicServiceItem,
 } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 type SubTab =
   | 'observatory'
@@ -99,7 +100,7 @@ export function NationalIntelligenceView({
 
   // Priority 4: Cities & Transformation
   const [cities, setCities] = useState<CityDirectoryItem[]>([]);
-  const [selectedCitySlug, setSelectedCitySlug] = useState<string>('addis-ababa');
+  const [selectedCitySlug, setSelectedCitySlug] = useState<string>('');
   const [cityDossier, setCityDossier] = useState<{
     linkedProjects: Array<{ id: number; name: string; status: string; sector: string }>;
     linkedAssets: NationalAssetItem[];
@@ -115,7 +116,7 @@ export function NationalIntelligenceView({
   // Priority 6: International Benchmarking
   const [benchmarks, setBenchmarks] = useState<BenchmarkComparisonGroup[]>([]);
   const [benchmarkTopic, setBenchmarkTopic] = useState('all');
-  const [selectedCountries, setSelectedCountries] = useState<string[]>(['ETH', 'KEN', 'RWA', 'GHA', 'MAR', 'VNM']);
+  const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
 
   // Phase 3D Addendum: Observatory, Jobs & Skills, Public Services, Climate & Resilience
   const [observatoryProjects, setObservatoryProjects] = useState<ObservatoryProjectItem[]>([]);
@@ -174,7 +175,7 @@ export function NationalIntelligenceView({
   const loadBenchmarks = async () => {
     const params = new URLSearchParams();
     if (benchmarkTopic !== 'all') params.set('topic', benchmarkTopic);
-    params.set('countries', selectedCountries.join(','));
+    if (selectedCountries.length > 0) params.set('countries', selectedCountries.join(','));
     const res = await apiFetch(`/api/benchmarks?${params.toString()}`);
     if (res.ok) {
       const data = await res.json();
@@ -312,7 +313,7 @@ export function NationalIntelligenceView({
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
             Long-term institutional archive preserving dated policies, transparent knowledge-gap telemetry across
-            all 14 regions, canonical city transformation histories, verified national assets, and compatible
+            regional coverage, city transformation histories, verified national assets, and compatible
             peer-country benchmarks.
           </p>
         </div>
@@ -633,6 +634,12 @@ export function NationalIntelligenceView({
               )}
 
               <div className="space-y-3">
+                {memoryRecords.length === 0 && (
+                  <EvidenceEmptyState
+                    title="National Memory has no published records in this view yet"
+                    description="The archive displays source-attributed records that have passed publication review. Pending AI discoveries, incomplete submissions and disputed material are not silently promoted into the public archive."
+                  />
+                )}
                 {memoryRecords.slice(0, 30).map((rec) => (
                   <article
                     key={rec.id}
@@ -739,7 +746,7 @@ export function NationalIntelligenceView({
               <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
                 <div className="p-4 border-b border-slate-200">
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Regional Coverage Matrix (12 Regional States + 2 Chartered Cities)
+                    Regional Coverage Matrix
                   </h3>
                 </div>
                 <table className="w-full text-left text-xs">
@@ -873,7 +880,7 @@ export function NationalIntelligenceView({
                     </div>
 
                     <div className="text-right text-xs">
-                      <span className="text-slate-500 block">2007 Official Census (ESS)</span>
+                      <span className="text-slate-500 block">Historical population reference</span>
                       <span className="font-mono tabular-nums font-semibold text-slate-900 text-sm">
                         {activeCity.populationCensus2007
                           ? activeCity.populationCensus2007.toLocaleString('en-US')
@@ -1013,6 +1020,12 @@ export function NationalIntelligenceView({
             </div>
           )}
 
+          {tab === 'cities' && !activeCity && (
+            <EvidenceEmptyState
+              title="No reviewed city profiles have been collected yet"
+              description="City dossiers appear when a city record has source-backed geographic identity and reviewed supporting information. No city is preselected or inserted as an example."
+            />
+          )}
           {/* TAB 4: NATIONAL ASSET INTELLIGENCE */}
           {tab === 'assets' && (
             <div className="space-y-6">
@@ -1070,6 +1083,12 @@ export function NationalIntelligenceView({
                 </select>
               </div>
 
+              {assets.length === 0 ? (
+                <EvidenceEmptyState
+                  title="No evidence-reviewed national assets are available yet"
+                  description="Assets will appear after their identity, location, lifecycle status and source evidence have been reviewed. Missing capacity, cost and coordinates remain unknown."
+                />
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {assets.map((asset) => (
                   <article key={asset.id} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
@@ -1123,6 +1142,7 @@ export function NationalIntelligenceView({
                   </article>
                 ))}
               </div>
+              )}
             </div>
           )}
 
@@ -1158,7 +1178,11 @@ export function NationalIntelligenceView({
 
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-slate-500">Peers:</span>
-                  {['KEN', 'RWA', 'GHA', 'MAR', 'VNM'].map((code) => {
+                  {Array.from(new Map(
+                    benchmarks.flatMap((group) => group.rows)
+                      .filter((row) => !row.isEthiopia)
+                      .map((row) => [row.countryCode, row.countryName] as const),
+                  ).entries()).map(([code, countryName]) => {
                     const active = selectedCountries.includes(code);
                     return (
                       <button
@@ -1175,13 +1199,19 @@ export function NationalIntelligenceView({
                             : 'bg-white text-slate-500 border-slate-200'
                         }`}
                       >
-                        {code}
+                        {countryName} ({code})
                       </button>
                     );
                   })}
                 </div>
               </div>
 
+              {benchmarks.length === 0 ? (
+                <EvidenceEmptyState
+                  title="No comparable source-reviewed indicators are available yet"
+                  description="Peer comparisons appear only when KAKU has comparable definitions, reference periods, geographic scope and traceable publisher evidence. Missing series are not ranked or estimated."
+                />
+              ) : (
               <div className="space-y-5">
                 {benchmarks.map((group) => (
                   <div key={group.indicatorCode} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
@@ -1272,6 +1302,7 @@ export function NationalIntelligenceView({
                   </div>
                 ))}
               </div>
+              )}
             </div>
           )}
 
@@ -1299,6 +1330,12 @@ export function NationalIntelligenceView({
                 </select>
               </div>
 
+              {jobsRecords.filter((r) => jobsSectorFilter === 'all' || r.sector === jobsSectorFilter).length === 0 ? (
+                <EvidenceEmptyState
+                  title="No reviewed jobs or skills records are available in this view"
+                  description="Training pathways and labour-demand records require dated source evidence. KAKU does not invent current vacancies, employer demand or salary figures."
+                />
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {jobsRecords
                   .filter((r) => jobsSectorFilter === 'all' || r.sector === jobsSectorFilter)
@@ -1338,6 +1375,7 @@ export function NationalIntelligenceView({
                     </article>
                   ))}
               </div>
+              )}
             </div>
           )}
 
@@ -1372,6 +1410,12 @@ export function NationalIntelligenceView({
                 </select>
               </div>
 
+              {publicServicesList.filter((s) => serviceCatFilter === 'all' || s.category === serviceCatFilter).length === 0 ? (
+                <EvidenceEmptyState
+                  title="No source-reviewed public service guides are available yet"
+                  description="KAKU will show a guide only when the responsible institution, official channel, eligibility, process, fees and geographic availability are supported by current source evidence. KAKU does not execute government transactions."
+                />
+              ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {publicServicesList
                   .filter((s) => serviceCatFilter === 'all' || s.category === serviceCatFilter)
@@ -1428,6 +1472,7 @@ export function NationalIntelligenceView({
                     </article>
                   ))}
               </div>
+              )}
             </div>
           )}
 
@@ -1465,6 +1510,12 @@ export function NationalIntelligenceView({
                 </select>
               </div>
 
+              {climateRecords.filter((c) => climateDomainFilter === 'all' || c.hazardOrDomain === climateDomainFilter).length === 0 ? (
+                <EvidenceEmptyState
+                  title="No reviewed climate or resilience records are available in this view"
+                  description="Climate observations, risk assessments and resilience projects require a stated observation period, geographic scope and source. This empty state is not a safety or emergency alert."
+                />
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {climateRecords
                   .filter((c) => climateDomainFilter === 'all' || c.hazardOrDomain === climateDomainFilter)
@@ -1504,6 +1555,7 @@ export function NationalIntelligenceView({
                     </article>
                   ))}
               </div>
+              )}
             </div>
           )}
         </>
