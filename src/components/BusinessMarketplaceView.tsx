@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 interface BusinessCategory {
   id: string;
@@ -450,8 +451,13 @@ export function BusinessMarketplaceView() {
             ))}
           </div>
         ) : businesses.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-sm text-slate-500">
-            No businesses match your current category or search filters.
+          <div className="py-2">
+            <EvidenceEmptyState
+              title={directory.length === 0 ? 'No source-reviewed business listings are available yet' : 'No businesses match these filters'}
+              description={directory.length === 0
+                ? 'Business profiles are shown only after their identity, location and relevant verification evidence have been reviewed. New registrations remain pending review and are not presented as verified suppliers.'
+                : 'Try another category, region or search term. Pending or unsupported listings are not promoted into public discovery.'}
+            />
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
