@@ -14,12 +14,12 @@ Add the following values from the database provider's connection settings:
 | --- | --- | --- |
 | `SQL_HOST` | Yes | Database host name |
 | `SQL_PORT` | No | Database port; defaults to 5432 |
-| `SQL_USER` | Yes | Database username |
-| `SQL_PASSWORD` | Yes | Database password |
+| `SQL_USER` | One of these | Standard database username (or use `SQL_ADMIN_USER`) |
+| `SQL_PASSWORD` | One of these | Standard database password (or use `SQL_ADMIN_PASSWORD`) |
 | `SQL_DB_NAME` | Yes | Database name |
 | `SQL_SSL` | No | Use `true` for TLS (default); use `false` only if the provider requires no TLS |
-| `SQL_ADMIN_USER` | No | Optional migration-specific username; takes precedence over `SQL_USER` |
-| `SQL_ADMIN_PASSWORD` | No | Optional migration-specific password; takes precedence over `SQL_PASSWORD` |
+| `SQL_ADMIN_USER` | One of these | Migration-specific username; takes precedence over `SQL_USER` |
+| `SQL_ADMIN_PASSWORD` | One of these | Migration-specific password; takes precedence over `SQL_PASSWORD` |
 
 Do not put database credentials in source files, workflow YAML, issues, or chat messages.
 
