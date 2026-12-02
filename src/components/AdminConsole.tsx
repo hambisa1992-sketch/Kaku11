@@ -18,6 +18,7 @@ import {
   UserProfile,
 } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceIncompleteNotice } from './EvidenceEmptyState';
 
 interface AdminDashboardPayload {
   sources: SourceRegistryItem[];
@@ -700,6 +701,18 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
                   </div>
                   <h4 className="text-sm font-semibold text-slate-900">{rec.title}</h4>
                   <p className="text-xs text-slate-600">{rec.summary}</p>
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 space-y-1">
+                    <p>Publisher: {rec.sourceName || 'Unknown / not supplied'}</p>
+                    <p>Source URL: {rec.sourceUrl || 'Not supplied'}</p>
+                    <p>Publication date / reporting period: {rec.publishedAt || rec.reportingPeriod || 'Unknown / not supplied'}</p>
+                    <p>Geographic scope: {rec.geographicCoverage || 'Unknown / not supplied'}</p>
+                  </div>
+                  {(!rec.sourceUrl || !rec.sourceName || !(rec.publishedAt || rec.reportingPeriod) || !rec.geographicCoverage) && (
+                    <EvidenceIncompleteNotice
+                      title="Evidence metadata is incomplete"
+                      description="This item remains outside public factual retrieval. An editor must obtain and record the missing source details before publication."
+                    />
+                  )}
                   <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                     <button
                       type="button"
@@ -778,9 +791,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
                 className="px-3 py-2 text-xs border border-slate-200 rounded-lg"
               >
                 <option value="PENDING">PENDING REVIEW</option>
-                <option value="VERIFIED">VERIFIED</option>
-                <option value="CORROBORATED">CORROBORATED</option>
-                <option value="PUBLISHED">PUBLISHED</option>
+                <option value="PUBLISHED">SOURCE-REPORTED / PUBLISHED</option>
               </select>
             </div>
             <div className="grid grid-cols-2 gap-2">
