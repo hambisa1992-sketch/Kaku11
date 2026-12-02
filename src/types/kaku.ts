@@ -377,6 +377,8 @@ export interface EthiopiaRegionItem {
   longitude: number;
   sourceName: string;
   sourceUrl: string;
+  sourcePublishedAt?: string | null;
+  geographicScope?: string | null;
   lastVerifiedAt: string;
 }
 
