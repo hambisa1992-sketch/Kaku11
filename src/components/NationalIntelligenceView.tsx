@@ -466,6 +466,12 @@ export function NationalIntelligenceView({
                 </div>
               )}
 
+              {observatoryProjects.filter((p) => observatoryStatusFilter === 'all' || p.status === observatoryStatusFilter).length === 0 ? (
+                <EvidenceEmptyState
+                  title="No source-reviewed project lifecycle records are available in this view"
+                  description="Announcements, plans, construction, operations, delays and suspensions are shown only when dated source evidence supports the status. A missing record does not mean a project does not exist."
+                />
+              ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {observatoryProjects
                   .filter((p) => observatoryStatusFilter === 'all' || p.status === observatoryStatusFilter)
@@ -504,6 +510,7 @@ export function NationalIntelligenceView({
                     </article>
                   ))}
               </div>
+              )}
             </div>
           )}
 
@@ -816,6 +823,12 @@ export function NationalIntelligenceView({
               </div>
             </div>
           )}
+          {tab === 'coverage' && !coverage && (
+            <EvidenceEmptyState
+              title="Regional coverage data is not available"
+              description="Coverage will appear when source-reviewed region records and linked national records can be retrieved. This may indicate that collection has not begun or that the coverage service is unavailable."
+            />
+          )}
 
           {/* TAB 3: CITIES & TRANSFORMATION */}
           {tab === 'cities' && activeCity && (
@@ -1087,6 +1100,11 @@ export function NationalIntelligenceView({
                 <EvidenceEmptyState
                   title="No evidence-reviewed national assets are available yet"
                   description="Assets will appear after their identity, location, lifecycle status and source evidence have been reviewed. Missing capacity, cost and coordinates remain unknown."
+                />
+              ) : assets.length === 0 && assetCategoryFilter !== 'all' ? (
+                <EvidenceEmptyState
+                  title="No assets match this category"
+                  description="Choose another category or return to all asset categories. KAKU does not fill category gaps with examples."
                 />
               ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
