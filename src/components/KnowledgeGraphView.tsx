@@ -16,6 +16,7 @@ import {
   EntitySummaryItem,
 } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 const ENTITY_TYPES = [
   { id: 'all', label: 'All Types' },
@@ -224,8 +225,13 @@ export function KnowledgeGraphView({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-[640px] overflow-y-auto">
                 {filteredEntities.length === 0 ? (
-                  <div className="p-8 text-center text-sm text-slate-500">
-                    No canonical entities match your filter.
+                  <div className="p-5">
+                    <EvidenceEmptyState
+                      title={entities.length === 0 ? 'The evidence graph is awaiting its first reviewed entities' : 'No entities match these filters'}
+                      description={entities.length === 0
+                        ? 'Canonical entities appear here only after they are linked to source-backed records and pass editorial review. No example institutions, places or projects are inserted.'
+                        : 'Try another entity type or clear the search. Records excluded by evidence and review rules are not shown.'}
+                    />
                   </div>
                 ) : (
                   filteredEntities.map((ent) => (
@@ -255,10 +261,15 @@ export function KnowledgeGraphView({
               </div>
 
               <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-                {detailLoading || !detail ? (
+                {detailLoading ? (
                   <div className="py-16 text-center text-sm text-slate-500">
-                    Loading canonical entity dossier and cross-domain graph...
+                    Loading the selected entity dossier and its source-linked relationships…
                   </div>
+                ) : !detail ? (
+                  <EvidenceEmptyState
+                    title="Select an evidence-backed entity"
+                    description="A dossier appears here when you select a reviewed entity from the registry. If the registry is empty, no dossier is fabricated."
+                  />
                 ) : (
                   <>
                     <div className="border-b border-slate-100 pb-4 space-y-2">
