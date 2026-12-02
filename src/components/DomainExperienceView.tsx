@@ -765,7 +765,7 @@ export function DomainExperienceView({
                       <span className="uppercase tracking-wide font-semibold text-[#084868]">
                         {ent.entityType}
                       </span>
-                      <span className="text-slate-400">{ent.region || 'National'}</span>
+                      <span className="text-slate-400">{ent.region || 'Geographic scope not recorded'}</span>
                     </div>
                     <h4 className="text-base font-semibold text-slate-900 font-editorial">
                       {ent.name}
@@ -838,7 +838,7 @@ export function DomainExperienceView({
                       </p>
                     </div>
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="text-slate-400">{rec.region || 'National'}</span>
+                      <span className="text-slate-400">{rec.geographicCoverage || 'Geographic scope unknown'}</span>
                       <button
                         type="button"
                         onClick={() => openRecordDossier(rec.slug)}
