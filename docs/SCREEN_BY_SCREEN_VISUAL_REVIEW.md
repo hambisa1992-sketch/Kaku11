@@ -89,6 +89,7 @@ Routes to inspect in that preview:
 - The map no longer uses a fixed national bounding box or hardcoded latitude/longitude graticule; its viewport is derived from the current reviewed coordinates only.
 - The tourism catalogue, Knowledge Explorer, and several Intelligence Hub sections already had empty or coverage-gap notices.
 - The editor queue now exposes missing source metadata, and direct knowledge creation no longer offers self-assigned VERIFIED or CORROBORATED states.
+- Community contribution intake now requires source publisher, publication date, source URL, geographic scope and a user-supplied region/locality; it no longer defaults an unknown region to “National”.
 - The benchmark peer selector now derives available peers from returned comparison records rather than a fixed peer-country list.
 - The National Memory city view no longer defaults to a hardcoded city.
 - Added `.github/workflows/visual-review.yml` and `scripts/capture-visual-review.mjs` to capture all ten public routes at desktop and mobile sizes and upload a 14-day GitHub Actions screenshot artifact. This records the current preview state and browser errors; it does not synthesize real national facts.
