@@ -1549,7 +1549,7 @@ export function MarketplaceIntelligenceHub() {
                   value={newLeadForm.contactName}
                   onChange={(e) => setNewLeadForm({ ...newLeadForm, contactName: e.target.value })}
                   className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                  placeholder="e.g. Awash Import Export Manager"
+                  placeholder="Name of the contact or organization"
                 />
               </div>
 
@@ -1562,7 +1562,7 @@ export function MarketplaceIntelligenceHub() {
                     value={newLeadForm.contactPhone}
                     onChange={(e) => setNewLeadForm({ ...newLeadForm, contactPhone: e.target.value })}
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                    placeholder="+251 9..."
+                    placeholder="Include country code"
                   />
                 </div>
                 <div>
@@ -1573,7 +1573,7 @@ export function MarketplaceIntelligenceHub() {
                     value={newLeadForm.contactEmail}
                     onChange={(e) => setNewLeadForm({ ...newLeadForm, contactEmail: e.target.value })}
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                    placeholder="client@domain.et"
+                    placeholder="Contact email address"
                   />
                 </div>
               </div>
@@ -1586,7 +1586,7 @@ export function MarketplaceIntelligenceHub() {
                   value={newLeadForm.serviceRequested}
                   onChange={(e) => setNewLeadForm({ ...newLeadForm, serviceRequested: e.target.value })}
                   className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                  placeholder="e.g. Bulk rebar supply / Conference room booking"
+                  placeholder="Describe the requested product or service"
                 />
               </div>
 
@@ -1597,7 +1597,7 @@ export function MarketplaceIntelligenceHub() {
                   value={newLeadForm.estimatedValue}
                   onChange={(e) => setNewLeadForm({ ...newLeadForm, estimatedValue: e.target.value })}
                   className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm"
-                  placeholder="e.g. 500,000 ETB"
+                  placeholder="Optional; enter the value supplied by the lead"
                 />
               </div>
 
