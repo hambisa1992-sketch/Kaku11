@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { buildEconomicScenarios } from '../src/services/economicOutlook.ts';
 import {
   extractRssItems,
   extractPublisherPublicationDate,
@@ -102,4 +103,34 @@ test('publisher publication metadata is extracted without substituting page upda
 test('invalid or future RSS publication dates remain unknown', () => {
   assert.equal(normalizePublicationDate('2099-01-01'), null);
   assert.equal(normalizePublicationDate('not a date'), null);
+});
+
+
+
+test('economic scenario engine requires enough history and returns ordered bounded paths', async () => {
+  assert.deepEqual(buildEconomicScenarios([
+    { year: 2020, value: 3 }, { year: 2021, value: 4 },
+    { year: 2022, value: 5 }, { year: 2023, value: 6 },
+    { year: 2024, value: 7 },
+  ]), []);
+  const scenarios = buildEconomicScenarios([
+    { year: 2018, value: 4 }, { year: 2019, value: 5 },
+    { year: 2020, value: 4.5 }, { year: 2021, value: 5.5 },
+    { year: 2022, value: 6 }, { year: 2023, value: 6.5 },
+    { year: 2024, value: 7 },
+  ], 3);
+  assert.equal(scenarios.length, 3);
+  assert.deepEqual(scenarios.map((row) => row.year), [2025, 2026, 2027]);
+  for (const row of scenarios) {
+    assert.ok(row.downside < row.baseline);
+    assert.ok(row.baseline < row.upside);
+  }
+
+  const withReportingGap = buildEconomicScenarios([
+    { year: 2019, value: 3 }, { year: 2020, value: 4 },
+    { year: 2021, value: 5 }, { year: 2023, value: 6 },
+    { year: 2025, value: 7 }, { year: 2026, value: 8 },
+  ], 1);
+  assert.equal(withReportingGap[0].year, 2027);
+  assert.equal(withReportingGap[0].baseline, 8.75);
 });

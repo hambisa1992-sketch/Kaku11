@@ -92,6 +92,7 @@ import { getNationalCoverageIntelligence } from './src/services/nationalCoverage
 import { getCitiesDirectory, getCityDossierBySlug } from './src/services/cityIntelligence.ts';
 import { getNationalAssets } from './src/services/nationalAssets.ts';
 import { compareEthiopiaBenchmarks, syncBenchmarksFromWorldBank } from './src/services/internationalBenchmark.ts';
+import { getEthiopiaEconomicOutlook } from './src/services/economicOutlook.ts';
 import {
   getDevelopmentObservatory,
   getProjectObservatoryHistory,
@@ -2440,6 +2441,20 @@ app.get('/api/assets', async (req, res) => {
   } catch (error) {
     console.error('National assets query failed:', error);
     res.status(500).json({ error: 'Failed to load National Asset Intelligence.' });
+  }
+});
+
+app.get('/api/economy/outlook', async (_req, res) => {
+  try {
+    const outlook = await getEthiopiaEconomicOutlook();
+    res.setHeader('Cache-Control', 'public, max-age=900, stale-while-revalidate=3600');
+    res.json(outlook);
+  } catch (error) {
+    console.error('Economic outlook failed:', error);
+    res.status(503).json({
+      error: 'Economic outlook data is temporarily unavailable.',
+      classification: 'No forecast generated because source data could not be retrieved.',
+    });
   }
 });
 
