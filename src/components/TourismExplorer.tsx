@@ -367,7 +367,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
           </div>
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-end">
             <div className="max-w-3xl kaku-tourism-reveal">
-              <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.02] tracking-tight drop-shadow-lg sm:text-6xl lg:text-7xl">Ethiopia is more than a destination.</h1>
+              <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.02] tracking-tight text-white drop-shadow-lg sm:text-6xl lg:text-7xl">Ethiopia is more than a destination.</h1>
               <p className="mt-5 max-w-2xl text-base leading-7 text-white drop-shadow sm:text-lg">From documented urban places and historic settlements to highland landscapes and rural communities—discover Ethiopia through sourced records.</p>
               <button type="button" onClick={() => document.getElementById("tourism-search")?.focus()} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#E9C779] px-6 py-3.5 text-sm font-bold text-[#07364D] shadow-lg transition hover:-translate-y-0.5 hover:bg-white"><Search className="h-4 w-4" /> Explore Ethiopia</button>
             </div>
@@ -584,7 +584,7 @@ export function TourismExplorer({ onAskAssistant }: { onAskAssistant: (prompt: s
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="font-editorial text-xl font-semibold text-slate-900">National coverage, built carefully</h2>
-        <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-600">The region selector exposes Ethiopia’s regional states and chartered cities, including places where KAKU has not yet published a destination profile. A region appearing in the selector does not mean its attractions have already been comprehensively documented. New small and local places can be added as evidence is collected and reviewed.</p>
+        <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-600">Region filters are populated from currently published destination profiles. An area missing from the list is not evidence that it has no places to visit; it means KAKU has not yet published a reviewed destination profile there. New local places can be added as evidence is collected and reviewed.</p>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{knownRegions.map((item) => {
           const count = regionCounts.get(normalizeRegionLabel(item)) || 0;
           const active = normalizeRegionLabel(region) === normalizeRegionLabel(item);
