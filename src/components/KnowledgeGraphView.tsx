@@ -437,7 +437,12 @@ export function KnowledgeGraphView({
             reporting.
           </div>
 
-          {clusters.map((c) => (
+          {clusters.length === 0 ? (
+            <EvidenceEmptyState
+              title="No claims are ready for source corroboration yet"
+              description="Claim comparisons appear after source-backed records are collected and independent origins can be assessed. Repeated copies of one source are not treated as independent confirmation."
+            />
+          ) : clusters.map((c) => (
             <article
               key={c.claimKey}
               className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
@@ -506,6 +511,12 @@ export function KnowledgeGraphView({
             </div>
           </div>
 
+          {listings.length === 0 ? (
+            <EvidenceEmptyState
+              title="No reviewed commercial listings are available yet"
+              description="Commercial opportunities are displayed only when their listing evidence, publisher, geographic scope and review status are available. Sponsored placements remain clearly separated from factual intelligence."
+            />
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {listings.map((item) => (
               <article
@@ -545,6 +556,7 @@ export function KnowledgeGraphView({
               </article>
             ))}
           </div>
+          )}
         </div>
       )}
     </div>
