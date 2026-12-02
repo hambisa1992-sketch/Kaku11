@@ -27,7 +27,7 @@ const successfulDeployments = comments.filter((comment) =>
 const latest = successfulDeployments.at(-1);
 if (!latest) throw new Error('No successful Cloudflare Pages preview comment is available yet.');
 
-const match = latest.body.match(/Preview URL:[\\s\\S]*?<a href=['"]([^'"]+)['"]/i);
+const match = latest.body.match(/Preview URL:[\s\S]*?<a href=['"]([^'"]+)['"]/i);
 if (!match) throw new Error('The latest Cloudflare deployment comment did not contain a preview URL.');
 
 process.stdout.write(match[1]);
