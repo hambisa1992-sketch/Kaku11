@@ -126,6 +126,11 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [jobFilter, setJobFilter] = useState<'all' | 'failed' | 'completed'>('all');
+  const [sourceDraft, setSourceDraft] = useState({
+    name: '', domain: '', feedUrl: '', publisher: '', country: 'Ethiopia',
+    language: 'en', sourceType: 'web_public', integrationMethod: 'Manual editorial review',
+    accessNotes: 'Content rights and reuse permissions not assessed.',
+  });
 
   const [announcementDraft, setAnnouncementDraft] = useState({
     title: '',
@@ -150,6 +155,29 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
     sourceUrl: '',
     publishedAt: '',
   });
+
+  const handleRegisterTourismSource = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setActionBusy('register-tourism-source');
+    setFeedback(null);
+    try {
+      const token = await getIdToken();
+      const response = await apiFetch('/api/admin/sources', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ ...sourceDraft, category: 'tourism', collectionFrequencyMinutes: 360 }),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || 'Source registration failed.');
+      setFeedback('Tourism source registered. It is a discovery lead; rights and factual claims remain unverified.');
+      setSourceDraft({ name: '', domain: '', feedUrl: '', publisher: '', country: 'Ethiopia', language: 'en', sourceType: 'web_public', integrationMethod: 'Manual editorial review', accessNotes: 'Content rights and reuse permissions not assessed.' });
+      await loadAdminData();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'Unable to register tourism source.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
 
   const loadAdminData = async () => {
     setLoading(true);
@@ -716,6 +744,24 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
 
       {tab === 'sources' && (
         <div className="space-y-6">
+          <form onSubmit={handleRegisterTourismSource} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Register a tourism source</h3>
+              <p className="text-xs text-slate-500 mt-1">Registration creates a source lead only. It does not confirm partnership, content rights, reliability or independent verification.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+              <input required minLength={2} value={sourceDraft.name} onChange={(e) => setSourceDraft({ ...sourceDraft, name: e.target.value })} placeholder="Source / portal name" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <input required value={sourceDraft.domain} onChange={(e) => setSourceDraft({ ...sourceDraft, domain: e.target.value })} placeholder="Unique domain (example.org)" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <input required type="url" value={sourceDraft.feedUrl} onChange={(e) => setSourceDraft({ ...sourceDraft, feedUrl: e.target.value })} placeholder="Public source URL" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <input required value={sourceDraft.publisher} onChange={(e) => setSourceDraft({ ...sourceDraft, publisher: e.target.value })} placeholder="Publisher / issuing body" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <input required value={sourceDraft.country} onChange={(e) => setSourceDraft({ ...sourceDraft, country: e.target.value })} placeholder="Country / jurisdiction" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <input required value={sourceDraft.language} onChange={(e) => setSourceDraft({ ...sourceDraft, language: e.target.value })} placeholder="Language code" className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+              <select value={sourceDraft.sourceType} onChange={(e) => setSourceDraft({ ...sourceDraft, sourceType: e.target.value })} className="px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white">
+                <option value="web_public">Public website</option><option value="rss">RSS feed</option><option value="api">API</option><option value="institutional_report">Institutional report</option>
+              </select>
+            </div>
+            <button type="submit" disabled={actionBusy === 'register-tourism-source'} className="rounded-lg bg-[#084868] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{actionBusy === 'register-tourism-source' ? 'Registering…' : 'Register tourism source'}</button>
+          </form>
           <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
