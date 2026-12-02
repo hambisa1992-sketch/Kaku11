@@ -1722,6 +1722,99 @@ app.post(
   }
 );
 
+
+app.get(
+  '/api/admin/commercial/listings',
+  requireAuth,
+  requireRole(['admin', 'editor']),
+  async (_req: AuthRequest, res) => {
+    try {
+      const listings = await db.select().from(commercialListings)
+        .orderBy(desc(commercialListings.createdAt), desc(commercialListings.id))
+        .limit(200);
+      res.json({ listings });
+    } catch (error) {
+      console.error('Admin commercial listings load failed:', error);
+      res.status(500).json({ error: 'Failed to load commercial listing management queue.' });
+    }
+  }
+);
+
+const reviewCommercialListingSchema = z.object({
+  status: z.enum(['pending_review', 'active', 'rejected', 'archived']),
+  reviewNotes: z.string().min(4).max(500),
+});
+
+app.patch(
+  '/api/admin/commercial/listings/:id',
+  requireAuth,
+  requireRole(['admin', 'editor']),
+  async (req: AuthRequest, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid commercial listing ID.' });
+    }
+    const parsed = reviewCommercialListingSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid listing review action.' });
+    }
+    try {
+      const [existing] = await db.select().from(commercialListings)
+        .where(eq(commercialListings.id, id)).limit(1);
+      if (!existing) {
+        return res.status(404).json({ error: 'Commercial listing not found.' });
+      }
+      if (parsed.data.status === 'active') {
+        try {
+          assertFactualProvenance({
+            sourceUrl: existing.sourceUrl,
+            sourcePublisher: existing.sourceName,
+            publishedAt: existing.sourcePublishedAt,
+            geographicScope: existing.geographicScope,
+          });
+        } catch {
+          return res.status(400).json({
+            error: 'Publication is blocked until source URL, publisher, valid publication date and geographic scope are complete.',
+          });
+        }
+        if (!existing.sourceUrl || !isSafeHttpUrl(existing.sourceUrl)) {
+          return res.status(400).json({ error: 'Publication requires a valid public evidence URL.' });
+        }
+      }
+
+      const nextVerificationStatus = parsed.data.status === 'active'
+        ? 'PUBLISHED'
+        : existing.verificationStatus;
+      const [updated] = await db.update(commercialListings)
+        .set({
+          status: parsed.data.status,
+          verificationStatus: nextVerificationStatus,
+        })
+        .where(eq(commercialListings.id, id))
+        .returning();
+
+      await recordAudit(
+        req.dbUser,
+        'REVIEW_COMMERCIAL_LISTING',
+        'commercial_listing',
+        String(id),
+        {
+          reviewNotes: parsed.data.reviewNotes,
+          before: existing,
+          after: updated,
+          publicationClassification: parsed.data.status === 'active'
+            ? 'source_reported_published_not_independently_verified'
+            : undefined,
+        }
+      );
+      res.json({ listing: updated });
+    } catch (error) {
+      console.error('Commercial listing review failed:', error);
+      res.status(500).json({ error: 'Failed to update commercial listing review status.' });
+    }
+  }
+);
+
 app.get(
   '/api/admin/submissions',
   requireAuth,
