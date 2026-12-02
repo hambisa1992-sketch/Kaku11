@@ -25,7 +25,7 @@ import {
 import { AuthRequest, optionalAuth, requireAuth, requireRole } from './src/middleware/auth.ts';
 import { rateLimit } from './src/middleware/rateLimit.ts';
 import { isSafeHttpUrl, sanitizeUntrustedText, sha256, slugify } from './src/lib/security.ts';
-import { assertFactualProvenance, hasPublicFactualProvenance, isCalendarDate } from './src/lib/evidencePolicy.ts';
+import { assertFactualProvenance, hasPublicFactualProvenance, hasValidCoordinates, isCalendarDate } from './src/lib/evidencePolicy.ts';
 import { toPublicRfq } from './src/lib/businessSecurity.ts';
 const hasProjectEvidence = (project: typeof nationalProjects.$inferSelect): boolean =>
   hasPublicFactualProvenance({
@@ -394,7 +394,9 @@ app.get('/api/map', async (req, res) => {
       db.select().from(nationalProjects).where(and(ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED'))),
     ]);
 
-    const projectMarkers = projects.filter(hasProjectEvidence).map((p) => ({
+    const projectMarkers = projects.filter((project) =>
+      hasProjectEvidence(project) && hasValidCoordinates(project.latitude, project.longitude)
+    ).map((p) => ({
       id: `project-${p.id}`,
       name: p.name,
       category: 'project',
@@ -414,7 +416,9 @@ app.get('/api/map', async (req, res) => {
     const locationMarkers =
       category === 'project'
         ? []
-        : locations.filter(hasPublicFactualProvenance).map((l) => ({
+        : locations.filter((location) =>
+          hasPublicFactualProvenance(location) && hasValidCoordinates(location.latitude, location.longitude)
+        ).map((l) => ({
             id: `loc-${l.id}`,
             name: l.name,
             category: l.category,
