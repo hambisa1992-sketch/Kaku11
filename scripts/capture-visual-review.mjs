@@ -88,7 +88,8 @@ try {
               timeout: 20000,
             });
             const dialog = page.getByRole('dialog');
-            await dialog.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+            const scrollPanel = dialog.locator(':scope > div');
+            await scrollPanel.evaluate((element) => { element.scrollTop = element.scrollHeight; });
             await page.waitForTimeout(250);
             await page.screenshot({
               path: `artifacts/visual-review/${viewport.name}-contribution-evidence-form-bottom.png`,
