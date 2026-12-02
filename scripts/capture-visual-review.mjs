@@ -87,6 +87,15 @@ try {
               animations: 'disabled',
               timeout: 20000,
             });
+            const dialog = page.getByRole('dialog');
+            await dialog.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+            await page.waitForTimeout(250);
+            await page.screenshot({
+              path: `artifacts/visual-review/${viewport.name}-contribution-evidence-form-bottom.png`,
+              fullPage: false,
+              animations: 'disabled',
+              timeout: 20000,
+            });
           }
         }
       } catch (error) {
