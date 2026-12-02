@@ -324,7 +324,14 @@ function KakuPlatform() {
 
       {loadError && (
         <div className="max-w-7xl mx-auto w-full px-4 sm:px-8 pt-4">
-          <div role="alert" className="bg-red-50 border border-red-200 text-red-800 text-sm rounded-lg px-4 py-3">
+          <div
+            role="alert"
+            className={`text-sm rounded-lg px-4 py-3 ${
+              loadError.includes('isolated from the production API')
+                ? 'bg-amber-50 border border-amber-200 text-amber-900'
+                : 'bg-red-50 border border-red-200 text-red-800'
+            }`}
+          >
             {loadError}
           </div>
         </div>
