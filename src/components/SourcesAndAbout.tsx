@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Activity, AlertCircle, CheckCircle2, Clock, ExternalLink, Lock, PowerOff, Shield } from 'lucide-react';
 import { CommercialTierItem, SourceHealthSummary, SourceRegistryItem } from '../types/kaku';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 const HEALTH_META: Record<
   string,
