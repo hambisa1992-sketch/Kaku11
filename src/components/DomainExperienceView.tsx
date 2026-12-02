@@ -905,7 +905,7 @@ export function DomainExperienceView({
       {/* Structured Profile Detail Modal */}
       {selectedProfile && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[1000] bg-slate-950/45 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
