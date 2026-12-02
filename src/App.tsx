@@ -139,42 +139,44 @@ function KakuPlatform() {
 
 
   const loadPlatformData = async () => {
-    try {
-      setLoadError(null);
-      const [overviewRes, mapRes, sourcesRes, tiersRes] = await Promise.all([
-        apiFetch('/api/overview'),
-        apiFetch('/api/map'),
-        apiFetch('/api/sources'),
-        apiFetch('/api/tiers'),
-      ]);
+    // Render's API may respond at different speeds. Let the primary overview
+    // unlock the page immediately while supporting datasets hydrate independently.
+    const overviewTask = apiFetch('/api/overview')
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error('Unable to load intelligence overview from PostgreSQL.');
+        }
+        const overview = await response.json();
+        setRecords(overview.records || []);
+        setIndicators(overview.indicators || []);
+        setProjects(overview.projects || []);
+      })
+      .catch((err) => {
+        setLoadError(err instanceof Error ? err.message : 'Unable to connect to KAKU backend.');
+      })
+      .finally(() => setLoading(false));
 
-      if (!overviewRes.ok) {
-        throw new Error('Unable to load intelligence overview from PostgreSQL.');
-      }
+    const mapTask = apiFetch('/api/map')
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (data) setMarkers(data.markers || []); })
+      .catch(() => undefined);
 
-      const overview = await overviewRes.json();
-      setRecords(overview.records || []);
-      setIndicators(overview.indicators || []);
-      setProjects(overview.projects || []);
+    const sourcesTask = apiFetch('/api/sources')
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (data) {
+          setSources(data.sources || []);
+          setHealthSummary(data.healthSummary);
+        }
+      })
+      .catch(() => undefined);
 
-      if (mapRes.ok) {
-        const mapData = await mapRes.json();
-        setMarkers(mapData.markers || []);
-      }
-      if (sourcesRes.ok) {
-        const srcData = await sourcesRes.json();
-        setSources(srcData.sources || []);
-        setHealthSummary(srcData.healthSummary);
-      }
-      if (tiersRes.ok) {
-        const tierData = await tiersRes.json();
-        setTiers(tierData.tiers || []);
-      }
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Unable to connect to KAKU backend.');
-    } finally {
-      setLoading(false);
-    }
+    const tiersTask = apiFetch('/api/tiers')
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (data) setTiers(data.tiers || []); })
+      .catch(() => undefined);
+
+    await Promise.allSettled([overviewTask, mapTask, sourcesTask, tiersTask]);
   };
 
   useEffect(() => {
@@ -205,9 +207,12 @@ function KakuPlatform() {
           <button
             type="button"
             onClick={() => navigateToView('intelligence')}
-            className="text-lg font-bold tracking-tight text-[#084868] font-editorial whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex flex-col items-start text-left text-lg font-bold tracking-tight text-[#084868] font-editorial whitespace-nowrap shrink-0 cursor-pointer"
           >
-            KAKU Ethiopia
+            <span>KAKU Ethiopia</span>
+            <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8A6B2E]">
+              Welcome to the Land of Origins
+            </span>
           </button>
 
           {/* Zone 2: 5 concise single-line navigation links */}
@@ -365,14 +370,14 @@ function KakuPlatform() {
                 <div className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
                   <div className="kaku-reveal inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#D8B66A]" />
-                    Independent intelligence for Ethiopia
+                    Welcome to the Land of Origins
                   </div>
                   <h1 className="kaku-reveal kaku-delay-1 mt-7 max-w-[720px] font-editorial text-[2.8rem] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl xl:text-[4.5rem]">
                     See Ethiopia<br />
                     <span className="text-[#D9B96F]">with greater clarity.</span>
                   </h1>
                   <p className="kaku-reveal kaku-delay-2 mt-6 max-w-xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">
-                    An independent research platform bringing Ethiopia’s economy, regions, people, history and opportunities into one evidence-led view. Explore original sources, understand context and compare what is changing.
+                    Explore the birthplace of humanity and a country of living cultures, remarkable landscapes, deep history and emerging possibilities. KAKU connects Ethiopia’s stories, places, economy and opportunities through evidence you can trace to its source.
                   </p>
                   <div className="kaku-reveal kaku-delay-3 mt-8 flex flex-col gap-3 sm:flex-row">
                     <button type="button" onClick={() => askAssistant("Give me a sourced overview of Ethiopia's most important current developments and opportunities.")} className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#D0AA5E] px-5 py-3 text-sm font-bold text-[#102F3D] shadow-lg shadow-black/20 transition duration-300 hover:-translate-y-0.5 hover:bg-[#E3C47F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
@@ -387,7 +392,7 @@ function KakuPlatform() {
                   </div>
                 </div>
                 <div className="relative min-h-[300px] overflow-hidden lg:min-h-full">
-                  <img src={addisSkyline} alt="Urban skyline photograph" className="absolute inset-0 h-full w-full object-cover object-center" />
+                  <img src={addisSkyline} alt="Urban skyline photograph" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#062D43] via-[#062D43]/20 to-transparent lg:bg-gradient-to-r lg:from-[#062D43] lg:via-[#062D43]/20 lg:to-transparent" />
                   <div className="absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-8">
                     <div className="max-w-[260px] rounded-2xl border border-white/20 bg-[#062D43]/75 p-4 shadow-2xl backdrop-blur-md">
