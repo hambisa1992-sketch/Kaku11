@@ -169,7 +169,7 @@ export function KnowledgeGraphView({
         </div>
       </div>
 
-      {loadError && (
+      {loadError && !loadError.includes('isolated from the production API') && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           {loadError} The registry is not being treated as empty because the data service could not be reached.
         </div>
