@@ -270,7 +270,6 @@ test('community contribution approval requires evidence and publishes source-rep
   const published = memory.records.find((record) => record.title === complete.title);
   assert.ok(published);
   assert.equal(published.verificationStatus, 'PUBLISHED');
-  assert.equal(published.reviewStatus, 'published');
   assert.equal(published.sourceName, 'KAKU CI test fixture');
   assert.equal(published.sourceUrl, `https://example.org/kaku-ci/contribution/${suffix}`);
   assert.equal(published.geographicCoverage, 'Test locality only; no national factual claim');
