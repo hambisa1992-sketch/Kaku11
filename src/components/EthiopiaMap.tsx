@@ -9,17 +9,28 @@ interface EthiopiaMapProps {
   projects: NationalProjectItem[];
 }
 
-// Geographic bounding box for Ethiopia (calibrated equirectangular projection around 9°N)
-const LNG_MIN = 32.8;
-const LNG_MAX = 48.2;
-const LAT_MIN = 3.2;
-const LAT_MAX = 15.0;
+// The map viewport is calculated only from reviewed coordinates returned by the shared database.
+// Pixel padding is a presentation concern; no national boundary or coordinate extent is hardcoded.
 const SVG_W = 860;
 const SVG_H = 620;
+const MAP_PADDING = 48;
 
-function project(lat: number, lng: number): [number, number] {
-  const x = ((lng - LNG_MIN) / (LNG_MAX - LNG_MIN)) * (SVG_W - 80) + 40;
-  const y = ((LAT_MAX - lat) / (LAT_MAX - LAT_MIN)) * (SVG_H - 80) + 40;
+interface CoordinateBounds {
+  minLatitude: number;
+  maxLatitude: number;
+  minLongitude: number;
+  maxLongitude: number;
+}
+
+function project(
+  latitude: number,
+  longitude: number,
+  bounds: CoordinateBounds,
+): [number, number] {
+  const x = ((longitude - bounds.minLongitude) / (bounds.maxLongitude - bounds.minLongitude)) *
+    (SVG_W - MAP_PADDING * 2) + MAP_PADDING;
+  const y = ((bounds.maxLatitude - latitude) / (bounds.maxLatitude - bounds.minLatitude)) *
+    (SVG_H - MAP_PADDING * 2) + MAP_PADDING;
   return [x, y];
 }
 
@@ -72,6 +83,31 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
     [filteredMarkers, selectedId, markers]
   );
 
+  const mapBounds = useMemo<CoordinateBounds | null>(() => {
+    const coordinates = markers.filter((marker) =>
+      Number.isFinite(marker.latitude) && Number.isFinite(marker.longitude)
+    );
+    if (coordinates.length === 0) return null;
+
+    const latitudes = coordinates.map((marker) => marker.latitude);
+    const longitudes = coordinates.map((marker) => marker.longitude);
+    const latitudeMidpoint = (Math.min(...latitudes) + Math.max(...latitudes)) / 2;
+    const longitudeMidpoint = (Math.min(...longitudes) + Math.max(...longitudes)) / 2;
+    const latitudeSpan = Math.max(Math.max(...latitudes) - Math.min(...latitudes), 0.05);
+    const longitudeSpan = Math.max(Math.max(...longitudes) - Math.min(...longitudes), 0.05);
+    const latitudePadding = latitudeSpan * 0.08;
+    const longitudePadding = longitudeSpan * 0.08;
+
+    return {
+      minLatitude: latitudeMidpoint - latitudeSpan / 2 - latitudePadding,
+      maxLatitude: latitudeMidpoint + latitudeSpan / 2 + latitudePadding,
+      minLongitude: longitudeMidpoint - longitudeSpan / 2 - longitudePadding,
+      maxLongitude: longitudeMidpoint + longitudeSpan / 2 + longitudePadding,
+    };
+  }, [markers]);
+
+
+
   const linkedProject = useMemo(() => {
     if (!selectedMarker || !selectedMarker.id.startsWith('project-')) return null;
     const pid = Number(selectedMarker.id.replace('project-', ''));
@@ -91,7 +127,7 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
             Ethiopia Live Intelligence Map
           </h2>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Only evidence-reviewed coordinates from KAKU’s shared database are plotted. Locations without reviewed geographic evidence are not displayed.
+            Only evidence-reviewed coordinates from KAKU’s shared database are plotted. The visible extent is derived from those records; no fixed national boundary or coordinate perimeter is drawn.
           </p>
         </div>
 
@@ -165,51 +201,12 @@ export function EthiopiaMap({ markers, projects }: EthiopiaMapProps) {
               className="w-full h-full min-h-[420px] transition-transform duration-200 origin-center"
               style={{ transform: `scale(${zoom})` }}
               role="img"
-              aria-label="Interactive Intelligence Map of Ethiopia"
+              aria-label="Map of source-reviewed KAKU locations"
             >
-              {/* Subtle latitude/longitude graticule */}
-              {[5, 7, 9, 11, 13].map((lat) => {
-                const [, y] = project(lat, LNG_MIN);
-                return (
-                  <g key={`lat-${lat}`}>
-                    <line
-                      x1={40}
-                      y1={y}
-                      x2={SVG_W - 40}
-                      y2={y}
-                      stroke="#CBD5E1"
-                      strokeDasharray="3 4"
-                      strokeWidth="0.7"
-                    />
-                    <text x={10} y={y + 4} className="fill-slate-400 text-[10px] font-mono">
-                      {lat}°N
-                    </text>
-                  </g>
-                );
-              })}
-              {[35, 38, 41, 44, 47].map((lng) => {
-                const [x] = project(LAT_MIN, lng);
-                return (
-                  <g key={`lng-${lng}`}>
-                    <line
-                      x1={x}
-                      y1={40}
-                      x2={x}
-                      y2={SVG_H - 40}
-                      stroke="#CBD5E1"
-                      strokeDasharray="3 4"
-                      strokeWidth="0.7"
-                    />
-                    <text x={x - 12} y={SVG_H - 18} className="fill-slate-400 text-[10px] font-mono">
-                      {lng}°E
-                    </text>
-                  </g>
-                );
-              })}
-
               {/* Markers */}
               {filteredMarkers.map((marker) => {
-                const [x, y] = project(marker.latitude, marker.longitude);
+                if (!mapBounds) return null;
+                const [x, y] = project(marker.latitude, marker.longitude, mapBounds);
                 const isSelected = selectedMarker?.id === marker.id;
                 const fill = MARKER_COLOR[marker.category] || '#084868';
                 return (
