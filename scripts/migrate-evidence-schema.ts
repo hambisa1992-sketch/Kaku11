@@ -21,13 +21,13 @@ try {
   const existing = await client.query('SELECT id FROM kaku_schema_migrations WHERE id = $1', [migrationId]);
 
   if (existing.rowCount) {
-    process.stdout.write('Production evidence schema alignment migration already applied.\\n');
+    process.stdout.write('Production evidence schema alignment migration already applied.\n');
   } else {
     await client.query('BEGIN');
     await client.query(sql);
     await client.query('INSERT INTO kaku_schema_migrations (id) VALUES ($1)', [migrationId]);
     await client.query('COMMIT');
-    process.stdout.write('Production evidence schema alignment migration applied.\\n');
+    process.stdout.write('Production evidence schema alignment migration applied.\n');
   }
 } catch (error) {
   await client.query('ROLLBACK');
