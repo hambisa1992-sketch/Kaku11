@@ -350,7 +350,7 @@ export function NationalIntelligenceView({
         </div>
       </div>
 
-      {error && (
+      {error && !error.includes('isolated from the production API') && (
         <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 text-sm">{error}</div>
       )}
 
