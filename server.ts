@@ -737,13 +737,16 @@ const tourismDestinationIntakeSchema = z.object({
   summary: z.string().min(15).max(1500),
   sourceName: z.string().min(2).max(160),
   sourceUrl: z.string().url().refine(isSafeHttpUrl, 'Source must be a safe public URL'),
-  sourcePublishedAt: z.string().max(30).optional().nullable(),
+  sourcePublishedAt: z.string().refine(isCalendarDate, 'Source publication date must be a valid calendar date.').optional().nullable(),
   evidenceNotes: z.string().max(1200).optional().nullable(),
   submitterName: z.string().min(2).max(120),
   submitterEmail: z.string().email().max(160),
 }).superRefine((value, context) => {
   if ((value.latitude == null) !== (value.longitude == null)) {
     context.addIssue({ code: 'custom', message: 'Provide both latitude and longitude, or leave both blank.', path: ['latitude'] });
+  }
+  if (value.latitude != null && !value.coordinateSourceUrl) {
+    context.addIssue({ code: 'custom', message: 'Provide a source URL for the submitted coordinates.', path: ['coordinateSourceUrl'] });
   }
 });
 
@@ -856,8 +859,8 @@ app.patch('/api/admin/tourism/intake/:id/review', requireAuth, requireRole(['adm
     }).where(eq(tourismDestinationIntake.id, id)).returning();
     if (!updated) return res.status(404).json({ error: 'Destination suggestion not found.' });
     await recordAudit(req.dbUser, 'REVIEW_TOURISM_DESTINATION_INTAKE', 'tourism_destination_intake', String(id), {
-      before: { status: previous.status, reviewerNotes: previous.reviewerNotes },
-      after: { status: updated.status, reviewerNotes: updated.reviewerNotes },
+      before: previous,
+      after: updated,
       sourceUrl: updated.sourceUrl,
     });
     return res.json({
