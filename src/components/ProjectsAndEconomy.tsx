@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { EconomicIndicatorItem, NationalProjectItem } from '../types/kaku';
 import { VerificationLabel } from './VerificationLabel';
+import { EvidenceEmptyState } from './EvidenceEmptyState';
 
 export function EconomicSnapshot({ indicators }: { indicators: EconomicIndicatorItem[] }) {
   return (
@@ -145,6 +146,14 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
         </div>
       </div>
 
+      {filtered.length === 0 ? (
+        <EvidenceEmptyState
+          title={projects.length === 0 ? 'No source-reviewed project records are available yet' : 'No projects match these filters'}
+          description={projects.length === 0
+            ? 'Projects appear after an attributable source documents the project, its status and geographic scope. Planned, announced and completed states are kept distinct.'
+            : 'Try another sector or lifecycle state. Projects excluded by evidence and review rules are not included.'}
+        />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {filtered.map((project) => (
           <article
@@ -279,6 +288,7 @@ export function NationalProjectsTracker({ projects }: { projects: NationalProjec
           </article>
         ))}
       </div>
+      )}
     </section>
   );
 }
