@@ -26,8 +26,8 @@ CREATE TABLE IF NOT EXISTS tourism_destination_intake (
   duplicate_candidate_type text,
   reviewer_notes text,
   reviewed_by text,
-  reviewed_at timestamptz,
-  created_at timestamptz DEFAULT now(),
+  reviewed_at timestamp,
+  created_at timestamp DEFAULT now(),
   CONSTRAINT tourism_destination_intake_coordinate_pair
     CHECK ((latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))
 );
