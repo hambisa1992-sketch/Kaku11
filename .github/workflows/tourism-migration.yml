@@ -62,3 +62,6 @@ jobs:
 
       - name: Run the idempotent tourism migration
         run: bun run db:migrate:tourism
+
+      - name: Align existing evidence tables with the application schema
+        run: bun run db:migrate:evidence-schema
