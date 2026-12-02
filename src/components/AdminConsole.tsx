@@ -26,6 +26,7 @@ interface AdminDashboardPayload {
   pendingRecords: KnowledgeRecordItem[];
   disputedRecords: KnowledgeRecordItem[];
   projects: NationalProjectItem[];
+  announcements: KnowledgeRecordItem[];
   recentQueries: Array<{
     id: number;
     question: string;
@@ -64,7 +65,7 @@ interface QaBenchmarkResult {
 export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   const { profile, getIdToken } = useAuth();
   const [tab, setTab] = useState<
-    'sources' | 'verification' | 'submissions' | 'projects' | 'memory' | 'qa' | 'users' | 'audit'
+    'sources' | 'verification' | 'announcements' | 'submissions' | 'projects' | 'memory' | 'qa' | 'users' | 'audit'
   >('sources');
   const [memoryIdInput, setMemoryIdInput] = useState('');
   const [revisionReason, setRevisionReason] = useState('');
@@ -77,6 +78,16 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [jobFilter, setJobFilter] = useState<'all' | 'failed' | 'completed'>('all');
+
+  const [announcementDraft, setAnnouncementDraft] = useState({
+    title: '',
+    summary: '',
+    content: '',
+    sourcePublisher: '',
+    sourceUrl: '',
+    publishedAt: '',
+    geographicScope: '',
+  });
 
   const [newRecord, setNewRecord] = useState({
     title: '',
@@ -265,6 +276,38 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
       onDataChanged();
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Unable to publish briefing');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleCreateAnnouncement = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setActionBusy('create-announcement');
+    setFeedback(null);
+    try {
+      const token = await getIdToken();
+      const response = await apiFetch('/api/admin/knowledge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          ...announcementDraft,
+          domain: 'news',
+          recordType: 'official_announcement',
+          verificationStatus: 'PUBLISHED',
+          geographicCoverage: announcementDraft.geographicScope,
+          sourceName: announcementDraft.sourcePublisher,
+          region: announcementDraft.geographicScope,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Announcement could not be published.');
+      setFeedback(`Announcement saved as source-reported content: ${result.record.title}. It is now available to the public platform.`);
+      setAnnouncementDraft({ title: '', summary: '', content: '', sourcePublisher: '', sourceUrl: '', publishedAt: '', geographicScope: '' });
+      await loadAdminData();
+      onDataChanged();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'Announcement publication failed.');
     } finally {
       setActionBusy(null);
     }
@@ -522,6 +565,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
           [
             { id: 'sources', label: 'Sources & Jobs' },
             { id: 'verification', label: 'Verification & Publish' },
+            { id: 'announcements', label: `Announcements (${data.announcements.length})` },
             {
               id: 'submissions',
               label: `Submissions (${submissions.filter((s) => s.status === 'pending_review').length})`,
@@ -861,6 +905,45 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
               Publish Record
             </button>
           </form>
+        </div>
+      )}
+
+      {tab === 'announcements' && (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <form onSubmit={handleCreateAnnouncement} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 h-fit">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Publish a platform announcement</h3>
+              <p className="text-xs text-slate-500 mt-1">Announcements are stored in National Memory, retain source evidence and appear across the public KAKU platform after publication.</p>
+            </div>
+            <input required minLength={5} maxLength={240} value={announcementDraft.title} onChange={(e) => setAnnouncementDraft({ ...announcementDraft, title: e.target.value })} placeholder="Announcement title" className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+            <textarea required minLength={20} maxLength={600} rows={2} value={announcementDraft.summary} onChange={(e) => setAnnouncementDraft({ ...announcementDraft, summary: e.target.value })} placeholder="Short announcement summary" className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+            <textarea required minLength={40} maxLength={5000} rows={5} value={announcementDraft.content} onChange={(e) => setAnnouncementDraft({ ...announcementDraft, content: e.target.value })} placeholder="Full announcement content" className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+            <div className="grid grid-cols-2 gap-2">
+              <input required minLength={2} value={announcementDraft.sourcePublisher} onChange={(e) => setAnnouncementDraft({ ...announcementDraft, sourcePublisher: e.target.value })} placeholder="Publisher / issuing organization" className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+              <input required type="date" value={announcementDraft.publishedAt} onChange={(e) => setAnnouncementDraft({ ...announcementDraft, publishedAt: e.target.value })} className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+            </div>
+            <input required type="url" value={announcementDraft.sourceUrl} onChange={(e) => setAnnouncementDraft({ ...announcementDraft, sourceUrl: e.target.value })} placeholder="Evidence source URL" className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+            <input required minLength={2} value={announcementDraft.geographicScope} onChange={(e) => setAnnouncementDraft({ ...announcementDraft, geographicScope: e.target.value })} placeholder="Geographic scope (e.g. national / named region)" className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+            <p className="text-[11px] text-slate-500">The announcement is labelled source-reported/published, not independently verified. Use the cited source as the evidence basis.</p>
+            <button type="submit" disabled={actionBusy === 'create-announcement'} className="w-full py-2 bg-[#084868] text-white text-xs font-semibold rounded-lg disabled:opacity-50">{actionBusy === 'create-announcement' ? 'Publishing…' : 'Publish announcement'}</button>
+          </form>
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900">Published announcements</h3>
+            {data.announcements.length === 0 ? (
+              <p className="py-8 text-center text-xs text-slate-500">No published announcements are recorded.</p>
+            ) : data.announcements.map((item) => (
+              <article key={item.id} className="border-b border-slate-100 pb-3 last:border-0 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase tracking-wide text-[#084868]">Source-reported · {item.publishedAt}</span>
+                  <button type="button" disabled={!!actionBusy} onClick={() => handleVerifyRecord(item.id, 'UNVERIFIED', 'archived')} className="text-[11px] text-red-700 border border-red-200 rounded px-2 py-1">Archive</button>
+                </div>
+                <h4 className="text-sm font-semibold text-slate-900">{item.title}</h4>
+                <p className="text-xs text-slate-600">{item.summary}</p>
+                <p className="text-[11px] text-slate-500">{item.sourceName} · {item.geographicCoverage || 'Geographic scope unknown'}</p>
+                <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="text-[11px] text-[#084868] underline break-all">Open evidence source</a>
+              </article>
+            ))}
+          </div>
         </div>
       )}
 

@@ -1037,7 +1037,7 @@ app.get(
   async (_req: AuthRequest, res) => {
     try {
       await ensureInitialSeed();
-      const [allSources, jobs, pendingRecords, disputedRecords, allProjects, recentQueries, logs] =
+      const [allSources, jobs, pendingRecords, disputedRecords, allProjects, recentQueries, logs, announcements] =
         await Promise.all([
           db.select().from(sources).orderBy(desc(sources.reliabilityScore)),
           db.select().from(ingestionJobs).orderBy(desc(ingestionJobs.startedAt)).limit(25),
@@ -1056,6 +1056,14 @@ app.get(
           db.select().from(nationalProjects),
           db.select().from(aiQueries).orderBy(desc(aiQueries.createdAt)).limit(20),
           db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(30),
+          db.select().from(knowledgeRecords)
+            .where(and(
+              eq(knowledgeRecords.recordType, 'official_announcement'),
+              eq(knowledgeRecords.reviewStatus, 'published'),
+              ne(knowledgeRecords.dataOrigin, 'seed_reference')
+            ))
+            .orderBy(desc(knowledgeRecords.publishedAt), desc(knowledgeRecords.id))
+            .limit(50),
         ]);
 
       res.json({
@@ -1066,6 +1074,7 @@ app.get(
         projects: allProjects,
         recentQueries,
         auditLogs: logs,
+        announcements,
       });
     } catch (error) {
       console.error('Admin dashboard load failed:', error);

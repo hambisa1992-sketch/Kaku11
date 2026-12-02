@@ -338,6 +338,24 @@ function KakuPlatform() {
       )}
 
       <main className="kaku-main-content flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-14">
+        {records.filter((record) => record.recordType === 'official_announcement').slice(0, 3).length > 0 && (
+          <section aria-label="KAKU announcements" className="space-y-3">
+            {records.filter((record) => record.recordType === 'official_announcement').slice(0, 3).map((announcement) => (
+              <article key={announcement.id} className="rounded-xl border border-[#BB9445]/40 bg-[#FBF8F0] px-4 py-3 sm:px-5 sm:py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8A6B2E]">KAKU announcement · source-reported</span>
+                  <span className="text-[10px] text-slate-500">{announcement.publishedAt}</span>
+                </div>
+                <h2 className="text-sm sm:text-base font-semibold text-[#084868]">{announcement.title}</h2>
+                <p className="mt-1 text-xs sm:text-sm text-slate-700">{announcement.summary}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-500">
+                  <span>{announcement.sourceName}</span>
+                  <a href={announcement.sourceUrl} target="_blank" rel="noreferrer" className="underline text-[#084868]">View source evidence</a>
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
         {view === 'intelligence' && (
           <>
             {/* KAKU signature landing hero */}
