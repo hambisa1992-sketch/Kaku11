@@ -46,6 +46,8 @@ jobs:
           npx --prefix /tmp/kaku-visual playwright install --with-deps chromium
 
       - name: Wait for the latest immutable Cloudflare preview
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for attempt in $(seq 1 24); do
             preview_url=$(node scripts/resolve-cloudflare-preview.mjs 2>/dev/null || true)
