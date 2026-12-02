@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { createPool, db } from '../src/db/index.ts';
-import { businessDirectory, businessVerificationItems, knowledgeRecordVersions, knowledgeRecords, nationalProjectHistory, nationalProjects } from '../src/db/schema.ts';
+import { businessDirectory, businessVerificationItems, communitySubmissions, knowledgeRecordVersions, knowledgeRecords, nationalProjectHistory, nationalProjects } from '../src/db/schema.ts';
+import { reviewKnowledgeContribution, submitKnowledgeContribution } from '../src/services/openKnowledge.ts';
 import {
   createNationalMemoryRecord,
   getNationalMemoryRecordWithHistory,
@@ -20,8 +21,12 @@ const createdIds: number[] = [];
 const createdProjectIds: number[] = [];
 const createdBusinessIds: number[] = [];
 const createdVerificationItemIds: number[] = [];
+const createdSubmissionIds: number[] = [];
 
 after(async () => {
+  for (const id of createdSubmissionIds) {
+    await db.delete(communitySubmissions).where(eq(communitySubmissions.id, id));
+  }
   for (const id of createdVerificationItemIds) {
     await db.delete(businessVerificationItems).where(eq(businessVerificationItems.id, id));
   }
@@ -211,4 +216,62 @@ test('National Memory keeps AI discoveries pending and preserves prior evidence 
   const publicMemory = await queryNationalMemory({ q: suffix, limit: 100 });
   assert.ok(publicMemory.records.some((record) => record.id === published.record.id));
   assert.ok(!publicMemory.records.some((record) => record.id === ai.record.id));
+});
+
+test('community contribution approval requires evidence and publishes source-reported memory', async () => {
+  const suffix = `contribution-integration-${Date.now()}`;
+  const incomplete = await submitKnowledgeContribution({
+    submissionType: 'regional_public_data',
+    domain: 'discovery',
+    region: 'Test locality',
+    title: `Incomplete contribution ${suffix}`,
+    summary: 'Test-only contribution with deliberately incomplete source evidence.',
+    submitterName: 'KAKU CI fixture',
+    submitterEmail: 'ci@example.invalid',
+  });
+  createdSubmissionIds.push(incomplete.id);
+
+  await assert.rejects(
+    reviewKnowledgeContribution(incomplete.id, {
+      status: 'approved',
+      reviewerNotes: 'Approval must be blocked without source provenance.',
+      reviewedBy: 'ci@example.invalid',
+    }),
+    /Factual record cannot be published/,
+  );
+
+  const [stillPending] = await db.select().from(communitySubmissions)
+    .where(eq(communitySubmissions.id, incomplete.id)).limit(1);
+  assert.equal(stillPending.status, 'pending_review');
+
+  const complete = await submitKnowledgeContribution({
+    submissionType: 'regional_public_data',
+    domain: 'discovery',
+    region: 'Test locality',
+    title: `Evidence-backed contribution ${suffix}`,
+    summary: 'A test-only contribution used to verify evidence-preserving editorial approval.',
+    sourceUrl: `https://example.org/kaku-ci/contribution/${suffix}`,
+    sourcePublisher: 'KAKU CI test fixture',
+    sourcePublishedAt: '2026-03-01',
+    geographicScope: 'Test locality only; no national factual claim',
+    submitterName: 'KAKU CI fixture',
+    submitterEmail: 'ci@example.invalid',
+  });
+  createdSubmissionIds.push(complete.id);
+
+  const approved = await reviewKnowledgeContribution(complete.id, {
+    status: 'approved',
+    reviewerNotes: 'CI verifies approval records source-reported status.',
+    reviewedBy: 'ci@example.invalid',
+  });
+  assert.equal(approved.status, 'approved');
+
+  const memory = await queryNationalMemory({ q: suffix, limit: 100 });
+  const published = memory.records.find((record) => record.title === complete.title);
+  assert.ok(published);
+  assert.equal(published.verificationStatus, 'PUBLISHED');
+  assert.equal(published.reviewStatus, 'published');
+  assert.equal(published.sourceName, 'KAKU CI test fixture');
+  assert.equal(published.sourceUrl, `https://example.org/kaku-ci/contribution/${suffix}`);
+  assert.equal(published.geographicCoverage, 'Test locality only; no national factual claim');
 });
