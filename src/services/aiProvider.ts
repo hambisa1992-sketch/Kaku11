@@ -245,7 +245,12 @@ Instructions:
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     };
 
-    const modelsToTry = [this.textModel, this.fallbackTextModel];
+    // When the user requests live web research, try the grounding-capable model first.
+    // The free-tier Flash-Lite model cannot use Google Search grounding; using it first
+    // would silently turn most "live web" requests into database-only answers.
+    const modelsToTry = req.useWebGrounding
+      ? [this.fallbackTextModel, this.textModel]
+      : [this.textModel, this.fallbackTextModel];
     let response: Awaited<ReturnType<typeof ai.models.generateContent>> | null = null;
     let modelUsed = this.textModel;
     let lastError: unknown = null;
