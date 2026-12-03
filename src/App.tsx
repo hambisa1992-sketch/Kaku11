@@ -407,6 +407,21 @@ function KakuPlatform() {
                 decoding="async"
                 className="kaku-cinematic-backdrop"
               />
+              {import.meta.env.VITE_KAKU_HERO_VIDEO_URL && (
+                <video
+                  className="kaku-cinematic-video"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  poster={addisSkyline}
+                  aria-hidden="true"
+                  tabIndex={-1}
+                >
+                  <source src={import.meta.env.VITE_KAKU_HERO_VIDEO_URL} type="video/mp4" />
+                </video>
+              )}
               <div className="kaku-cinematic-grain" aria-hidden="true" />
               <div className="kaku-cinematic-shade" aria-hidden="true" />
               <div className="kaku-cinematic-content relative z-10 mx-auto flex min-h-[min(790px,calc(100svh-5rem))] max-w-7xl flex-col justify-end px-6 pb-14 pt-24 sm:px-10 sm:pb-20 lg:px-14">

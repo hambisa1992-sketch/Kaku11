@@ -28,3 +28,10 @@ Use optimized MP4 (H.264) with WebM where available. Every video must have a loc
 ## Current asset status
 
 The existing homepage uses the repository's bundled Addis Ababa image as a cinematic static fallback. No licensed landscape video has been supplied or added yet; the hero does not request a missing video URL. The media subdirectories are ready for approved assets.
+
+
+## Optional cinematic hero video
+
+The homepage can use an approved, publicly accessible MP4 video through the frontend build variable `VITE_KAKU_HERO_VIDEO_URL`. Leave this variable unset to retain the bundled Addis Ababa image fallback. Do not point it to unlicensed stock or AI-generated footage presented as documentary photography.
+
+Before configuring the variable, add a neighboring license record documenting the videographer, original source URL, license and attribution, date acquired, and verified Ethiopian location/subject. Keep the clip short, compressed, muted, and suitable for looping. The implementation keeps the image beneath the video as a visual fallback and hides motion video when the visitor requests reduced motion.
