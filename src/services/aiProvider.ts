@@ -365,14 +365,10 @@ Instructions:
       }
     }
 
-    const evidenceTypeBreakdown: Record<string, number> = {
-      ...(req.evidenceClassificationCounts || {}),
-    };
-    if (Object.keys(evidenceTypeBreakdown).length === 0) {
-      for (const e of eligibleEvidence) {
-        const cls = e.evidenceClassification || 'reported_information';
-        evidenceTypeBreakdown[cls] = (evidenceTypeBreakdown[cls] || 0) + 1;
-      }
+    const evidenceTypeBreakdown: Record<string, number> = {};
+    for (const e of eligibleEvidence) {
+      const cls = e.evidenceClassification || 'reported_information';
+      evidenceTypeBreakdown[cls] = (evidenceTypeBreakdown[cls] || 0) + 1;
     }
 
     const answerClassification: AiResearchResponse['answerClassification'] = hasDisputed
