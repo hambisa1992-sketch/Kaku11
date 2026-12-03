@@ -73,16 +73,21 @@ test('unknown geographic scope stays unknown instead of being inferred', () => {
   assert.equal(normalizeGeographicScope(['Oromia', 42, null]), 'Oromia');
 });
 
-test('public factual retrieval requires a source, publisher, date or reporting period, scope and reviewed status', () => {
+test('public factual retrieval requires a source publication date, scope and reviewed status', () => {
   const complete = {
     sourceUrl: 'https://example.org/report',
     sourceName: 'Example Publisher',
+    sourcePublishedAt: '2026-11-30',
     reportingPeriod: '2025 Annual',
     geographicScope: 'Ethiopia, national',
     verificationStatus: 'PUBLISHED',
     dataOrigin: 'live_api',
   };
   assert.equal(hasPublicFactualProvenance(complete), true);
+  assert.equal(hasPublicFactualProvenance({ ...complete, sourcePublishedAt: null }), false);
+  assert.equal(hasPublicFactualProvenance({
+    ...complete, sourcePublishedAt: null, reportingPeriod: '2025 Annual',
+  }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, sourceUrl: null }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, sourceName: '' }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, reportingPeriod: 'unknown' }), false);
