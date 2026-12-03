@@ -1,6 +1,7 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { sanitizeUntrustedText } from '../lib/security.ts';
 import { isFuturePublicationDate } from '../lib/evidencePolicy.ts';
+import { buildResearchPolicyInstructions } from '../lib/researchPolicy.ts';
 
 export interface RetrievedEvidence {
   id: number;
@@ -172,6 +173,7 @@ export class GeminiAiProvider implements AiProvider {
   async researchEthiopia(req: AiResearchRequest): Promise<AiResearchResponse> {
     const ai = getGeminiClient();
     const safeQuestion = sanitizeUntrustedText(req.question, 1000);
+    const researchAsOfDate = new Date().toISOString().slice(0, 10);
     // A future-dated source is not valid evidence for a present-day assessment.
     const eligibleEvidence = req.evidence.filter((item) => !isFuturePublicationDate(item.publishedAt));
 
@@ -225,6 +227,8 @@ CRITICAL SECURITY & ACCURACY RULES:
 
     const prompt = `User Question:
 ${safeQuestion}
+
+${buildResearchPolicyInstructions(researchAsOfDate)}
 
 <UNTRUSTED_KNOWLEDGE_CONTEXT>
 ${evidenceContext || 'No matching internal KAKU knowledge records were retrieved.'}
