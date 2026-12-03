@@ -26,6 +26,31 @@ export function isFuturePublicationDate(value: string | null | undefined, asOf =
   return match[1] > asOf.toISOString().slice(0, 10);
 }
 
+/** Return only a genuine source publication date; never substitute a reporting period. */
+export function sourcePublicationDateLabel(value: unknown, asOf = new Date()): string {
+  if (typeof value !== 'string') return 'Unknown — source publication date not recorded';
+  const match = value.match(/^(\\d{4}-\\d{2}-\\d{2})(?:$|T)/);
+  if (!match || !isCalendarDate(match[1]) || isFuturePublicationDate(match[1], asOf)) {
+    return 'Unknown — source publication date not recorded';
+  }
+  return match[1];
+}
+
+/** Indicator names deserve a strong match so a single exact indicator term is not discarded. */
+export function scoreIndicatorQueryMatch(
+  tokens: string[],
+  label: string,
+  searchableText: string,
+): number {
+  const normalizedLabel = label.toLowerCase();
+  const haystack = searchableText.toLowerCase();
+  return tokens.reduce((score, token) => {
+    if (normalizedLabel.includes(token)) return score + 2.6;
+    if (haystack.includes(token)) return score + 0.9;
+    return score;
+  }, 0);
+}
+
 export function normalizeGeographicScope(locations: unknown): string | null {
   if (!Array.isArray(locations)) return null;
   const normalized = [...new Set(
