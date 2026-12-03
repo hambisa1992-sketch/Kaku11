@@ -22,7 +22,8 @@
     "db:migrate:entity-links": "tsx scripts/migrate-entity-links.ts",
     "db:migrate:city-profiles": "tsx scripts/migrate-city-profiles.ts",
     "db:migrate:research-schema": "tsx scripts/migrate-research-schema.ts",
-    "db:migrate:retrieval-provenance": "tsx scripts/migrate-retrieval-provenance.ts"
+    "db:migrate:retrieval-provenance": "tsx scripts/migrate-retrieval-provenance.ts",
+    "db:migrate:national-assets": "tsx scripts/migrate-national-assets.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
