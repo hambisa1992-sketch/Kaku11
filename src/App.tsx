@@ -230,11 +230,8 @@ function KakuPlatform() {
                 { id: 'intelligence', label: 'Intelligence' },
                 { id: 'national', label: 'National Memory' },
                 { id: 'graph', label: 'Knowledge Graph' },
-                { id: 'domains', label: 'Domains' },
                 { id: 'marketplace', label: 'Marketplace' },
                 { id: 'intelligence-hub', label: 'Intelligence Hub' },
-                { id: 'projects', label: 'Projects & Map' },
-                { id: 'tourism', label: 'Tourism' },
                 { id: 'sources', label: 'Sources' },
               ] as const
             ).map((nav) => (
@@ -253,6 +250,16 @@ function KakuPlatform() {
               </button>
             ))}
           </nav>
+
+          <details className="kaku-nav-dropdown hidden xl:block">
+            <summary aria-label="Open discovery menu">Discover <span aria-hidden="true">⌄</span></summary>
+            <div className="kaku-nav-dropdown-menu" role="group" aria-label="Discovery pages">
+              <button type="button" onClick={(event) => { navigateToView('domains'); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Domains</button>
+              <button type="button" onClick={(event) => { navigateToView('projects'); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Projects &amp; Map</button>
+              <button type="button" onClick={(event) => { navigateToView('tourism'); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Tourism</button>
+              <button type="button" onClick={(event) => { navigateToView('about'); event.currentTarget.closest('details')?.removeAttribute('open'); }}>About KAKU</button>
+            </div>
+          </details>
 
           <button
             type="button"
@@ -311,6 +318,8 @@ function KakuPlatform() {
             id="kaku-mobile-navigation"
             aria-label="Mobile navigation"
             className="kaku-mobile-nav xl:hidden"
+            hidden={!mobileNavOpen}
+            aria-hidden={!mobileNavOpen}
           >
             {(
               [
