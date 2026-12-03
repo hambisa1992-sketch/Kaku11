@@ -12,6 +12,7 @@ export interface RetrievedEvidence {
   sourceName: string;
   sourceUrl: string | null;
   publishedAt: string;
+  referencePeriod?: string | null;
   region?: string | null;
 }
 
@@ -184,6 +185,7 @@ Verification: ${item.verificationStatus}
 Classification: ${item.evidenceClassification || 'reported_information'}
 Publisher: ${sanitizeUntrustedText(item.sourceName, 120)}
 Published: ${item.publishedAt}
+Reporting/reference period: ${item.referencePeriod || 'Not separately recorded'}
 Region: ${item.region || 'National'}
 URL: ${item.sourceUrl || 'Not provided; no source link is available'}
 Summary: ${sanitizeUntrustedText(item.summary, 700)}`
@@ -233,7 +235,7 @@ ${graphContextText}
 
 Instructions:
 - Inventory sources by type: primary official, international institution, peer-reviewed research, independent media or other.
-- Extract relevant quantitative indicators into a table with value, unit, reference period, publication date, source and verification status. Do not confuse targets with outcomes or mix periods.
+- Extract relevant quantitative indicators into a table with value, unit, reference period, source publication date, source URL and verification status. Publication date and reporting/reference period are separate fields; never substitute one for the other. If the source publication date is not recorded, state that it is unknown.
 - If the latest value is not in retrieved records, say it was not retrieved; do not claim the indicator does not exist. Preserve historical values that are present.
 - Keep announcements, implementation evidence, outcomes and inferences distinct.
 - Synthesize a clear, structured, cross-domain, evidence-based answer using the KAKU knowledge records and knowledge graph connections above${req.useWebGrounding ? ' alongside verified web sources via Google Search grounding' : ''}.

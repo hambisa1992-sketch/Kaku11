@@ -16,7 +16,7 @@ import {
   nationalProjects,
   publicServices,
 } from '../db/schema.ts';
-import { hasPublicFactualProvenance } from '../lib/evidencePolicy.ts';
+import { hasPublicFactualProvenance, scoreIndicatorQueryMatch, sourcePublicationDateLabel } from '../lib/evidencePolicy.ts';
 import { RetrievedEvidence } from './aiProvider.ts';
 import { findGraphContextForQuery } from './knowledgeGraph.ts';
 
@@ -247,7 +247,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: r.evidenceClassification || 'reported_information',
         sourceName: r.sourceName,
         sourceUrl: r.sourceUrl,
-        publishedAt: r.publishedAt,
+        publishedAt: sourcePublicationDateLabel(r.publishedAt),
         region: r.region,
       },
     });
@@ -281,7 +281,7 @@ export async function retrieveCrossDomainEvidence(
           evidenceClassification: p.verificationStatus === 'VERIFIED' ? 'verified_fact' : 'reported_information',
           sourceName: p.sourcePublisher || p.supportingSources?.[0]?.name || 'Unknown publisher',
           sourceUrl: p.supportingSources?.[0]?.url || null,
-          publishedAt: p.sourcePublishedAt || p.supportingSources?.[0]?.publishedDate || 'Unknown date',
+          publishedAt: sourcePublicationDateLabel(p.sourcePublishedAt || p.supportingSources?.[0]?.publishedDate),
           region: p.geographicScope || undefined,
         },
       });
@@ -289,11 +289,8 @@ export async function retrieveCrossDomainEvidence(
   }
 
   for (const ind of indicators.filter(hasPublicFactualProvenance)) {
-    const haystack = `${ind.label} ${ind.value} ${ind.category} ${ind.notes || ''}`.toLowerCase();
-    let score = 0;
-    for (const token of tokens) {
-      if (haystack.includes(token)) score += 1.8;
-    }
+    const haystack = `${ind.label} ${ind.value} ${ind.category} ${ind.notes || ''}`;
+    const score = scoreIndicatorQueryMatch(tokens, ind.label, haystack);
     const isGraphLinked = graphIndicatorSet.has(ind.id);
     if (score >= 2.5 || isGraphLinked) {
       const isForecast = /forecast|projection|outlook/i.test(`${ind.unit} ${ind.reportingPeriod}`);
@@ -309,7 +306,8 @@ export async function retrieveCrossDomainEvidence(
           evidenceClassification: isForecast ? 'forecast' : ind.verificationStatus === 'VERIFIED' ? 'verified_fact' : 'estimate',
           sourceName: ind.sourceName,
           sourceUrl: ind.sourceUrl,
-          publishedAt: ind.sourcePublishedAt || ind.reportingPeriod,
+          publishedAt: sourcePublicationDateLabel(ind.sourcePublishedAt),
+          referencePeriod: ind.reportingPeriod,
           region: ind.geographicScope || null,
         },
       });
@@ -359,7 +357,7 @@ export async function retrieveCrossDomainEvidence(
         verificationStatus: prof.verificationStatus,
         sourceName: prof.sourceName,
         sourceUrl: prof.sourceUrl,
-        publishedAt: prof.sourcePublishedAt || 'unknown',
+        publishedAt: sourcePublicationDateLabel(prof.sourcePublishedAt),
         region: prof.geographicScope || undefined,
       },
     });
@@ -394,7 +392,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'verified_fact',
         sourceName: reg.sourceName,
         sourceUrl: reg.sourceUrl,
-        publishedAt: reg.sourcePublishedAt || 'unknown',
+        publishedAt: sourcePublicationDateLabel(reg.sourcePublishedAt),
         region: reg.geographicScope || reg.name || undefined,
       },
     });
@@ -445,7 +443,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'analysis',
         sourceName: city.sourceName,
         sourceUrl: city.sourceUrl,
-        publishedAt: city.sourcePublishedAt || 'unknown',
+        publishedAt: sourcePublicationDateLabel(city.sourcePublishedAt),
         region: city.geographicScope || city.regionName || undefined,
       },
     });
@@ -487,7 +485,7 @@ export async function retrieveCrossDomainEvidence(
             : 'verified_fact',
         sourceName: asset.sourceName,
         sourceUrl: asset.sourceUrl,
-        publishedAt: asset.sourcePublishedAt || 'unknown',
+        publishedAt: sourcePublicationDateLabel(asset.sourcePublishedAt),
         region: asset.geographicScope || asset.region || undefined,
       },
     });
@@ -526,7 +524,8 @@ export async function retrieveCrossDomainEvidence(
           evidenceClassification: 'verified_fact',
           sourceName: first.sourceName,
           sourceUrl: first.sourceUrl,
-          publishedAt: first.sourcePublishedAt || String(first.referenceYear),
+          publishedAt: sourcePublicationDateLabel(first.sourcePublishedAt),
+          referencePeriod: String(first.referenceYear),
           region: 'International Comparison',
         },
       });
@@ -561,7 +560,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'reported_information',
         sourceName: job.sourceName,
         sourceUrl: job.sourceUrl,
-        publishedAt: job.sourcePublishedAt || 'unknown',
+        publishedAt: sourcePublicationDateLabel(job.sourcePublishedAt),
         region: job.geographicScope || job.region || undefined,
       },
     });
@@ -591,7 +590,7 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: 'official_announcement',
         sourceName: svc.sourceName,
         sourceUrl: svc.sourceUrl,
-        publishedAt: svc.sourcePublishedAt || 'unknown',
+        publishedAt: sourcePublicationDateLabel(svc.sourcePublishedAt),
         region: svc.geographicScope || undefined,
       },
     });
@@ -624,7 +623,8 @@ export async function retrieveCrossDomainEvidence(
         evidenceClassification: cl.verificationStatus === 'CORROBORATED' ? 'verified_fact' : 'reported_information',
         sourceName: cl.sourceName,
         sourceUrl: cl.sourceUrl,
-        publishedAt: cl.sourcePublishedAt || cl.observationPeriod || 'unknown',
+        publishedAt: sourcePublicationDateLabel(cl.sourcePublishedAt),
+        referencePeriod: cl.observationPeriod,
         region: cl.geographicScope || cl.region || undefined,
       },
     });
@@ -663,7 +663,8 @@ export async function retrieveCrossDomainEvidence(
                 : 'reported_information',
         sourceName: mp.sourceName,
         sourceUrl: mp.sourceUrl,
-        publishedAt: mp.sourcePublishedAt || mp.observedDate,
+        publishedAt: sourcePublicationDateLabel(mp.sourcePublishedAt),
+        referencePeriod: mp.observedDate,
         region: mp.geographicScope || mp.region || undefined,
       },
     });

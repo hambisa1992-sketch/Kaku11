@@ -9,6 +9,8 @@ import {
   normalizeGeographicScope,
   hasPublicFactualProvenance,
   hasValidCoordinates,
+  scoreIndicatorQueryMatch,
+  sourcePublicationDateLabel,
 } from '../src/lib/evidencePolicy.ts';
 
 test('factual publication requires source URL, publisher, publication date and geographic scope', () => {
@@ -138,4 +140,21 @@ test('future publication dates are excluded from current factual evidence', () =
     verificationStatus: 'VERIFIED',
     dataOrigin: 'live_api',
   }), false);
+});
+
+
+test('source publication dates are never inferred from reporting periods', () => {
+  const asOf = new Date('2026-12-03T12:00:00.000Z');
+  assert.equal(sourcePublicationDateLabel('2026-11-30', asOf), '2026-11-30');
+  assert.equal(sourcePublicationDateLabel('2026-11-30T08:00:00Z', asOf), '2026-11-30');
+  assert.equal(sourcePublicationDateLabel('2027-02-01', asOf), 'Unknown — source publication date not recorded');
+  assert.equal(sourcePublicationDateLabel('2025/26 FY', asOf), 'Unknown — source publication date not recorded');
+  assert.equal(sourcePublicationDateLabel(null, asOf), 'Unknown — source publication date not recorded');
+});
+
+test('a single exact economic indicator label match is sufficient for retrieval', () => {
+  assert.equal(scoreIndicatorQueryMatch(['inflation'], 'Inflation', 'inflation consumer prices'), 2.6);
+  assert.equal(scoreIndicatorQueryMatch(['credit'], 'Bank lending', 'credit growth cap'), 0.9);
+  assert.equal(scoreIndicatorQueryMatch(['inflation', 'credit'], 'Inflation', 'inflation credit growth'), 3.5);
+  assert.equal(scoreIndicatorQueryMatch(['tourism'], 'Inflation', 'consumer prices'), 0);
 });
