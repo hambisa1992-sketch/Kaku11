@@ -83,3 +83,6 @@ jobs:
 
       - name: Align remaining cross-domain retrieval tables with the application schema
         run: bun run db:migrate:retrieval-provenance
+
+      - name: Align national asset provenance columns with the application schema
+        run: bun run db:migrate:national-assets
