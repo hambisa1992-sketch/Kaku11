@@ -241,7 +241,7 @@ export function ResearchAssistant({
                 }`}
               >
                 <Globe className="w-3.5 h-3.5" />
-                <span>{useWebGrounding ? 'Live Web Grounding On' : 'Database Only'}</span>
+                <span>{useWebGrounding ? 'Request Live Web Search' : 'Database Only'}</span>
               </button>
             </div>
           </div>
@@ -338,12 +338,12 @@ export function ResearchAssistant({
               <span className="font-mono tabular-nums">
                 {result.evidenceMatchedCount} KAKU records matched
               </span>
-              {result.usedWebGrounding && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-[#084868] font-medium">Web Search Grounded</span>
-                </>
-              )}
+              <span aria-hidden="true">·</span>
+              <span className={result.usedWebGrounding ? 'text-[#084868] font-medium' : 'text-amber-700 font-medium'}>
+                {result.usedWebGrounding
+                  ? 'Live web sources used'
+                  : 'No live web sources used · KAKU records only'}
+              </span>
             </div>
             <span className="text-xs font-mono tabular-nums text-slate-400">
               {result.latencyMs} ms
