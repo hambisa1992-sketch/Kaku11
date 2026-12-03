@@ -1062,7 +1062,7 @@ export async function runSourceCollection(
         healthStatus: sourceHealthAfterRun(extractionConfigured),
         consecutiveFailures: 0,
         totalRecordsCollected: source.totalRecordsCollected + inserted,
-        lastSuccessfulCollection: new Date(),
+        lastSuccessfulCollection: extractionConfigured ? new Date() : null,
         nextRunAt,
         lastError: null,
       })
