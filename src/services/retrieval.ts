@@ -91,7 +91,7 @@ export interface GraphRetrievalOutput {
 }
 
 // A failure in one optional intelligence table must not abort all research retrieval.
-async function safeRetrievalQuery<T extends unknown[]>(label: string, query: Promise<T>): Promise<T> {
+async function safeRetrievalQuery<T extends unknown[]>(label: string, query: PromiseLike<T>): Promise<T> {
   try {
     return await query;
   } catch (error) {
