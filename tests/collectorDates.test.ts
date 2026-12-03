@@ -5,6 +5,8 @@ import {
   normalizeFeedExcerpt,
   normalizeCrossrefDateParts,
   normalizePublicationDate,
+  normalizeCollectionFeedUrl,
+  sourceHealthAfterRun,
 } from '../src/services/collector.ts';
 
 test('missing or malformed publisher dates remain unknown rather than becoming collection time', () => {
@@ -54,4 +56,21 @@ test('RSS headline remains discoverable when its description is only a paywall p
   const item = extractRssItems(rss)[0];
   assert.equal(item?.title, 'Ethiopia trade update');
   assert.equal(item?.excerpt, '');
+});
+
+
+test('EIC collector uses its certificate-valid canonical hostname without disabling TLS', () => {
+  assert.equal(
+    normalizeCollectionFeedUrl('https://www.investethiopia.gov.et/feed/', 'investethiopia.gov.et'),
+    'https://investethiopia.gov.et/feed/',
+  );
+  assert.equal(
+    normalizeCollectionFeedUrl('https://nbe.gov.et/feed/', 'nbe.gov.et'),
+    'https://nbe.gov.et/feed/',
+  );
+});
+
+test('source health distinguishes parsed collection from a reachability-only check', () => {
+  assert.equal(sourceHealthAfterRun(true), 'active_collecting');
+  assert.equal(sourceHealthAfterRun(false), 'reachable_not_parsed');
 });
