@@ -158,3 +158,18 @@ test('a single exact economic indicator label match is sufficient for retrieval'
   assert.equal(scoreIndicatorQueryMatch(['inflation', 'credit'], 'Inflation', 'inflation credit growth'), 3.5);
   assert.equal(scoreIndicatorQueryMatch(['tourism'], 'Inflation', 'consumer prices'), 0);
 });
+
+
+test('future source publication dates are rejected even when the reporting period is historical', () => {
+  const common = {
+    sourceUrl: 'https://example.org/report',
+    sourceName: 'Example Publisher',
+    reportingPeriod: '2025 Annual',
+    geographicScope: 'Ethiopia, national',
+    verificationStatus: 'VERIFIED',
+    dataOrigin: 'live_api',
+  };
+  assert.equal(hasPublicFactualProvenance({ ...common, sourcePublishedAt: '2027-02-01' }), false);
+  assert.equal(hasPublicFactualProvenance({ ...common, publishedAt: '2027-02-01' }), false);
+  assert.equal(hasPublicFactualProvenance({ ...common, sourcePublishedAt: '2026-11-30' }), true);
+});

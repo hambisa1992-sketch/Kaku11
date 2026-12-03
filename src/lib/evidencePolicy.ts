@@ -94,6 +94,11 @@ export function hasPublicFactualProvenance(record: {
   reviewStatus?: unknown;
   dataOrigin?: unknown;
 }): boolean {
+  // A future publication date invalidates the record even when its reporting period is historical.
+  const hasFuturePublicationDate = [record.sourcePublishedAt, record.publishedAt]
+    .some((value) => typeof value === 'string' && isFuturePublicationDate(value));
+  if (hasFuturePublicationDate) return false;
+
   const publisher = typeof record.sourcePublisher === 'string'
     ? record.sourcePublisher
     : record.sourceName;
