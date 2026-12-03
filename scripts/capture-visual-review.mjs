@@ -15,6 +15,7 @@ const routes = [
   ['tourism', '/tourism'],
   ['sources', '/sources'],
   ['about', '/about'],
+  ['admin-access-guard', '/admin'],
 ];
 
 await mkdir('artifacts/visual-review', { recursive: true });
@@ -70,12 +71,56 @@ try {
         responseStatus = response?.status() ?? null;
         await page.waitForFunction(() => Boolean(document.querySelector('#root')?.childElementCount), { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(1200);
+        if (path === '/' && name === 'intelligence-home') {
+          await page.evaluate(async () => {
+            const images = Array.from(document.images);
+            images.forEach((img) => { img.loading = 'eager'; });
+            await Promise.all(images.map((img) => img.decode().catch(() => undefined)));
+          });
+        }
+        if (path === '/admin') {
+          const accessGuard = page.getByRole('heading', { name: 'Admin access required' });
+          if (!(await accessGuard.count())) errors.push('Unauthenticated admin route did not show the access guard.');
+          if (await page.getByText('Editorial & Security Audit Logs').count()) errors.push('Unauthenticated user can see admin console content.');
+        }
         await page.screenshot({
           path: `artifacts/visual-review/${viewport.name}-${name}.png`,
           fullPage: true,
           animations: 'disabled',
           timeout: 20000,
         });
+        if (path === '/' && viewport.name === 'mobile') {
+          const menuToggle = page.getByRole('button', { name: 'Open navigation menu' });
+          if (!(await menuToggle.count())) {
+            errors.push('Mobile navigation toggle is missing.');
+          } else {
+            await menuToggle.click();
+            const mobileNavigation = page.getByRole('navigation', { name: 'Mobile navigation' });
+            if (!(await mobileNavigation.count())) {
+              errors.push('Mobile navigation panel did not open.');
+            } else {
+              await mobileNavigation.getByRole('button', { name: 'National Memory' }).click();
+              await page.waitForTimeout(250);
+              const currentPath = await page.evaluate(() => window.location.pathname);
+              if (currentPath !== '/national-memory') errors.push(`Mobile navigation failed to route: ${currentPath}`);
+            }
+          }
+        }
+        if (path === '/' && viewport.name === 'desktop') {
+          const summary = page.locator('.kaku-nav-dropdown summary');
+          if (!(await summary.count())) {
+            errors.push('Desktop discovery dropdown is missing.');
+          } else {
+            await summary.focus();
+            await summary.press('Enter');
+            const isOpen = await page.locator('.kaku-nav-dropdown').evaluate((element) => element.open);
+            if (!isOpen) errors.push('Desktop discovery dropdown did not open with the keyboard.');
+            await page.locator('.kaku-nav-dropdown-menu').getByRole('button', { name: 'Tourism' }).click();
+            await page.waitForTimeout(250);
+            const currentPath = await page.evaluate(() => window.location.pathname);
+            if (currentPath !== '/tourism') errors.push(`Desktop discovery dropdown failed to route: ${currentPath}`);
+          }
+        }
         if (name === 'domains-economy') {
           const contributionButton = page.getByRole('button', { name: /Submit Knowledge \/ Listing/i });
           if (await contributionButton.count()) {
