@@ -2,6 +2,8 @@
  * Research-answer guardrails that require a concrete temporal reference and
  * preserve the distinction between a publisher's report and an official act.
  */
+import { isCalendarDate } from './evidencePolicy.ts';
+
 export function buildResearchPolicyInstructions(asOfDate: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfDate)) {
     throw new Error('Research as-of date must be an ISO UTC calendar date.');
