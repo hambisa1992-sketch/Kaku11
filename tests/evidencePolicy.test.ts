@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   assertFactualProvenance,
-  isCalendarDate,
+  isCalendarDate,\n  isFuturePublicationDate,
   missingFactualProvenance,
   normalizeAiDiscoveryStatus,
   normalizeGeographicScope,
@@ -97,4 +97,22 @@ test('map coordinates must be complete, finite and within geographic bounds', ()
   assert.equal(hasValidCoordinates(Number.NaN, 38.74), false);
   assert.equal(hasValidCoordinates(91, 38.74), false);
   assert.equal(hasValidCoordinates(9.03, 181), false);
+});
+
+
+test('future publication dates are excluded from current factual evidence', () => {
+  const asOf = new Date('2026-12-03T12:00:00.000Z');
+  assert.equal(isFuturePublicationDate('2027-02-01', asOf), true);
+  assert.equal(isFuturePublicationDate('2026-12-04T08:00:00Z', asOf), true);
+  assert.equal(isFuturePublicationDate('2026-12-03', asOf), false);
+  assert.equal(isFuturePublicationDate('2024-07-09', asOf), false);
+  assert.equal(isFuturePublicationDate('unknown', asOf), false);
+  assert.equal(hasPublicFactualProvenance({
+    sourceUrl: 'https://example.org/report',
+    sourceName: 'Example Publisher',
+    sourcePublishedAt: '2027-02-01',
+    geographicScope: 'Ethiopia, national',
+    verificationStatus: 'VERIFIED',
+    dataOrigin: 'live_api',
+  }), false);
 });
