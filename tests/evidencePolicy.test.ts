@@ -90,6 +90,8 @@ test('public factual retrieval requires a source, publisher, date or reporting p
   assert.equal(hasPublicFactualProvenance({ ...complete, sourcePublishedAt: '2026-99-45', reportingPeriod: 'unknown' }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, geographicScope: null }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, verificationStatus: 'UNVERIFIED' }), false);
+  assert.equal(hasPublicFactualProvenance({ ...complete, verificationStatus: 'PENDING' }), false);
+  assert.equal(hasPublicFactualProvenance({ ...complete, verificationStatus: 'DISPUTED' }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, dataOrigin: 'seed_reference' }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, reviewStatus: 'pending_review' }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, reviewStatus: 'draft' }), false);
