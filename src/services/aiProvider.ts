@@ -1,5 +1,5 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { sanitizeUntrustedText } from '../lib/security.ts';
+import { sanitizeUntrustedText } from '../lib/security.ts';\nimport { isFuturePublicationDate } from '../lib/evidencePolicy.ts';
 
 export interface RetrievedEvidence {
   id: number;
@@ -169,9 +169,9 @@ export class GeminiAiProvider implements AiProvider {
 
   async researchEthiopia(req: AiResearchRequest): Promise<AiResearchResponse> {
     const ai = getGeminiClient();
-    const safeQuestion = sanitizeUntrustedText(req.question, 1000);
+    const safeQuestion = sanitizeUntrustedText(req.question, 1000);\n    // A future-dated source is not valid evidence for a present-day assessment.\n    const eligibleEvidence = req.evidence.filter((item) => !isFuturePublicationDate(item.publishedAt));
 
-    const evidenceContext = req.evidence
+    const evidenceContext = eligibleEvidence
       .map(
         (item, idx) =>
           `[Source #${idx + 1}]
@@ -297,7 +297,7 @@ Instructions:
       throw new AiServiceError(502, 'Empty response received from AI provider.');
     }
 
-    const citations: AiCitation[] = req.evidence
+    const citations: AiCitation[] = eligibleEvidence
       .filter((e): e is RetrievedEvidence & { sourceUrl: string } => Boolean(e.sourceUrl))
       .map((e) => ({
       title: e.title,
@@ -331,9 +331,9 @@ Instructions:
       }
     }
 
-    const hasVerified = req.evidence.some((e) => e.verificationStatus === 'VERIFIED');
-    const hasCorroborated = req.evidence.some((e) => e.verificationStatus === 'CORROBORATED');
-    const hasDisputed = req.evidence.some((e) => e.verificationStatus === 'DISPUTED');
+    const hasVerified = eligibleEvidence.some((e) => e.verificationStatus === 'VERIFIED' && Boolean(e.sourceUrl) && !isFuturePublicationDate(e.publishedAt));
+    const hasCorroborated = eligibleEvidence.some((e) => e.verificationStatus === 'CORROBORATED' && Boolean(e.sourceUrl) && !isFuturePublicationDate(e.publishedAt));
+    const hasDisputed = eligibleEvidence.some((e) => e.verificationStatus === 'DISPUTED');
 
     const confidenceLabel: AiResearchResponse['confidenceLabel'] = hasDisputed
       ? 'DISPUTED'
@@ -346,7 +346,7 @@ Instructions:
             : 'UNVERIFIED';
 
     const domainCounts = new Map<string, number>();
-    for (const item of req.evidence) {
+    for (const item of eligibleEvidence) {
       domainCounts.set(item.domain, (domainCounts.get(item.domain) || 0) + 1);
     }
     let domainDetected = 'discovery';
@@ -359,10 +359,10 @@ Instructions:
     }
 
     const evidenceTypeBreakdown: Record<string, number> = {
-      ...(req.evidenceClassificationCounts || {}),
+      ...(eligibleEvidenceClassificationCounts || {}),
     };
     if (Object.keys(evidenceTypeBreakdown).length === 0) {
-      for (const e of req.evidence) {
+      for (const e of eligibleEvidence) {
         const cls = e.evidenceClassification || 'reported_information';
         evidenceTypeBreakdown[cls] = (evidenceTypeBreakdown[cls] || 0) + 1;
       }
@@ -370,13 +370,13 @@ Instructions:
 
     const answerClassification: AiResearchResponse['answerClassification'] = hasDisputed
       ? 'disputed'
-      : req.evidence.length === 0 && !usedWebGrounding
+      : eligibleEvidence.length === 0 && !usedWebGrounding
         ? 'insufficient_data'
         : hasVerified || hasCorroborated
           ? Object.keys(evidenceTypeBreakdown).length > 1
             ? 'mixed_evidence'
             : 'verified_fact'
-          : req.evidence.every((e) => e.evidenceClassification === 'official_announcement') && req.evidence.length > 0
+          : eligibleEvidence.every((e) => e.evidenceClassification === 'official_announcement') && eligibleEvidence.length > 0
             ? 'official_announcement'
             : 'reported_information';
 
@@ -385,7 +385,7 @@ Instructions:
         ...(req.matchedEntities || [])
           .filter((e) => e.entityType === 'government_institution' || e.entityType === 'university_research')
           .map((e) => e.name),
-        ...req.evidence
+        ...eligibleEvidence
           .map((e) => e.sourceName)
           .filter((s) => /National Bank|Investment Commission|Statistical Service|Ministry|UNESCO|World Bank|IMF|Ethiopian Electric|Ethiopian Airlines/i.test(s)),
       ])
@@ -394,7 +394,7 @@ Instructions:
     const missingInformationNote =
       req.coverageGaps && req.coverageGaps.length > 0
         ? req.coverageGaps.join(' ')
-        : req.evidence.length === 0
+        : eligibleEvidence.length === 0
           ? 'This topic currently lacks direct records in the KAKU database. Absence of stored data does not mean non-existence in Ethiopia.'
           : null;
 
@@ -411,7 +411,7 @@ Instructions:
         : 'Explore the Ethiopia Knowledge Graph, National Intelligence Hub, and Live Map for connected regional context.',
     ];
 
-    const documentedFacts = req.evidence
+    const documentedFacts = eligibleEvidence
       .filter(
         (e) =>
           e.verificationStatus === 'VERIFIED' ||
@@ -436,7 +436,7 @@ Instructions:
     if (req.coverageGaps && req.coverageGaps.length > 0) {
       missingInformation.push(...req.coverageGaps);
     }
-    if (req.evidence.length === 0) {
+    if (eligibleEvidence.length === 0) {
       missingInformation.push('No matching primary KAKU records were retrieved for this query; absence of stored data does not mean non-existence.');
     }
 
