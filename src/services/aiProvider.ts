@@ -147,7 +147,7 @@ export class AiServiceError extends Error {
 export class GeminiAiProvider implements AiProvider {
   readonly providerName = 'google-genai';
   private readonly textModel = 'gemini-4-hydrogen';
-  private readonly fallbackTextModel = 'gemini-3.1-flash-lite';
+  private readonly fallbackTextModel = 'gemini-3.8-flash';
   private readonly embeddingModel = 'gemini-embedding-2';
 
   async generateEmbedding(text: string): Promise<number[] | null> {
