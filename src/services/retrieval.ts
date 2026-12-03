@@ -116,7 +116,17 @@ export async function retrieveCrossDomainEvidence(
     };
   }
 
-  const graphCtx = await findGraphContextForQuery(query);
+  const graphCtx = await findGraphContextForQuery(query).catch((error) => {
+    console.error('[AI retrieval] Knowledge graph lookup failed; continuing with direct evidence sources.', error);
+    return {
+      matchedEntities: [],
+      connectedEntityIds: [],
+      relationships: [],
+      linkedRecordIds: [],
+      linkedProjectIds: [],
+      linkedIndicatorIds: [],
+    };
+  });
   const recordSearchConditions = tokens.slice(0, 24).flatMap((token) => {
     const pattern = `%${token}%`;
     return [
