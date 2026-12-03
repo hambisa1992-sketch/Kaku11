@@ -130,6 +130,7 @@ export function hasPublicFactualProvenance(record: {
     typeof scope === 'string' &&
     scope.trim() &&
     ['VERIFIED', 'CORROBORATED', 'PUBLISHED'].includes(status) &&
+    !['PENDING', 'UNVERIFIED', 'DISPUTED', 'REJECTED'].includes(status) &&
     record.dataOrigin !== 'seed_reference' &&
     (record.reviewStatus === undefined || record.reviewStatus === null || record.reviewStatus === 'published'),
   );
