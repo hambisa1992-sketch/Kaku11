@@ -594,3 +594,20 @@ footer {
   .kaku-discovery-card { transition: none; }
   .kaku-discovery-card:hover { transform: none; }
 }
+
+.kaku-mobile-menu-toggle {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.kaku-mobile-nav button[aria-current="page"] {
+  color: var(--kaku-forest);
+  border-color: #D4E2D8;
+  background: var(--kaku-surface-green);
+}
+.kaku-view-intelligence > section { min-width: 0; }
+.kaku-view-intelligence > section:not(.kaku-hero-editorial) { scroll-margin-top: 6rem; }
+.kaku-discovery-card:focus-visible {
+  outline: 3px solid var(--kaku-focus);
+  outline-offset: 3px;
+}
