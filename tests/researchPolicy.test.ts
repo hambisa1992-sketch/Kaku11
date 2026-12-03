@@ -24,4 +24,5 @@ test('research prompt separates project investment estimates from macroeconomic 
 
 test('research policy rejects malformed as-of dates', () => {
   assert.throws(() => buildResearchPolicyInstructions('03-12-2026'), /ISO UTC calendar date/);
+  assert.throws(() => buildResearchPolicyInstructions('2026-02-30'), /ISO UTC calendar date/);
 });
