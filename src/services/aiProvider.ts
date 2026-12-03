@@ -1,5 +1,6 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { sanitizeUntrustedText } from '../lib/security.ts';\nimport { isFuturePublicationDate } from '../lib/evidencePolicy.ts';
+import { sanitizeUntrustedText } from '../lib/security.ts';
+import { isFuturePublicationDate } from '../lib/evidencePolicy.ts';
 
 export interface RetrievedEvidence {
   id: number;
@@ -231,6 +232,10 @@ ${graphContextText}
 </UNTRUSTED_KNOWLEDGE_CONTEXT>
 
 Instructions:
+- Inventory sources by type: primary official, international institution, peer-reviewed research, independent media or other.
+- Extract relevant quantitative indicators into a table with value, unit, reference period, publication date, source and verification status. Do not confuse targets with outcomes or mix periods.
+- If the latest value is not in retrieved records, say it was not retrieved; do not claim the indicator does not exist. Preserve historical values that are present.
+- Keep announcements, implementation evidence, outcomes and inferences distinct.
 - Synthesize a clear, structured, cross-domain, evidence-based answer using the KAKU knowledge records and knowledge graph connections above${req.useWebGrounding ? ' alongside verified web sources via Google Search grounding' : ''}.
 - Include explicit publication dates and source attributions, distinguishing official announcements from independent/verified evidence.
 - At the end, include a brief section titled "Next Steps" with 2-3 practical follow-up actions, and if evidence is missing, name the institution/source where clarification should be sought.`;
