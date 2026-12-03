@@ -252,7 +252,12 @@ function KakuPlatform() {
           </nav>
 
           <details className="kaku-nav-dropdown hidden xl:block">
-            <summary aria-label="Open discovery menu">Discover <span aria-hidden="true">⌄</span></summary>
+            <summary
+              aria-label="Open discovery menu"
+              aria-current={['domains', 'projects', 'tourism', 'about'].includes(view) ? 'page' : undefined}
+            >
+              Discover <span aria-hidden="true">⌄</span>
+            </summary>
             <div className="kaku-nav-dropdown-menu" role="group" aria-label="Discovery pages">
               <button type="button" onClick={(event) => { navigateToView('domains'); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Domains</button>
               <button type="button" onClick={(event) => { navigateToView('projects'); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Projects &amp; Map</button>
