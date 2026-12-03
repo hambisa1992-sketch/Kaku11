@@ -326,7 +326,7 @@ Instructions:
               }
             })(),
             url: web.uri,
-            publishedAt: new Date().toISOString().slice(0, 10),
+            publishedAt: 'Unknown — grounding metadata did not provide a publication date',
             verificationStatus: 'PUBLISHED',
           });
         }
