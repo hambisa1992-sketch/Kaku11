@@ -594,6 +594,31 @@ function KakuPlatform() {
 
         {view === 'about' && <div className="kaku-view kaku-view-about"><AboutAndCommercialView tiers={tiers} /></div>}
 
+        {view === 'admin' && !isEditorialUser && (
+          <section className="kaku-view kaku-view-admin mx-auto w-full max-w-3xl rounded-2xl border border-[#E4E9E4] bg-white p-6 shadow-sm sm:p-9" role="alert" aria-labelledby="admin-access-title">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#26745A]">Protected workspace</p>
+            <h1 id="admin-access-title" className="mt-2 text-2xl font-extrabold text-[#142B45] sm:text-3xl">Admin access required</h1>
+            {firebaseUser ? (
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#56635C]">
+                This account does not have an administrator or editor role. Administrative tools and editorial actions remain restricted to authorized accounts.
+              </p>
+            ) : (
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#56635C]">
+                Sign in with an authorized KAKU account to access source management, editorial review, user administration and audit tools.
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap gap-3">
+              {!firebaseUser && (
+                <button type="button" onClick={signInWithGoogle} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#174C3C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#103B2F]">
+                  Sign in to continue
+                </button>
+              )}
+              <button type="button" onClick={() => navigateToView('intelligence')} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#9DB8A5] px-5 py-2.5 text-sm font-semibold text-[#174C3C] hover:bg-[#F2F7F3]">
+                Return to KAKU
+              </button>
+            </div>
+          </section>
+        )}
         {view === 'admin' && isEditorialUser && (
           <div className="kaku-view kaku-view-admin"><AdminConsole onDataChanged={loadPlatformData} /></div>
         )}
