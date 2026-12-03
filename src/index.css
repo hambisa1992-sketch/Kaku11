@@ -472,8 +472,8 @@ button:not(.kaku-icon-button) { min-height: 44px; }
   color: #fff;
 }
 .kaku-view-admin form { border-color: var(--kaku-border); box-shadow: var(--kaku-card-shadow); }
-.kaku-view-admin button { min-height: 40px; }
-.kaku-view-admin :is(input,select,textarea) { min-height: 40px; }
+.kaku-view-admin button { min-height: 44px; }
+.kaku-view-admin :is(input,select,textarea) { min-height: 44px; }
 
 /* Re-map legacy utility colors to the official KAKU palette while preserving
    component layouts and all existing feature behavior. */
@@ -610,4 +610,54 @@ footer {
 .kaku-discovery-card:focus-visible {
   outline: 3px solid var(--kaku-focus);
   outline-offset: 3px;
+}
+
+.kaku-mobile-nav[hidden] { display: none !important; }
+.kaku-nav-dropdown { position: relative; color: var(--kaku-body); font-size: .76rem; font-weight: 650; }
+.kaku-nav-dropdown summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .55rem .75rem;
+  border-radius: 9px;
+  cursor: pointer;
+  list-style: none;
+}
+.kaku-nav-dropdown summary::-webkit-details-marker { display: none; }
+.kaku-nav-dropdown summary:hover,
+.kaku-nav-dropdown[open] summary {
+  color: var(--kaku-forest);
+  background: var(--kaku-surface-green);
+}
+.kaku-nav-dropdown summary:focus-visible { outline: 3px solid var(--kaku-focus); outline-offset: 2px; }
+.kaku-nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + .35rem);
+  right: 0;
+  z-index: 60;
+  display: grid;
+  min-width: 210px;
+  padding: .4rem;
+  border: 1px solid var(--kaku-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 40px -22px rgba(20,43,69,.35);
+}
+.kaku-nav-dropdown-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: .65rem .8rem;
+  border-radius: 8px;
+  color: var(--kaku-body);
+  text-align: left;
+  font-size: .82rem;
+}
+.kaku-nav-dropdown-menu button:hover,
+.kaku-nav-dropdown-menu button:focus-visible {
+  color: var(--kaku-forest);
+  background: var(--kaku-surface-green);
 }
