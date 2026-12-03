@@ -78,3 +78,18 @@ Seed data is useful as an initial reference, but must be audited before it is pr
 - Changes to knowledge records, project records and collected economic indicators preserve the prior state in history.
 - Search, dashboards, maps, reports, tourism discovery and business discovery may display only records that pass their evidence and review filters.
 - Empty or incomplete datasets are valid states and must be presented as not yet collected, not filled with plausible examples.
+
+
+## Research-assistant publication and reasoning gates
+
+The AI research assistant must apply these controls to every response:
+
+1. **Temporal validity:** exclude future-dated sources from factual synthesis and citations. Missing or malformed dates remain unknown and must never be guessed.
+2. **Primary-source hierarchy:** use the issuing institution's original release, dataset, law or circular for official policy and statistics. Secondary reporting may establish that a statement was reported, but not independently prove implementation or enforcement.
+3. **Claim-level support:** each factual claim must be supported by the cited source, not merely by a source on the same topic. Do not upgrade an announcement into implementation or an incident report into proof of regulatory enforcement.
+4. **Quantitative extraction:** capture the exact value, unit, reference period, publication date, geography and source when present. A missing latest value is not proof that no historical value exists.
+5. **Inference discipline:** label interpretation as inference and avoid unsupported claims about institutional independence, policy effectiveness, causality or outcomes.
+6. **Coverage honesty:** distinguish "not retrieved in this research" from "does not exist". Name the authoritative institution or dataset to consult for the missing observation.
+7. **No automatic verification:** AI output does not change source or record verification status and cannot promote a record into National Memory.
+
+Release tests must cover future-dated sources, dated and period-based quantitative observations, unsupported enforcement/independence claims, and the distinction between unavailable latest data and unavailable historical data.

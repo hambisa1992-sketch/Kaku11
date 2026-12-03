@@ -15,6 +15,17 @@ export function isCalendarDate(value: string | null | undefined): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+/**
+ * Publication dates later than the current UTC calendar date are not eligible
+ * to support present-tense factual claims. Unknown dates remain unknown.
+ */
+export function isFuturePublicationDate(value: string | null | undefined, asOf = new Date()): boolean {
+  if (!value) return false;
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})(?:$|T)/);
+  if (!match || !isCalendarDate(match[1])) return false;
+  return match[1] > asOf.toISOString().slice(0, 10);
+}
+
 export function normalizeGeographicScope(locations: unknown): string | null {
   if (!Array.isArray(locations)) return null;
   const normalized = [...new Set(
@@ -62,13 +73,17 @@ export function hasPublicFactualProvenance(record: {
     ? record.sourcePublisher
     : record.sourceName;
   const directDate = [record.sourcePublishedAt, record.publishedAt, record.observedDate]
-    .some((value) => typeof value === 'string' && isCalendarDate(value));
+    .some((value) => typeof value === 'string' && isCalendarDate(value) && !isFuturePublicationDate(value));
   const periodDate = [record.reportingPeriod, record.observationPeriod]
-    .some((value) => typeof value === 'string' && /\b(?:19|20)\d{2}\b/.test(value));
+    .some((value) => {
+      if (typeof value !== 'string') return false;
+      const year = value.match(/\b(?:19|20)\d{2}\b/)?.[0];
+      return Boolean(year && Number(year) <= new Date().getUTCFullYear());
+    });
   const referenceYear = typeof record.referenceYear === 'number'
     && Number.isInteger(record.referenceYear)
     && record.referenceYear >= 1000
-    && record.referenceYear <= 9999;
+    && record.referenceYear <= new Date().getUTCFullYear();
   const sourceDate = directDate || periodDate || referenceYear;
   const scope = typeof record.geographicScope === 'string'
     ? record.geographicScope
