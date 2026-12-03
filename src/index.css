@@ -931,3 +931,53 @@ footer {
   .kaku-cinematic-backdrop, .kaku-cinematic-content, .kaku-network-pulse { animation: none !important; }
   .kaku-cinematic-primary, .kaku-cinematic-secondary, .kaku-network-node { transition: none !important; }
 }
+
+
+/* Optional approved hero footage + section-specific visual atmospheres */
+.kaku-cinematic-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 46%;
+  opacity: .88;
+}
+.kaku-cinematic-hero > .kaku-cinematic-backdrop { z-index: 0; }
+.kaku-cinematic-hero > .kaku-cinematic-video { z-index: 1; }
+.kaku-cinematic-hero > .kaku-cinematic-grain,
+.kaku-cinematic-hero > .kaku-cinematic-shade { z-index: 2; }
+.kaku-cinematic-hero > .kaku-cinematic-content,
+.kaku-cinematic-hero > .kaku-cinematic-caption { z-index: 3; }
+
+.kaku-view {
+  position: relative;
+  isolation: isolate;
+}
+.kaku-view::before {
+  position: absolute;
+  z-index: -1;
+  top: -1.25rem;
+  left: -1rem;
+  right: -1rem;
+  height: clamp(180px, 24vw, 310px);
+  border-radius: 2rem;
+  content: "";
+  pointer-events: none;
+  opacity: .82;
+  background: radial-gradient(ellipse at 12% 0%, var(--kaku-section-glow, rgba(38,116,90,.09)), transparent 70%);
+}
+.kaku-view-national { --kaku-section-glow: rgba(38,116,90,.14); }
+.kaku-view-graph { --kaku-section-glow: rgba(193,154,82,.14); }
+.kaku-view-domains { --kaku-section-glow: rgba(20,43,69,.12); }
+.kaku-view-marketplace { --kaku-section-glow: rgba(38,116,90,.12); }
+.kaku-view-hub { --kaku-section-glow: rgba(193,154,82,.16); }
+.kaku-view-tourism { --kaku-section-glow: rgba(80,139,105,.17); }
+.kaku-view-sources { --kaku-section-glow: rgba(20,43,69,.1); }
+.kaku-view-about { --kaku-section-glow: rgba(193,154,82,.12); }
+.kaku-view-projects { --kaku-section-glow: rgba(38,116,90,.13); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kaku-cinematic-video { display: none !important; }
+}
