@@ -1,7 +1,10 @@
 import { apiFetch } from './lib/api';
 import { useEffect, useState } from 'react';
 import addisSkyline from './assets/images/ethiopia_addis_skyline_1795777007563.jpg';
-import { LogOut, ShieldCheck, User } from 'lucide-react';
+import simienLandscape from './assets/images/ethiopia_simien_landscape_1795777008881.jpg';
+import lalibelaHeritage from './assets/images/ethiopia_heritage_lalibela_1795777008419.jpg';
+import highlandCoffee from './assets/images/ethiopia_highland_coffee_1795777008651.jpg';
+import { LogOut, Menu, ShieldCheck, User, X } from 'lucide-react';
 import { AdminConsole } from './components/AdminConsole';
 import { BusinessMarketplaceView } from './components/BusinessMarketplaceView';
 import { MarketplaceIntelligenceHub } from './components/MarketplaceIntelligenceHub';
@@ -101,6 +104,7 @@ function KakuPlatform() {
   const { firebaseUser, profile, signInWithGoogle, logout, authError } = useAuth();
   const [view, setView] = useState<ActiveView>(() => resolveAppRoute(window.location.pathname).view);
   const [selectedDomain, setSelectedDomain] = useState<string>(() => resolveAppRoute(window.location.pathname).domain);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [aiPromptTrigger, setAiPromptTrigger] = useState<{ text: string; key: number } | null>(
     null
   );
@@ -115,6 +119,7 @@ function KakuPlatform() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const navigateToView = (nextView: ActiveView, domain = selectedDomain, replace = false) => {
+    setMobileNavOpen(false);
     setView(nextView);
     if (nextView === 'domains') setSelectedDomain(domain);
     const path = nextView === 'domains'
@@ -225,17 +230,15 @@ function KakuPlatform() {
                 { id: 'intelligence', label: 'Intelligence' },
                 { id: 'national', label: 'National Memory' },
                 { id: 'graph', label: 'Knowledge Graph' },
-                { id: 'domains', label: 'Domains' },
                 { id: 'marketplace', label: 'Marketplace' },
                 { id: 'intelligence-hub', label: 'Intelligence Hub' },
-                { id: 'projects', label: 'Projects & Map' },
-                { id: 'tourism', label: 'Tourism' },
                 { id: 'sources', label: 'Sources' },
               ] as const
             ).map((nav) => (
               <button
                 key={nav.id}
                 type="button"
+                aria-current={view === nav.id ? 'page' : undefined}
                 onClick={() => navigateToView(nav.id)}
                 className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   view === nav.id
@@ -248,7 +251,33 @@ function KakuPlatform() {
             ))}
           </nav>
 
-          {/* Zone 3: 1 primary action */}
+          <details className="kaku-nav-dropdown hidden xl:block">
+            <summary
+              aria-label="Open discovery menu"
+              aria-current={['domains', 'projects', 'tourism', 'about'].includes(view) ? 'page' : undefined}
+            >
+              Discover <span aria-hidden="true">⌄</span>
+            </summary>
+            <div className="kaku-nav-dropdown-menu" role="group" aria-label="Discovery pages">
+              <button type="button" onClick={(event) => { navigateToView('domains'); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Domains</button>
+              <button type="button" onClick={(event) => { navigateToView('projects'); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Projects &amp; Map</button>
+              <button type="button" onClick={(event) => { navigateToView('tourism'); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Tourism</button>
+              <button type="button" onClick={(event) => { navigateToView('about'); event.currentTarget.closest('details')?.removeAttribute('open'); }}>About KAKU</button>
+            </div>
+          </details>
+
+          <button
+            type="button"
+            className="kaku-mobile-menu-toggle xl:hidden inline-flex items-center justify-center rounded-lg border border-[#E4E9E4] text-[#174C3C] hover:bg-[#F2F7F3]"
+            aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileNavOpen}
+            aria-controls="kaku-mobile-navigation"
+            onClick={() => setMobileNavOpen((open) => !open)}
+          >
+            {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+
+          {/* Zone 3: Account and primary actions */}
           <div className="flex items-center gap-2 shrink-0">
             {firebaseUser ? (
               <div className="flex items-center gap-2">
@@ -289,34 +318,39 @@ function KakuPlatform() {
           </div>
         </div>
 
-        {/* Mobile navigation row */}
-        <div className="kaku-mobile-nav xl:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-4 overflow-x-auto overscroll-x-contain text-xs font-medium text-slate-600">
-          {(
-            [
-              { id: 'intelligence', label: 'Intelligence' },
-              { id: 'national', label: 'National Memory' },
-              { id: 'graph', label: 'Knowledge Graph' },
-              { id: 'domains', label: 'Domains' },
-              { id: 'marketplace', label: 'Marketplace' },
-              { id: 'intelligence-hub', label: 'Intelligence Hub' },
-              { id: 'projects', label: 'Projects & Map' },
-              { id: 'tourism', label: 'Tourism' },
-              { id: 'sources', label: 'Sources' },
-              { id: 'about', label: 'About' },
-            ] as const
-          ).map((nav) => (
-            <button
-              key={nav.id}
-              type="button"
-              onClick={() => navigateToView(nav.id)}
-              className={`whitespace-nowrap shrink-0 ${
-                view === nav.id ? 'text-[#084868] font-semibold' : ''
-              }`}
-            >
-              {nav.label}
-            </button>
-          ))}
-        </div>
+        {mobileNavOpen && (
+          <nav
+            id="kaku-mobile-navigation"
+            aria-label="Mobile navigation"
+            className="kaku-mobile-nav xl:hidden"
+            hidden={!mobileNavOpen}
+            aria-hidden={!mobileNavOpen}
+          >
+            {(
+              [
+                { id: 'intelligence', label: 'Explore Ethiopia' },
+                { id: 'national', label: 'National Memory' },
+                { id: 'graph', label: 'Knowledge Graph' },
+                { id: 'domains', label: 'Domains' },
+                { id: 'marketplace', label: 'Marketplace' },
+                { id: 'intelligence-hub', label: 'Intelligence Hub' },
+                { id: 'projects', label: 'Projects & Map' },
+                { id: 'tourism', label: 'Tourism' },
+                { id: 'sources', label: 'Sources' },
+                { id: 'about', label: 'About' },
+              ] as const
+            ).map((nav) => (
+              <button
+                key={nav.id}
+                type="button"
+                aria-current={view === nav.id ? 'page' : undefined}
+                onClick={() => navigateToView(nav.id)}
+              >
+                {nav.label}
+              </button>
+            ))}
+          </nav>
+        )}
       </header>
 
       {authError && (
@@ -362,43 +396,57 @@ function KakuPlatform() {
           </section>
         )}
         {view === 'intelligence' && (
-          <>
-            {/* KAKU signature landing hero */}
-            <section className="kaku-hero relative isolate overflow-hidden rounded-[1.75rem] bg-[#062D43] text-white shadow-[0_28px_80px_-38px_rgba(8,72,104,0.65)]">
-              <div className="kaku-hero-grid pointer-events-none absolute inset-0 opacity-30" aria-hidden="true" />
-              <div className="relative grid min-h-[560px] grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
-                <div className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
-                  <div className="kaku-reveal inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#D8B66A]" />
+          <div className="kaku-view kaku-view-intelligence space-y-14">
+            {/* KAKU editorial hero — warm ivory, forest green and authentic Ethiopian photography */}
+            <section className="kaku-hero kaku-hero-editorial relative isolate overflow-hidden">
+              <div className="relative grid min-h-[560px] grid-cols-1 lg:grid-cols-[1.04fr_0.96fr]">
+                <div className="kaku-hero-copy relative z-10 flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
+                  <div className="kaku-hero-eyebrow inline-flex w-fit items-center gap-2 rounded-full border px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em]">
+                    <span className="h-2 w-2 rounded-full bg-[#26745A]" />
                     Welcome to the Land of Origins
                   </div>
-                  <h1 className="kaku-reveal kaku-delay-1 mt-7 max-w-[720px] font-editorial text-[2.8rem] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl xl:text-[4.5rem]">
-                    See Ethiopia<br />
-                    <span className="text-[#D9B96F]">with greater clarity.</span>
+                  <h1 className="mt-7 max-w-[720px] text-[2.8rem] font-extrabold leading-[1.04] tracking-[-0.055em] sm:text-6xl xl:text-[4.25rem]">
+                    See Ethiopia
+                    <br />
+                    <span>with greater clarity.</span>
                   </h1>
-                  <p className="kaku-reveal kaku-delay-2 mt-6 max-w-xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">
+                  <p className="mt-6 max-w-xl text-base leading-7 sm:text-lg sm:leading-8">
                     Explore the birthplace of humanity and a country of living cultures, remarkable landscapes, deep history and emerging possibilities. KAKU connects Ethiopia’s stories, places, economy and opportunities through evidence you can trace to its source.
                   </p>
-                  <div className="kaku-reveal kaku-delay-3 mt-8 flex flex-col gap-3 sm:flex-row">
-                    <button type="button" onClick={() => askAssistant("Give me a sourced overview of Ethiopia's most important current developments and opportunities.")} className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#D0AA5E] px-5 py-3 text-sm font-bold text-[#102F3D] shadow-lg shadow-black/20 transition duration-300 hover:-translate-y-0.5 hover:bg-[#E3C47F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                      Explore with KAKU <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+                  <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                    <button
+                      type="button"
+                      onClick={() => openDomain('discovery')}
+                      className="kaku-hero-primary inline-flex items-center justify-center gap-3 rounded-lg px-6 py-3 text-sm font-bold transition duration-200 hover:-translate-y-0.5"
+                    >
+                      Explore Ethiopia <span aria-hidden="true">→</span>
                     </button>
-                    <button type="button" onClick={() => openDomain('economy')} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/30 bg-white/[0.06] px-5 py-3 text-sm font-semibold text-white transition duration-300 hover:border-white/60 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                      Explore intelligence
+                    <button
+                      type="button"
+                      onClick={() => askAssistant("Give me a sourced overview of Ethiopia's history, regions, current developments and opportunities.")}
+                      className="kaku-hero-secondary inline-flex items-center justify-center rounded-lg border px-6 py-3 text-sm font-semibold transition duration-200"
+                    >
+                      Research with KAKU
                     </button>
                   </div>
-                  <div className="kaku-reveal kaku-delay-3 mt-9 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-5 text-[11px] font-medium tracking-wide text-slate-300">
+                  <div className="mt-9 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#E4E9E4] pt-5 text-[11px] font-bold tracking-[0.11em] text-[#66736B]">
                     <span>ECONOMY & TRADE</span><span>PLACES & CULTURE</span><span>DEVELOPMENT</span><span>OPPORTUNITY</span>
                   </div>
                 </div>
-                <div className="relative min-h-[300px] overflow-hidden lg:min-h-full">
-                  <img src={addisSkyline} alt="Urban skyline photograph" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#062D43] via-[#062D43]/20 to-transparent lg:bg-gradient-to-r lg:from-[#062D43] lg:via-[#062D43]/20 lg:to-transparent" />
+                <div className="kaku-hero-image relative min-h-[300px] overflow-hidden lg:min-h-full">
+                  <img
+                    src={addisSkyline}
+                    alt="Addis Ababa urban skyline, showing Ethiopia's contemporary city landscape"
+                    fetchPriority="high"
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full object-cover object-center"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#142B45]/35 via-transparent to-transparent" />
                   <div className="absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-8">
-                    <div className="max-w-[260px] rounded-2xl border border-white/20 bg-[#062D43]/75 p-4 shadow-2xl backdrop-blur-md">
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#E2C47F]">A connected view</p>
-                      <p className="mt-1 font-editorial text-xl leading-tight text-white">One country. Many perspectives.</p>
-                      <p className="mt-2 text-xs leading-5 text-slate-200">Discover context, compare evidence and explore what is changing.</p>
+                    <div className="kaku-hero-caption max-w-[290px] rounded-xl p-4">
+                      <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#76551F]">A connected view</p>
+                      <p className="mt-1 font-editorial text-xl font-bold leading-tight">One country. Many perspectives.</p>
+                      <p className="mt-2 text-xs leading-5 text-[#56635C]">Discover context, compare evidence and explore what is changing.</p>
                     </div>
                   </div>
                 </div>
@@ -471,6 +519,41 @@ function KakuPlatform() {
               ))}
             </section>
 
+            <section aria-labelledby="kaku-discover-title" className="space-y-5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#26745A]">Discover Ethiopia</p>
+                  <h2 id="kaku-discover-title" className="mt-1 text-2xl font-extrabold tracking-tight text-[#142B45] sm:text-3xl">Heritage, landscapes and livelihoods.</h2>
+                </div>
+                <button type="button" onClick={() => navigateToView('tourism')} className="text-sm font-bold text-[#174C3C] underline underline-offset-4">
+                  Explore places and culture
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <button type="button" onClick={() => navigateToView('tourism')} className="kaku-discovery-card text-left">
+                  <img src={lalibelaHeritage} alt="Rock-hewn heritage architecture in Lalibela, Ethiopia" loading="lazy" decoding="async" />
+                  <div className="kaku-discovery-copy">
+                    <h3>Living heritage</h3>
+                    <p>Explore Ethiopia’s historic places, cultural traditions and heritage evidence.</p>
+                  </div>
+                </button>
+                <button type="button" onClick={() => navigateToView('projects')} className="kaku-discovery-card text-left">
+                  <img src={simienLandscape} alt="Mountain scenery in Ethiopia’s Simien highlands" loading="lazy" decoding="async" />
+                  <div className="kaku-discovery-copy">
+                    <h3>Landscapes and regions</h3>
+                    <p>Discover the country’s varied geography, regions and places.</p>
+                  </div>
+                </button>
+                <button type="button" onClick={() => openDomain('agriculture')} className="kaku-discovery-card text-left">
+                  <img src={highlandCoffee} alt="Coffee growing in Ethiopia’s highland agricultural landscape" loading="lazy" decoding="async" />
+                  <div className="kaku-discovery-copy">
+                    <h3>Trade and livelihoods</h3>
+                    <p>Follow evidence about agriculture, coffee, markets and economic activity.</p>
+                  </div>
+                </button>
+              </div>
+            </section>
+
             {/* Central KAKU AI Research Workspace */}
             <ResearchAssistant externalPrompt={aiPromptTrigger} />
 
@@ -483,7 +566,7 @@ function KakuPlatform() {
 
             {/* Latest Verified Developments & Briefings */}
             <KnowledgeExplorer initialRecords={records} initialDomain="all" />
-          </>
+          </div>
         )}
 
         {view === 'national' && <div className="kaku-view kaku-view-national"><NationalIntelligenceView onAskAssistant={askAssistant} /></div>}
@@ -511,6 +594,31 @@ function KakuPlatform() {
 
         {view === 'about' && <div className="kaku-view kaku-view-about"><AboutAndCommercialView tiers={tiers} /></div>}
 
+        {view === 'admin' && !isEditorialUser && (
+          <section className="kaku-view kaku-view-admin mx-auto w-full max-w-3xl rounded-2xl border border-[#E4E9E4] bg-white p-6 shadow-sm sm:p-9" role="alert" aria-labelledby="admin-access-title">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#26745A]">Protected workspace</p>
+            <h1 id="admin-access-title" className="mt-2 text-2xl font-extrabold text-[#142B45] sm:text-3xl">Admin access required</h1>
+            {firebaseUser ? (
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#56635C]">
+                This account does not have an administrator or editor role. Administrative tools and editorial actions remain restricted to authorized accounts.
+              </p>
+            ) : (
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#56635C]">
+                Sign in with an authorized KAKU account to access source management, editorial review, user administration and audit tools.
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap gap-3">
+              {!firebaseUser && (
+                <button type="button" onClick={signInWithGoogle} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#174C3C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#103B2F]">
+                  Sign in to continue
+                </button>
+              )}
+              <button type="button" onClick={() => navigateToView('intelligence')} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#9DB8A5] px-5 py-2.5 text-sm font-semibold text-[#174C3C] hover:bg-[#F2F7F3]">
+                Return to KAKU
+              </button>
+            </div>
+          </section>
+        )}
         {view === 'admin' && isEditorialUser && (
           <div className="kaku-view kaku-view-admin"><AdminConsole onDataChanged={loadPlatformData} /></div>
         )}

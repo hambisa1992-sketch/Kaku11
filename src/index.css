@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Fraunces", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Manrope", "Noto Sans Ethiopic", system-ui, sans-serif;
+  --font-sans: "Inter", "Noto Sans Ethiopic", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-kaku-deep: #084868;
-  --color-kaku-teal: #2592B1;
-  --color-kaku-gold: #BB9445;
+  --color-kaku-deep: #174C3C;
+  --color-kaku-teal: #26745A;
+  --color-kaku-gold: #C19A52;
 }
 
 @layer base {
@@ -323,3 +323,347 @@ button { -webkit-tap-highlight-color: transparent; }
 .kaku-view-tourism .kaku-tourism-card:hover .kaku-tourism-card-image { filter: saturate(1.06); }
 @media (max-width: 1023px) { .kaku-view-tourism .kaku-tourism-card { grid-column: span 1 / span 1; } .kaku-view-tourism .kaku-tourism-card:first-child { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .kaku-origins-hero { border-radius: 1.15rem; } .kaku-origins-contours { opacity: .13; } }
+
+
+/* --------------------------------------------------------------------------
+   KAKU Ethiopia brand system — Ethiopian heritage, global intelligence
+   Shared tokens and component styling for public modules and the admin console.
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --kaku-forest: #174C3C;
+  --kaku-navy: #142B45;
+  --kaku-growth: #26745A;
+  --kaku-gold: #C19A52;
+  --kaku-ivory: #F8F7F2;
+  --kaku-white: #FFFFFF;
+  --kaku-charcoal: #26352F;
+  --kaku-body: #56635C;
+  --kaku-muted: #66736B;
+  --kaku-border: #E4E9E4;
+  --kaku-surface-green: #F2F7F3;
+  --kaku-radius: 14px;
+  --kaku-card-shadow: 0 10px 30px -25px rgba(20, 43, 69, .32);
+  --kaku-card-shadow-hover: 0 18px 42px -28px rgba(20, 43, 69, .34);
+  --kaku-focus: rgba(38, 116, 90, .34);
+}
+
+html {
+  background: var(--kaku-ivory);
+  font-family: "Inter", "Noto Sans Ethiopic", system-ui, sans-serif;
+}
+body {
+  color: var(--kaku-charcoal);
+  background: var(--kaku-ivory);
+  font-family: "Inter", "Noto Sans Ethiopic", system-ui, sans-serif;
+}
+h1, h2, h3, h4, .font-editorial {
+  font-family: "Manrope", "Noto Sans Ethiopic", system-ui, sans-serif;
+}
+[lang="am"], [lang="om"], [lang="aa"], .font-ethiopic {
+  font-family: "Noto Sans Ethiopic", "Inter", system-ui, sans-serif;
+}
+::selection { color: #fff; background: var(--kaku-forest); }
+:focus-visible {
+  outline: 3px solid var(--kaku-focus) !important;
+  outline-offset: 3px !important;
+}
+button, input, select, textarea { font-family: inherit; }
+button:not(.kaku-icon-button) { min-height: 44px; }
+.kaku-app-shell {
+  color: var(--kaku-charcoal);
+  background: var(--kaku-ivory);
+}
+.kaku-main-content {
+  max-width: 1440px;
+  padding-top: clamp(1.5rem, 3vw, 3rem);
+}
+.kaku-global-header {
+  background: rgba(255,255,255,.96) !important;
+  border-bottom-color: var(--kaku-border) !important;
+  box-shadow: 0 4px 22px -20px rgba(20,43,69,.5);
+}
+.kaku-global-header > div:first-child {
+  max-width: 1440px;
+  min-height: 76px;
+}
+.kaku-global-header .font-editorial {
+  color: var(--kaku-forest) !important;
+  letter-spacing: -.035em;
+}
+.kaku-primary-nav { gap: .1rem !important; }
+.kaku-primary-nav button {
+  min-height: 44px;
+  border-radius: 9px;
+  padding: .55rem .58rem !important;
+  color: var(--kaku-body);
+  font-size: .74rem;
+  font-weight: 650;
+}
+.kaku-primary-nav button:hover {
+  color: var(--kaku-forest) !important;
+  background: var(--kaku-surface-green);
+}
+.kaku-primary-nav button.border-b-2 {
+  color: var(--kaku-forest) !important;
+  background: var(--kaku-surface-green);
+  box-shadow: inset 0 -2px 0 var(--kaku-forest);
+}
+.kaku-mobile-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem !important;
+  padding: .75rem 1rem !important;
+  background: #fff;
+  border-top: 1px solid var(--kaku-border);
+}
+.kaku-mobile-nav button {
+  min-height: 44px;
+  padding: .55rem .85rem;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--kaku-body);
+  font-size: .8rem;
+}
+.kaku-mobile-nav button:hover,
+.kaku-mobile-nav button[aria-current="page"] {
+  color: var(--kaku-forest) !important;
+  border-color: #d4e2d8;
+  background: var(--kaku-surface-green);
+}
+.kaku-view { color: var(--kaku-charcoal); }
+.kaku-view h1, .kaku-view h2 { color: var(--kaku-navy); }
+.kaku-view h3, .kaku-view h4 { color: var(--kaku-charcoal); }
+.kaku-view article,
+.kaku-view section.kaku-panel,
+.kaku-view .kaku-panel {
+  border-color: var(--kaku-border);
+  border-radius: var(--kaku-radius);
+  box-shadow: var(--kaku-card-shadow);
+}
+.kaku-view article:hover { box-shadow: var(--kaku-card-shadow-hover); }
+.kaku-view table thead th {
+  color: var(--kaku-navy);
+  background: #F1F4F0;
+}
+.kaku-view table th, .kaku-view table td { border-bottom-color: var(--kaku-border); }
+.kaku-view :is(input,select,textarea) {
+  min-height: 44px;
+  border-color: #D5DED6;
+  border-radius: 9px;
+  color: var(--kaku-charcoal);
+  background: #fff;
+}
+.kaku-view :is(input,select,textarea):focus {
+  border-color: var(--kaku-growth);
+  box-shadow: 0 0 0 3px rgba(38,116,90,.12);
+}
+.kaku-view button:disabled { opacity: .56; cursor: not-allowed; }
+.kaku-view-admin {
+  --kaku-radius: 10px;
+  font-size: .9rem;
+}
+.kaku-view-admin table { min-width: 720px; }
+.kaku-view-admin table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--kaku-navy);
+  color: #fff;
+}
+.kaku-view-admin form { border-color: var(--kaku-border); box-shadow: var(--kaku-card-shadow); }
+.kaku-view-admin button { min-height: 44px; }
+.kaku-view-admin :is(input,select,textarea) { min-height: 44px; }
+
+/* Re-map legacy utility colors to the official KAKU palette while preserving
+   component layouts and all existing feature behavior. */
+.kaku-app-shell [class*="text-[#084868]"],
+.kaku-app-shell [class*="hover:text-[#084868]"]:hover { color: var(--kaku-forest) !important; }
+.kaku-app-shell [class*="bg-[#084868]"] { background-color: var(--kaku-forest) !important; }
+.kaku-app-shell [class*="hover:bg-[#06364F]"]:hover { background-color: #103B2F !important; }
+.kaku-app-shell [class*="border-[#084868]"] { border-color: var(--kaku-forest) !important; }
+.kaku-app-shell [class*="text-[#2592B1]"],
+.kaku-app-shell [class*="hover:text-[#2592B1]"]:hover { color: var(--kaku-growth) !important; }
+.kaku-app-shell [class*="bg-[#2592B1]"] { background-color: var(--kaku-growth) !important; }
+.kaku-app-shell [class*="bg-[#2592B1]/"] { background-color: var(--kaku-surface-green) !important; }
+.kaku-app-shell [class*="border-[#2592B1]"] { border-color: #C8DCCF !important; }
+.kaku-app-shell [class*="hover:border-[#2592B1]"]:hover { border-color: var(--kaku-growth) !important; }
+.kaku-app-shell [class*="text-[#8A6B2E]"] { color: #76551F !important; }
+.kaku-app-shell [class*="text-[#BB9445]"] { color: #76551F !important; }
+.kaku-app-shell [class*="text-[#D9B96F]"],
+.kaku-app-shell [class*="text-[#E2C47F]"] { color: #76551F !important; }
+.kaku-app-shell [class*="bg-[#D0AA5E]"] { color: var(--kaku-forest) !important; background-color: #F2E9D8 !important; }
+.kaku-app-shell [class*="border-[#BB9445]"] { border-color: #D9C7A4 !important; }
+.kaku-app-shell [class*="bg-[#FBF8F0]"] { background-color: #FBF8F0 !important; }
+.kaku-app-shell [class*="bg-[#F8FAFB]"] { background-color: var(--kaku-ivory) !important; }
+
+/* Editorial home hero */
+.kaku-hero-editorial {
+  color: var(--kaku-charcoal);
+  background: var(--kaku-ivory);
+  border: 1px solid var(--kaku-border);
+  border-radius: 20px;
+  box-shadow: 0 24px 58px -44px rgba(20,43,69,.42);
+}
+.kaku-hero-editorial .kaku-hero-grid { display: none; }
+.kaku-hero-editorial .kaku-hero-copy { color: var(--kaku-charcoal); }
+.kaku-hero-editorial h1 { color: var(--kaku-navy); }
+.kaku-hero-editorial h1 span { color: var(--kaku-forest); }
+.kaku-hero-editorial p { color: var(--kaku-body); }
+.kaku-hero-editorial .kaku-hero-eyebrow {
+  color: var(--kaku-forest);
+  background: var(--kaku-surface-green);
+  border-color: #D7E4D9;
+}
+.kaku-hero-editorial .kaku-hero-primary {
+  color: #fff;
+  background: var(--kaku-forest);
+  box-shadow: 0 10px 24px -16px rgba(23,76,60,.75);
+}
+.kaku-hero-editorial .kaku-hero-primary:hover { background: #103B2F; }
+.kaku-hero-editorial .kaku-hero-secondary {
+  color: var(--kaku-forest);
+  background: transparent;
+  border-color: #9DB8A5;
+}
+.kaku-hero-editorial .kaku-hero-secondary:hover { background: var(--kaku-surface-green); }
+.kaku-hero-editorial .kaku-hero-image { min-height: 360px; }
+.kaku-hero-editorial .kaku-hero-image img { object-position: center; }
+.kaku-hero-editorial .kaku-hero-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(248,247,242,.08), transparent 24%);
+}
+.kaku-hero-editorial .kaku-hero-caption {
+  color: var(--kaku-charcoal);
+  background: rgba(255,255,255,.94);
+  border: 1px solid rgba(255,255,255,.9);
+  box-shadow: 0 12px 34px -22px rgba(20,43,69,.5);
+}
+.kaku-discovery-card {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--kaku-border);
+  border-radius: 14px;
+  box-shadow: var(--kaku-card-shadow);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.kaku-discovery-card:hover {
+  transform: translateY(-3px);
+  border-color: #C5D8C9;
+  box-shadow: var(--kaku-card-shadow-hover);
+}
+.kaku-discovery-card img { display: block; width: 100%; height: 190px; object-fit: cover; }
+.kaku-discovery-card .kaku-discovery-copy { padding: 1rem 1.1rem 1.15rem; }
+.kaku-discovery-card h3 { color: var(--kaku-navy); font: 700 1.08rem/1.3 "Manrope", sans-serif; }
+.kaku-discovery-card p { color: var(--kaku-muted); font-size: .86rem; line-height: 1.6; }
+
+.kaku-main-content > footer,
+footer {
+  background: #fff;
+  border-top-color: var(--kaku-border);
+}
+.kaku-main-content a:not([class*="bg-"]) { text-underline-offset: 3px; }
+.kaku-main-content p { text-wrap: pretty; }
+.kaku-main-content .text-slate-500 { color: var(--kaku-muted); }
+.kaku-main-content .text-slate-600 { color: var(--kaku-body); }
+.kaku-main-content .border-slate-200 { border-color: var(--kaku-border); }
+.kaku-main-content .bg-slate-50 { background-color: #F3F5F1; }
+.kaku-main-content .bg-white { background-color: #fff; }
+.kaku-app-shell > footer { background: #fff; border-top: 1px solid var(--kaku-border); }
+.kaku-app-shell > footer .text-slate-500 { color: var(--kaku-muted); }
+.kaku-app-shell > footer .text-slate-600 { color: var(--kaku-body); }
+
+@media (min-width: 1280px) and (max-width: 1535px) {
+  .kaku-primary-nav button { padding-left: .42rem !important; padding-right: .42rem !important; }
+}
+@media (max-width: 1279px) {
+  .kaku-global-header > div:first-child { min-height: 66px; }
+  .kaku-hero-editorial .kaku-hero-image { min-height: 340px; }
+}
+@media (max-width: 767px) {
+  .kaku-main-content { padding-left: 1rem; padding-right: 1rem; }
+  .kaku-hero-editorial { border-radius: 14px; }
+  .kaku-hero-editorial .kaku-hero-image { min-height: 260px; }
+  .kaku-discovery-card img { height: 160px; }
+  .kaku-view-admin table { min-width: 680px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kaku-discovery-card { transition: none; }
+  .kaku-discovery-card:hover { transform: none; }
+}
+
+.kaku-mobile-menu-toggle {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.kaku-mobile-nav button[aria-current="page"] {
+  color: var(--kaku-forest);
+  border-color: #D4E2D8;
+  background: var(--kaku-surface-green);
+}
+.kaku-view-intelligence > section { min-width: 0; }
+.kaku-view-intelligence > section:not(.kaku-hero-editorial) { scroll-margin-top: 6rem; }
+.kaku-discovery-card:focus-visible {
+  outline: 3px solid var(--kaku-focus);
+  outline-offset: 3px;
+}
+
+.kaku-mobile-nav[hidden] { display: none !important; }
+.kaku-nav-dropdown { position: relative; color: var(--kaku-body); font-size: .76rem; font-weight: 650; }
+.kaku-nav-dropdown summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .55rem .75rem;
+  border-radius: 9px;
+  cursor: pointer;
+  list-style: none;
+}
+.kaku-nav-dropdown summary::-webkit-details-marker { display: none; }
+.kaku-nav-dropdown summary:hover,
+.kaku-nav-dropdown[open] summary {
+  color: var(--kaku-forest);
+  background: var(--kaku-surface-green);
+}
+.kaku-nav-dropdown summary:focus-visible { outline: 3px solid var(--kaku-focus); outline-offset: 2px; }
+.kaku-nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + .35rem);
+  right: 0;
+  z-index: 60;
+  display: grid;
+  min-width: 210px;
+  padding: .4rem;
+  border: 1px solid var(--kaku-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 40px -22px rgba(20,43,69,.35);
+}
+.kaku-nav-dropdown-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: .65rem .8rem;
+  border-radius: 8px;
+  color: var(--kaku-body);
+  text-align: left;
+  font-size: .82rem;
+}
+.kaku-nav-dropdown-menu button:hover,
+.kaku-nav-dropdown-menu button:focus-visible {
+  color: var(--kaku-forest);
+  background: var(--kaku-surface-green);
+}
+
+.kaku-nav-dropdown summary[aria-current="page"] {
+  color: var(--kaku-forest);
+  background: var(--kaku-surface-green);
+  box-shadow: inset 0 -2px 0 var(--kaku-forest);
+}
