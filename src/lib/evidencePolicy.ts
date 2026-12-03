@@ -29,7 +29,7 @@ export function isFuturePublicationDate(value: string | null | undefined, asOf =
 /** Return only a genuine source publication date; never substitute a reporting period. */
 export function sourcePublicationDateLabel(value: unknown, asOf = new Date()): string {
   if (typeof value !== 'string') return 'Unknown — source publication date not recorded';
-  const match = value.match(/^(\\d{4}-\\d{2}-\\d{2})(?:$|T)/);
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})(?:$|T)/);
   if (!match || !isCalendarDate(match[1]) || isFuturePublicationDate(match[1], asOf)) {
     return 'Unknown — source publication date not recorded';
   }
