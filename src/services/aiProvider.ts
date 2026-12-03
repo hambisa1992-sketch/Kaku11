@@ -185,6 +185,7 @@ Verification: ${item.verificationStatus}
 Classification: ${item.evidenceClassification || 'reported_information'}
 Publisher: ${sanitizeUntrustedText(item.sourceName, 120)}
 Published: ${item.publishedAt}
+Reporting/reference period: ${item.referencePeriod || 'Not separately recorded'}
 Region: ${item.region || 'National'}
 URL: ${item.sourceUrl || 'Not provided; no source link is available'}
 Summary: ${sanitizeUntrustedText(item.summary, 700)}`
