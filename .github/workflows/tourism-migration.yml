@@ -77,3 +77,6 @@ jobs:
 
       - name: Align city profile evidence columns with the application schema
         run: bun run db:migrate:city-profiles
+
+      - name: Align research and intelligence tables with the application schema
+        run: bun run db:migrate:research-schema
