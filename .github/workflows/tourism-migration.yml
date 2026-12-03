@@ -80,3 +80,6 @@ jobs:
 
       - name: Align research and intelligence tables with the application schema
         run: bun run db:migrate:research-schema
+
+      - name: Align remaining cross-domain retrieval tables with the application schema
+        run: bun run db:migrate:retrieval-provenance
