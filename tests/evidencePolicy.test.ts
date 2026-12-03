@@ -33,6 +33,12 @@ test('invalid URLs and non-calendar publication dates cannot satisfy provenance'
   assert.equal(isCalendarDate('2026-12-01'), true);
   assert.equal(isCalendarDate('2026-2-1'), false);
   assert.equal(isCalendarDate('not provided'), false);
+  assert.deepEqual(missingFactualProvenance({
+    sourceUrl: 'https://example.org/report',
+    sourcePublisher: 'Publisher',
+    publishedAt: '2027-02-01',
+    geographicScope: 'Ethiopia',
+  }), ['publishedAt']);
 });
 
 test('provenance assertion blocks incomplete factual records', () => {

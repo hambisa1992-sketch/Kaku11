@@ -41,7 +41,7 @@ export function missingFactualProvenance(input: FactualProvenanceInput): Provena
   const missing: ProvenanceField[] = [];
   if (!input.sourceUrl || !isSafeHttpUrl(input.sourceUrl)) missing.push('sourceUrl');
   if (!input.sourcePublisher?.trim()) missing.push('sourcePublisher');
-  if (!isCalendarDate(input.publishedAt)) missing.push('publishedAt');
+  if (!isCalendarDate(input.publishedAt) || isFuturePublicationDate(input.publishedAt)) missing.push('publishedAt');
   if (!input.geographicScope?.trim()) missing.push('geographicScope');
   return missing;
 }
