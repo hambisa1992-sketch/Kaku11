@@ -146,7 +146,8 @@ export class AiServiceError extends Error {
 
 export class GeminiAiProvider implements AiProvider {
   readonly providerName = 'google-genai';
-  private readonly textModel = 'gemini-4-hydrogen';
+  // Prefer the user's available free-tier model; keep Flash as a secondary fallback.
+  private readonly textModel = 'gemini-3.1-flash-lite';
   private readonly fallbackTextModel = 'gemini-3.8-flash';
   private readonly embeddingModel = 'gemini-embedding-2';
 
@@ -232,14 +233,10 @@ Instructions:
 - Include explicit publication dates and source attributions, distinguishing official announcements from independent/verified evidence.
 - At the end, include a brief section titled "Next Steps" with 2-3 practical follow-up actions, and if evidence is missing, name the institution/source where clarification should be sought.`;
 
-    const config: Record<string, unknown> = {
+    const baseConfig: Record<string, unknown> = {
       systemInstruction,
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     };
-
-    if (req.useWebGrounding) {
-      config.tools = [{ googleSearch: {} }];
-    }
 
     const modelsToTry = [this.textModel, this.fallbackTextModel];
     let response: Awaited<ReturnType<typeof ai.models.generateContent>> | null = null;
@@ -247,11 +244,20 @@ Instructions:
     let lastError: unknown = null;
 
     for (const model of modelsToTry) {
+      // Gemini 3.1 Flash-Lite does not include Google Search grounding on the free tier.
+      // Do not send an unsupported tool request; the response metadata will truthfully report grounding as unused.
+      const modelUsesGrounding = req.useWebGrounding && model !== 'gemini-3.1-flash-lite';
+      const config: Record<string, unknown> = { ...baseConfig };
+      if (modelUsesGrounding) config.tools = [{ googleSearch: {} }];
+      const modelPrompt = req.useWebGrounding && !modelUsesGrounding
+        ? `${prompt}\n\nImportant capability note: this model is running without Google Search grounding. Do not imply that live web sources were checked; clearly identify any information that requires current external verification.`
+        : prompt;
+
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           response = await ai.models.generateContent({
             model,
-            contents: prompt,
+            contents: modelPrompt,
             config,
           });
           modelUsed = model;
@@ -259,9 +265,11 @@ Instructions:
         } catch (err) {
           lastError = err;
           const msg = err instanceof Error ? err.message : String(err);
+          const isQuotaExhausted = /daily.*quota|quota.*(exceed|exhaust|limit)|requests per day|per-day|RPD/i.test(msg);
           const isTransient = /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|quota/i.test(msg);
-          if (!isTransient) break;
-          await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+          // A daily quota cannot recover with a short retry. Move to the next model immediately.
+          if (!isTransient || isQuotaExhausted) break;
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 1200));
         }
       }
       if (response) break;
