@@ -20,6 +20,8 @@ test('research prompt separates project investment estimates from macroeconomic 
   const policy = buildResearchPolicyInstructions('2026-12-03');
   assert.match(policy, /project-specific announced or estimated investment amounts separate from national macroeconomic indicators/);
   assert.match(policy, /limited sample, not a comprehensive landscape assessment/);
+  assert.match(policy, /Do not assume two names refer to the same legal entity/);
+  assert.match(policy, /Never put a one-off project estimate in a national economic-indicator table/);
 });
 
 test('research policy rejects malformed as-of dates', () => {
