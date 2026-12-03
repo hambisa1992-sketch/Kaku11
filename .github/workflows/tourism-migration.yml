@@ -74,3 +74,6 @@ jobs:
 
       - name: Align entity link evidence columns with the application schema
         run: bun run db:migrate:entity-links
+
+      - name: Align city profile evidence columns with the application schema
+        run: bun run db:migrate:city-profiles
