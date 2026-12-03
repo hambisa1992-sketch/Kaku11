@@ -32,7 +32,7 @@ try {
   );
 
   if (existing.rowCount) {
-    process.stdout.write('Economic indicator history migration already applied.\\n');
+    process.stdout.write('Economic indicator history migration already applied.\n');
   } else {
     await client.query('BEGIN');
     await client.query(migrationSql);
@@ -41,7 +41,7 @@ try {
       [migrationId],
     );
     await client.query('COMMIT');
-    process.stdout.write('Economic indicator history migration applied.\\n');
+    process.stdout.write('Economic indicator history migration applied.\n');
   }
 } catch (error) {
   await client.query('ROLLBACK').catch(() => undefined);
