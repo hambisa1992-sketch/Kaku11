@@ -24,3 +24,12 @@ test('tourism schema migration is explicit and is not part of application startu
   assert.match(migration, /CHECK \(\(latitude IS NULL AND longitude IS NULL\)/);
   assert.equal(packageJson.scripts?.prestart, undefined);
 });
+
+test('economic indicator history migration is additive and explicit', () => {
+  const migration = readFileSync(new URL('../drizzle/20261203_economic_indicator_history.sql', import.meta.url), 'utf8');
+  assert.match(packageJson.scripts?.['db:migrate:economic-indicator-history'] || '', /migrate-economic-indicator-history/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.economic_indicator_history/);
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS economic_indicator_history_code_captured_idx/);
+  assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
+  assert.equal(packageJson.scripts?.prestart, undefined);
+});
