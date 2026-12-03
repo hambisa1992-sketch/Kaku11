@@ -13,6 +13,7 @@ import { EthiopiaMap } from './components/EthiopiaMap';
 import { KnowledgeExplorer } from './components/KnowledgeExplorer';
 import { KnowledgeGraphView } from './components/KnowledgeGraphView';
 import { EconomicSnapshot, NationalProjectsTracker } from './components/ProjectsAndEconomy';
+import { KakuConnectionExperience } from './components/KakuConnectionExperience';
 import { ResearchAssistant } from './components/ResearchAssistant';
 import { AboutAndCommercialView, SourceRegistryView } from './components/SourcesAndAbout';
 import { NationalIntelligenceView } from './components/NationalIntelligenceView';
@@ -397,61 +398,56 @@ function KakuPlatform() {
         )}
         {view === 'intelligence' && (
           <div className="kaku-view kaku-view-intelligence space-y-14">
-            {/* KAKU editorial hero — warm ivory, forest green and authentic Ethiopian photography */}
-            <section className="kaku-hero kaku-hero-editorial relative isolate overflow-hidden">
-              <div className="relative grid min-h-[560px] grid-cols-1 lg:grid-cols-[1.04fr_0.96fr]">
-                <div className="kaku-hero-copy relative z-10 flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
-                  <div className="kaku-hero-eyebrow inline-flex w-fit items-center gap-2 rounded-full border px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em]">
-                    <span className="h-2 w-2 rounded-full bg-[#26745A]" />
-                    Welcome to the Land of Origins
-                  </div>
-                  <h1 className="mt-7 max-w-[720px] text-[2.8rem] font-extrabold leading-[1.04] tracking-[-0.055em] sm:text-6xl xl:text-[4.25rem]">
-                    See Ethiopia
-                    <br />
-                    <span>with greater clarity.</span>
-                  </h1>
-                  <p className="mt-6 max-w-xl text-base leading-7 sm:text-lg sm:leading-8">
-                    Explore the birthplace of humanity and a country of living cultures, remarkable landscapes, deep history and emerging possibilities. KAKU connects Ethiopia’s stories, places, economy and opportunities through evidence you can trace to its source.
-                  </p>
-                  <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                    <button
-                      type="button"
-                      onClick={() => openDomain('discovery')}
-                      className="kaku-hero-primary inline-flex items-center justify-center gap-3 rounded-lg px-6 py-3 text-sm font-bold transition duration-200 hover:-translate-y-0.5"
-                    >
-                      Explore Ethiopia <span aria-hidden="true">→</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => askAssistant("Give me a sourced overview of Ethiopia's history, regions, current developments and opportunities.")}
-                      className="kaku-hero-secondary inline-flex items-center justify-center rounded-lg border px-6 py-3 text-sm font-semibold transition duration-200"
-                    >
-                      Research with KAKU
-                    </button>
-                  </div>
-                  <div className="mt-9 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#E4E9E4] pt-5 text-[11px] font-bold tracking-[0.11em] text-[#66736B]">
-                    <span>ECONOMY & TRADE</span><span>PLACES & CULTURE</span><span>DEVELOPMENT</span><span>OPPORTUNITY</span>
-                  </div>
+            {/* Cinematic KAKU opening — authentic local image fallback until licensed video is supplied */}
+            <section className="kaku-cinematic-hero relative isolate overflow-hidden" aria-labelledby="kaku-cinematic-title">
+              <img
+                src={addisSkyline}
+                alt="Addis Ababa skyline, representing Ethiopia's contemporary urban landscape"
+                fetchPriority="high"
+                decoding="async"
+                className="kaku-cinematic-backdrop"
+              />
+              <div className="kaku-cinematic-grain" aria-hidden="true" />
+              <div className="kaku-cinematic-shade" aria-hidden="true" />
+              <div className="kaku-cinematic-content relative z-10 mx-auto flex min-h-[min(790px,calc(100svh-5rem))] max-w-7xl flex-col justify-end px-6 pb-14 pt-24 sm:px-10 sm:pb-20 lg:px-14">
+                <div className="kaku-cinematic-kicker">
+                  <span className="kaku-cinematic-live-dot" />
+                  WELCOME TO THE LAND OF ORIGINS
                 </div>
-                <div className="kaku-hero-image relative min-h-[300px] overflow-hidden lg:min-h-full">
-                  <img
-                    src={addisSkyline}
-                    alt="Addis Ababa urban skyline, showing Ethiopia's contemporary city landscape"
-                    fetchPriority="high"
-                    decoding="async"
-                    className="absolute inset-0 h-full w-full object-cover object-center"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#142B45]/35 via-transparent to-transparent" />
-                  <div className="absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-8">
-                    <div className="kaku-hero-caption max-w-[290px] rounded-xl p-4">
-                      <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#76551F]">A connected view</p>
-                      <p className="mt-1 font-editorial text-xl font-bold leading-tight">One country. Many perspectives.</p>
-                      <p className="mt-2 text-xs leading-5 text-[#56635C]">Discover context, compare evidence and explore what is changing.</p>
-                    </div>
-                  </div>
+                <h1 id="kaku-cinematic-title" className="kaku-cinematic-title mt-6 max-w-5xl text-5xl font-extrabold leading-[.98] tracking-[-.055em] text-white sm:text-7xl lg:text-[6.5rem]">
+                  See Ethiopia.
+                  <br />
+                  <span>With greater clarity.</span>
+                </h1>
+                <p className="kaku-cinematic-description mt-7 max-w-2xl text-base leading-7 text-white/85 sm:text-lg sm:leading-8">
+                  Explore a country of living cultures, remarkable landscapes, deep history and emerging possibilities — connected through evidence you can trace to its source.
+                </p>
+                <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => openDomain('discovery')}
+                    className="kaku-cinematic-primary inline-flex min-h-12 items-center justify-center gap-3 rounded-lg px-7 py-3 text-sm font-bold"
+                  >
+                    Explore Ethiopia <span aria-hidden="true">↗</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => askAssistant("Give me a sourced overview of Ethiopia's history, regions, current developments and opportunities.")}
+                    className="kaku-cinematic-secondary inline-flex min-h-12 items-center justify-center rounded-lg border px-7 py-3 text-sm font-semibold"
+                  >
+                    Research with KAKU
+                  </button>
+                </div>
+                <div className="kaku-cinematic-meta mt-14 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-white/25 pt-5 text-[10px] font-bold tracking-[.18em] text-white/75">
+                  <span>PLACES & CULTURE</span><span>HISTORY & MEMORY</span><span>ECONOMY & TRADE</span><span>KNOWLEDGE & OPPORTUNITY</span>
                 </div>
               </div>
+              <div className="kaku-cinematic-caption absolute bottom-7 right-7 z-10 hidden max-w-[210px] border-l border-[#C19A52] pl-4 text-xs leading-5 text-white/75 lg:block">
+                A connected view of Ethiopia — grounded in sources, shaped by context.
+              </div>
             </section>
+
+            <KakuConnectionExperience onNavigate={(route) => navigateToView(route)} />
 
             {/* Explore the platform */}
             <section aria-label="Explore KAKU" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
