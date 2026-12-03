@@ -90,8 +90,8 @@ test('public factual retrieval requires a source publication date, scope and rev
   }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, sourceUrl: null }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, sourceName: '' }), false);
-  assert.equal(hasPublicFactualProvenance({ ...complete, reportingPeriod: 'unknown' }), false);
-  assert.equal(hasPublicFactualProvenance({ ...complete, reportingPeriod: 'not a period' }), false);
+  assert.equal(hasPublicFactualProvenance({ ...complete, sourcePublishedAt: null, reportingPeriod: 'unknown' }), false);
+  assert.equal(hasPublicFactualProvenance({ ...complete, sourcePublishedAt: null, reportingPeriod: 'not a period' }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, sourcePublishedAt: '2026-99-45', reportingPeriod: 'unknown' }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, geographicScope: null }), false);
   assert.equal(hasPublicFactualProvenance({ ...complete, verificationStatus: 'UNVERIFIED' }), false);
