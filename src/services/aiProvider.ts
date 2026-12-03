@@ -361,7 +361,7 @@ Instructions:
     }
 
     const evidenceTypeBreakdown: Record<string, number> = {
-      ...(eligibleEvidenceClassificationCounts || {}),
+      ...(req.evidenceClassificationCounts || {}),
     };
     if (Object.keys(evidenceTypeBreakdown).length === 0) {
       for (const e of eligibleEvidence) {
