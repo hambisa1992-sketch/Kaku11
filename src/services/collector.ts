@@ -1064,7 +1064,9 @@ export async function runSourceCollection(
         totalRecordsCollected: source.totalRecordsCollected + inserted,
         lastSuccessfulCollection: extractionConfigured ? new Date() : null,
         nextRunAt,
-        lastError: null,
+        lastError: extractionConfigured
+          ? null
+          : 'Reachability check only; no structured extractor is configured.',
       })
       .where(eq(sources.id, source.id));
 
