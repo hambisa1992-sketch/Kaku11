@@ -55,6 +55,25 @@ export function normalizePublicationDate(value: string | null | undefined): stri
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
 }
 
+/** Correct the known EIC hostname typo without weakening TLS validation. */
+export function normalizeCollectionFeedUrl(feedUrl: string, sourceDomain: string): string {
+  if (sourceDomain !== 'investethiopia.gov.et') return feedUrl;
+  try {
+    const url = new URL(feedUrl);
+    if (url.hostname === 'www.investethiopia.gov.et') {
+      url.hostname = 'investethiopia.gov.et';
+    }
+    return url.toString();
+  } catch {
+    return feedUrl;
+  }
+}
+
+/** Homepage reachability alone is not evidence that a source is being collected. */
+export function sourceHealthAfterRun(extractionConfigured: boolean): string {
+  return extractionConfigured ? 'active_collecting' : 'reachable_not_parsed';
+}
+
 export function normalizeCrossrefDateParts(dateParts: number[][] | undefined): string | null {
   const parts = dateParts?.[0];
   if (!parts || parts.length < 1) return null;
@@ -846,10 +865,14 @@ export async function runSourceCollection(
   runningSourceIds.add(sourceId);
 
   try {
-    const [source] = await db.select().from(sources).where(eq(sources.id, sourceId)).limit(1);
-    if (!source) {
+    const [sourceRecord] = await db.select().from(sources).where(eq(sources.id, sourceId)).limit(1);
+    if (!sourceRecord) {
       throw new Error(`Source ${sourceId} not found.`);
     }
+    const source = {
+      ...sourceRecord,
+      feedUrl: normalizeCollectionFeedUrl(sourceRecord.feedUrl, sourceRecord.domain),
+    };
 
     if (!isSafeHttpUrl(source.feedUrl)) {
       throw new Error('Blocked unsafe source URL.');
@@ -875,6 +898,7 @@ export async function runSourceCollection(
     let inserted = 0;
     let duplicates = 0;
     let retryCount = 0;
+    let extractionConfigured = true;
 
     if (source.domain === 'api.worldbank.org') {
       const stats = await syncWorldBankEthiopia();
@@ -1021,18 +1045,21 @@ export async function runSourceCollection(
         }
       }
     } else {
+      // This branch is a connectivity probe only. Do not count it as fetched
+      // content or claim that an ingestion adapter is collecting records.
+      extractionConfigured = false;
       const { response, retryCount: rc } = await fetchWithRetry(source.feedUrl, {
         'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0',
       });
       retryCount = rc;
-      fetched = 1;
       await response.text();
+      fetched = 0;
     }
 
     await db
       .update(sources)
       .set({
-        healthStatus: 'active_collecting',
+        healthStatus: sourceHealthAfterRun(extractionConfigured),
         consecutiveFailures: 0,
         totalRecordsCollected: source.totalRecordsCollected + inserted,
         lastSuccessfulCollection: new Date(),
@@ -1050,7 +1077,11 @@ export async function runSourceCollection(
         itemsInserted: inserted,
         duplicatesSkipped: duplicates,
         completedAt: new Date(),
-        details: { domain: source.domain, nextRunAt: nextRunAt.toISOString() },
+        details: {
+          domain: source.domain,
+          collectionMode: extractionConfigured ? 'parsed' : 'reachability_check_only',
+          nextRunAt: nextRunAt.toISOString(),
+        },
       })
       .where(eq(ingestionJobs.id, job.id))
       .returning();
