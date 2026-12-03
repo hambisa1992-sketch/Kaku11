@@ -15,6 +15,17 @@ export function isCalendarDate(value: string | null | undefined): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+/**
+ * Publication dates later than the current UTC calendar date are not eligible
+ * to support present-tense factual claims. Unknown dates remain unknown.
+ */
+export function isFuturePublicationDate(value: string | null | undefined, asOf = new Date()): boolean {
+  if (!value) return false;
+  const match = value.match(/^(\\d{4}-\\d{2}-\\d{2})(?:$|T)/);
+  if (!match || !isCalendarDate(match[1])) return false;
+  return match[1] > asOf.toISOString().slice(0, 10);
+}
+
 export function normalizeGeographicScope(locations: unknown): string | null {
   if (!Array.isArray(locations)) return null;
   const normalized = [...new Set(
