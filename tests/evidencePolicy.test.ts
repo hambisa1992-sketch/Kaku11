@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   assertFactualProvenance,
-  isCalendarDate,\n  isFuturePublicationDate,
+  isCalendarDate,
+  isFuturePublicationDate,
   missingFactualProvenance,
   normalizeAiDiscoveryStatus,
   normalizeGeographicScope,
@@ -115,6 +116,20 @@ test('future publication dates are excluded from current factual evidence', () =
     verificationStatus: 'VERIFIED',
     dataOrigin: 'live_api',
   }), false);
-  assert.equal(hasPublicFactualProvenance({\n    sourceUrl: 'https://example.org/report',\n    sourceName: 'Example Publisher',\n    reportingPeriod: '2027 Annual',\n    geographicScope: 'Ethiopia, national',\n    verificationStatus: 'VERIFIED',\n    dataOrigin: 'live_api',\n  }), false);
-  assert.equal(hasPublicFactualProvenance({\n    sourceUrl: 'https://example.org/report',\n    sourceName: 'Example Publisher',\n    referenceYear: 2027,\n    geographicScope: 'Ethiopia, national',\n    verificationStatus: 'VERIFIED',\n    dataOrigin: 'live_api',\n  }), false);
+  assert.equal(hasPublicFactualProvenance({
+    sourceUrl: 'https://example.org/report',
+    sourceName: 'Example Publisher',
+    reportingPeriod: '2027 Annual',
+    geographicScope: 'Ethiopia, national',
+    verificationStatus: 'VERIFIED',
+    dataOrigin: 'live_api',
+  }), false);
+  assert.equal(hasPublicFactualProvenance({
+    sourceUrl: 'https://example.org/report',
+    sourceName: 'Example Publisher',
+    referenceYear: 2027,
+    geographicScope: 'Ethiopia, national',
+    verificationStatus: 'VERIFIED',
+    dataOrigin: 'live_api',
+  }), false);
 });
