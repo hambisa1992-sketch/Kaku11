@@ -2,6 +2,13 @@ name: Run tourism database migration
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tourism-migration.yml'
+      - 'drizzle/*_alignment.sql'
+      - 'scripts/migrate-*.ts'
+      - 'package.json'
 
 permissions:
   contents: read
