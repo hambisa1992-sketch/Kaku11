@@ -169,7 +169,9 @@ export class GeminiAiProvider implements AiProvider {
 
   async researchEthiopia(req: AiResearchRequest): Promise<AiResearchResponse> {
     const ai = getGeminiClient();
-    const safeQuestion = sanitizeUntrustedText(req.question, 1000);\n    // A future-dated source is not valid evidence for a present-day assessment.\n    const eligibleEvidence = req.evidence.filter((item) => !isFuturePublicationDate(item.publishedAt));
+    const safeQuestion = sanitizeUntrustedText(req.question, 1000);
+    // A future-dated source is not valid evidence for a present-day assessment.
+    const eligibleEvidence = req.evidence.filter((item) => !isFuturePublicationDate(item.publishedAt));
 
     const evidenceContext = eligibleEvidence
       .map(
@@ -208,7 +210,7 @@ CRITICAL SECURITY & ACCURACY RULES:
    - Evidence-Based Inference (logical synthesis grounded across retrieved records and Knowledge Graph links)
    - AI-Generated Hypothesis (forward-looking opportunity or commercial assumption — clearly labeled unverified, never treated as national fact)
    - Missing Information (if data has not been collected yet, state what is missing and name the authoritative Ethiopian/international institution to check)
-4. Platform Scope & Safety Disclaimers:
+5. Platform Scope & Safety Disclaimers:
    - Public services guidance is informational only; KAKU does NOT duplicate MESOB or execute official government transactions.
    - Climate & hazard intelligence is informational only; KAKU does NOT act as an official emergency warning service (refer emergencies to EMI and NDRMC).
    - Single-market or corridor commodity quotes are NOT representative national averages.
