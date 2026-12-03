@@ -241,6 +241,7 @@ function KakuPlatform() {
               <button
                 key={nav.id}
                 type="button"
+                aria-current={view === nav.id ? 'page' : undefined}
                 onClick={() => navigateToView(nav.id)}
                 className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   view === nav.id
@@ -381,7 +382,7 @@ function KakuPlatform() {
           </section>
         )}
         {view === 'intelligence' && (
-          <>
+          <div className="kaku-view kaku-view-intelligence space-y-14">
             {/* KAKU editorial hero — warm ivory, forest green and authentic Ethiopian photography */}
             <section className="kaku-hero kaku-hero-editorial relative isolate overflow-hidden">
               <div className="relative grid min-h-[560px] grid-cols-1 lg:grid-cols-[1.04fr_0.96fr]">
@@ -551,7 +552,7 @@ function KakuPlatform() {
 
             {/* Latest Verified Developments & Briefings */}
             <KnowledgeExplorer initialRecords={records} initialDomain="all" />
-          </>
+          </div>
         )}
 
         {view === 'national' && <div className="kaku-view kaku-view-national"><NationalIntelligenceView onAskAssistant={askAssistant} /></div>}
