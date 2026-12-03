@@ -90,6 +90,16 @@ export interface GraphRetrievalOutput {
   coverageGaps: string[];
 }
 
+// A failure in one optional intelligence table must not abort all research retrieval.
+async function safeRetrievalQuery<T extends unknown[]>(label: string, query: Promise<T>): Promise<T> {
+  try {
+    return await query;
+  } catch (error) {
+    console.error(`[AI retrieval] Optional source query failed: ${label}`, error);
+    return [] as unknown as T;
+  }
+}
+
 export async function retrieveCrossDomainEvidence(
   query: string,
   queryEmbedding: number[] | null = null,
@@ -146,20 +156,20 @@ export async function retrieveCrossDomainEvidence(
       .from(knowledgeRecords)
       .where(recordFilter)
       .orderBy(desc(knowledgeRecords.collectedAt))
-      .limit(tokens.length > 0 ? 500 : 200),
-    db.select().from(nationalProjects).where(and(ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED'))).limit(50),
-    db.select().from(economicIndicators).where(ne(economicIndicators.dataOrigin, 'seed_reference')).limit(40),
-    db.select().from(domainProfiles).where(and(eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'))).limit(150),
-    db.select().from(ethiopiaRegions).where(eq(ethiopiaRegions.verificationStatus, 'VERIFIED')).limit(20),
-    db.select().from(cityProfiles).where(eq(cityProfiles.verificationStatus, 'VERIFIED')).limit(30),
-    db.select().from(cityTransformationMilestones).where(eq(cityTransformationMilestones.verificationStatus, 'VERIFIED')).limit(60),
-    db.select().from(entities).where(and(eq(entities.entityType, 'location'), eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference'))).limit(40),
-    db.select().from(nationalAssets).where(eq(nationalAssets.verificationStatus, 'VERIFIED')).limit(60),
-    db.select().from(benchmarkIndicators).where(inArray(benchmarkIndicators.verificationStatus, ['VERIFIED', 'PUBLISHED'])).limit(100),
-    db.select().from(jobsSkillsIntelligence).where(eq(jobsSkillsIntelligence.verificationStatus, 'VERIFIED')).limit(40),
-    db.select().from(publicServices).where(eq(publicServices.verificationStatus, 'VERIFIED')).limit(40),
-    db.select().from(climateResilienceIntel).where(eq(climateResilienceIntel.verificationStatus, 'VERIFIED')).limit(40),
-    db.select().from(marketIntelligencePrices).where(eq(marketIntelligencePrices.verificationStatus, 'VERIFIED')).limit(40),
+      .limit(tokens.length > 0 ? 500 : 200)),
+    safeRetrievalQuery('city_transformation_milestones', db.select().from(nationalProjects).where(and(ne(nationalProjects.dataOrigin, 'seed_reference'), eq(nationalProjects.verificationStatus, 'VERIFIED'))).limit(50),
+    safeRetrievalQuery('entities', db.select().from(economicIndicators).where(ne(economicIndicators.dataOrigin, 'seed_reference')).limit(40),
+    safeRetrievalQuery('national_assets', db.select().from(domainProfiles).where(and(eq(domainProfiles.verificationStatus, 'VERIFIED'), ne(domainProfiles.dataOrigin, 'seed_reference'))).limit(150),
+    safeRetrievalQuery('benchmark_indicators', db.select().from(ethiopiaRegions).where(eq(ethiopiaRegions.verificationStatus, 'VERIFIED')).limit(20),
+    safeRetrievalQuery('jobs_skills_intelligence', db.select().from(cityProfiles).where(eq(cityProfiles.verificationStatus, 'VERIFIED')).limit(30),
+    safeRetrievalQuery('public_services', db.select().from(cityTransformationMilestones).where(eq(cityTransformationMilestones.verificationStatus, 'VERIFIED')).limit(60),
+    safeRetrievalQuery('climate_resilience_intel', db.select().from(entities).where(and(eq(entities.entityType, 'location'), eq(entities.verificationStatus, 'VERIFIED'), ne(entities.dataOrigin, 'seed_reference'))).limit(40),
+    safeRetrievalQuery('market_intelligence_prices', db.select().from(nationalAssets).where(eq(nationalAssets.verificationStatus, 'VERIFIED')).limit(60),
+    safeRetrievalQuery('source', db.select().from(benchmarkIndicators).where(inArray(benchmarkIndicators.verificationStatus, ['VERIFIED', 'PUBLISHED'])).limit(100),
+    safeRetrievalQuery('source', db.select().from(jobsSkillsIntelligence).where(eq(jobsSkillsIntelligence.verificationStatus, 'VERIFIED')).limit(40),
+    safeRetrievalQuery('source', db.select().from(publicServices).where(eq(publicServices.verificationStatus, 'VERIFIED')).limit(40),
+    safeRetrievalQuery('source', db.select().from(climateResilienceIntel).where(eq(climateResilienceIntel.verificationStatus, 'VERIFIED')).limit(40),
+    safeRetrievalQuery('source', db.select().from(marketIntelligencePrices).where(eq(marketIntelligencePrices.verificationStatus, 'VERIFIED')).limit(40),
   ]);
 
   const graphRecordSet = new Set(graphCtx.linkedRecordIds);
