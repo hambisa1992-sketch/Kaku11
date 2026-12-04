@@ -1,23 +1,28 @@
 import { apiFetch } from './lib/api';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import addisSkyline from './assets/images/ethiopia_addis_skyline_1795777007563.jpg';
 import simienLandscape from './assets/images/ethiopia_simien_landscape_1795777008881.jpg';
 import lalibelaHeritage from './assets/images/ethiopia_heritage_lalibela_1795777008419.jpg';
 import highlandCoffee from './assets/images/ethiopia_highland_coffee_1795777008651.jpg';
 import { LogOut, Menu, ShieldCheck, User, X } from 'lucide-react';
-import { AdminConsole } from './components/AdminConsole';
-import { BusinessMarketplaceView } from './components/BusinessMarketplaceView';
-import { MarketplaceIntelligenceHub } from './components/MarketplaceIntelligenceHub';
-import { DomainExperienceView } from './components/DomainExperienceView';
-import { EthiopiaMap } from './components/EthiopiaMap';
-import { KnowledgeExplorer } from './components/KnowledgeExplorer';
-import { KnowledgeGraphView } from './components/KnowledgeGraphView';
-import { EconomicSnapshot, NationalProjectsTracker } from './components/ProjectsAndEconomy';
-import { KakuConnectionExperience } from './components/KakuConnectionExperience';
-import { ResearchAssistant } from './components/ResearchAssistant';
-import { AboutAndCommercialView, SourceRegistryView } from './components/SourcesAndAbout';
-import { NationalIntelligenceView } from './components/NationalIntelligenceView';
-import { TourismExplorer } from './components/TourismExplorer';
+
+// Keep route-heavy experiences out of the initial bundle. Each route is fetched
+// only when selected; Vite emits independently cached chunks for these views.
+const AdminConsole = lazy(() => import('./components/AdminConsole').then((m) => ({ default: m.AdminConsole })));
+const BusinessMarketplaceView = lazy(() => import('./components/BusinessMarketplaceView').then((m) => ({ default: m.BusinessMarketplaceView })));
+const MarketplaceIntelligenceHub = lazy(() => import('./components/MarketplaceIntelligenceHub').then((m) => ({ default: m.MarketplaceIntelligenceHub })));
+const DomainExperienceView = lazy(() => import('./components/DomainExperienceView').then((m) => ({ default: m.DomainExperienceView })));
+const EthiopiaMap = lazy(() => import('./components/EthiopiaMap').then((m) => ({ default: m.EthiopiaMap })));
+const KnowledgeExplorer = lazy(() => import('./components/KnowledgeExplorer').then((m) => ({ default: m.KnowledgeExplorer })));
+const KnowledgeGraphView = lazy(() => import('./components/KnowledgeGraphView').then((m) => ({ default: m.KnowledgeGraphView })));
+const EconomicSnapshot = lazy(() => import('./components/ProjectsAndEconomy').then((m) => ({ default: m.EconomicSnapshot })));
+const NationalProjectsTracker = lazy(() => import('./components/ProjectsAndEconomy').then((m) => ({ default: m.NationalProjectsTracker })));
+const KakuConnectionExperience = lazy(() => import('./components/KakuConnectionExperience').then((m) => ({ default: m.KakuConnectionExperience })));
+const ResearchAssistant = lazy(() => import('./components/ResearchAssistant').then((m) => ({ default: m.ResearchAssistant })));
+const AboutAndCommercialView = lazy(() => import('./components/SourcesAndAbout').then((m) => ({ default: m.AboutAndCommercialView })));
+const SourceRegistryView = lazy(() => import('./components/SourcesAndAbout').then((m) => ({ default: m.SourceRegistryView })));
+const NationalIntelligenceView = lazy(() => import('./components/NationalIntelligenceView').then((m) => ({ default: m.NationalIntelligenceView })));
+const TourismExplorer = lazy(() => import('./components/TourismExplorer').then((m) => ({ default: m.TourismExplorer })));
 import { AuthProvider, useAuth } from './context/AuthContext';
 import {
   CommercialTierItem,
@@ -378,6 +383,8 @@ function KakuPlatform() {
       )}
 
       <main className="kaku-main-content flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-14">
+        <Suspense fallback={<div className="min-h-[42vh] animate-pulse rounded-2xl border border-slate-200 bg-white" role="status" aria-label="Loading KAKU section" />}>
+        <>
         {records.filter((record) => record.recordType === 'official_announcement').slice(0, 3).length > 0 && (
           <section aria-label="KAKU announcements" className="space-y-3">
             {records.filter((record) => record.recordType === 'official_announcement').slice(0, 3).map((announcement) => (
@@ -633,6 +640,8 @@ function KakuPlatform() {
         {view === 'admin' && isEditorialUser && (
           <div className="kaku-view kaku-view-admin"><AdminConsole onDataChanged={loadPlatformData} /></div>
         )}
+        </>
+        </Suspense>
       </main>
 
       <footer className="bg-white border-t border-slate-200 mt-16">
