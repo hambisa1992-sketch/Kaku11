@@ -111,7 +111,7 @@ interface QaBenchmarkResult {
 export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
   const { profile, getIdToken } = useAuth();
   const [tab, setTab] = useState<
-    'sources' | 'verification' | 'announcements' | 'commercial' | 'submissions' | 'tourism' | 'projects' | 'memory' | 'qa' | 'users' | 'audit'
+    'sources' | 'editorial' | 'verification' | 'announcements' | 'commercial' | 'submissions' | 'tourism' | 'projects' | 'memory' | 'qa' | 'users' | 'audit'
   >('sources');
   const [memoryIdInput, setMemoryIdInput] = useState('');
   const [revisionReason, setRevisionReason] = useState('');
@@ -715,6 +715,7 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
         {(
           [
             { id: 'sources', label: 'Sources & Jobs' },
+            { id: 'editorial', label: `Editorial Desk (${data.pendingRecords.length + data.disputedRecords.length})` },
             { id: 'verification', label: 'Verification & Publish' },
             { id: 'announcements', label: `Announcements (${data.announcements.length})` },
             { id: 'commercial', label: `Commercial Listings (${commercialListings.length})` },
@@ -892,6 +893,62 @@ export function AdminConsole({ onDataChanged }: { onDataChanged: () => void }) {
               </table>
             </div>
           </div>
+        </div>
+      )}
+
+      {tab === 'editorial' && (
+        <div className="space-y-5">
+          <div className="rounded-xl border border-[#C19A52]/30 bg-[#FBF8F0] p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-[#142B45]">Research Editorial Desk</h3>
+                <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-600">Review source-backed submissions before they enter public National Memory. AI summaries and scholarly discovery metadata are leads—not proof. Approval requires a human decision and recorded rationale.</p>
+              </div>
+              <span className="rounded-full border border-[#26745A]/20 bg-white px-3 py-1 text-[10px] font-semibold text-[#26745A]">{data.pendingRecords.length + data.disputedRecords.length} items in review</span>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-lg border border-slate-200 bg-white p-3"><div className="text-xl font-semibold tabular-nums text-[#142B45]">{data.pendingRecords.length}</div><div className="text-[11px] text-slate-500">Pending review</div></div>
+              <div className="rounded-lg border border-slate-200 bg-white p-3"><div className="text-xl font-semibold tabular-nums text-amber-700">{data.disputedRecords.length}</div><div className="text-[11px] text-slate-500">Disputed</div></div>
+              <div className="rounded-lg border border-slate-200 bg-white p-3"><div className="text-xl font-semibold text-[#142B45]">4</div><div className="text-[11px] text-slate-500">Required checks</div></div>
+              <div className="rounded-lg border border-slate-200 bg-white p-3"><div className="text-xl font-semibold text-[#142B45]">Human</div><div className="text-[11px] text-slate-500">Final decision</div></div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {[
+              { label: 'Original source', detail: 'Open the source URL and confirm it supports the specific claim.' },
+              { label: 'Publisher and date', detail: 'Record the issuing organisation and actual publication date—not only the reporting period.' },
+              { label: 'Geographic scope', detail: 'Confirm the source states the relevant country, region, city or other coverage.' },
+              { label: 'Claim classification', detail: 'Distinguish verified fact, official announcement, estimate, forecast, opinion or disputed claim.' },
+            ].map((item) => <div key={item.label} className="rounded-lg border border-slate-200 bg-white p-3"><div className="text-xs font-semibold text-[#142B45]">{item.label}</div><div className="mt-1 text-xs leading-5 text-slate-600">{item.detail}</div></div>)}
+          </div>
+          {data.pendingRecords.length + data.disputedRecords.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">The editorial queue is clear. New collected records will appear here only after they are saved to National Memory for review.</div>
+          ) : [...data.disputedRecords, ...data.pendingRecords].map((rec) => {
+            const missing = [!rec.sourceUrl && 'original source URL', !rec.sourceName && 'publisher', !rec.publishedAt && 'source publication date', !rec.geographicCoverage && 'geographic scope'].filter(Boolean) as string[];
+            const ready = missing.length === 0;
+            return (
+              <article key={rec.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><VerificationLabel status={rec.verificationStatus} /><span className="text-[10px] text-slate-500">{rec.domain} · {rec.dataOrigin || 'origin unknown'}</span></div><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${ready ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{ready ? 'Metadata complete · inspect source' : 'Evidence incomplete'}</span></div>
+                <h4 className="mt-3 text-sm font-semibold text-[#142B45]">{rec.title}</h4>
+                <p className="mt-1 text-xs leading-5 text-slate-600">{rec.summary}</p>
+                <dl className="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-slate-50 p-3 text-xs sm:grid-cols-2">
+                  <div><dt className="text-slate-500">Publisher</dt><dd className="mt-0.5 font-medium text-slate-800">{rec.sourceName || 'Not recorded'}</dd></div>
+                  <div><dt className="text-slate-500">Publication date</dt><dd className="mt-0.5 font-medium text-slate-800">{rec.publishedAt || 'Unknown'}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-slate-500">Original source</dt><dd className="mt-0.5 break-all">{rec.sourceUrl ? <a className="text-[#26745A] underline" href={rec.sourceUrl} target="_blank" rel="noreferrer">{rec.sourceUrl}</a> : 'Not recorded'}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-slate-500">Geographic scope</dt><dd className="mt-0.5 text-slate-800">{rec.geographicCoverage || 'Not recorded'}</dd></div>
+                  {rec.reportingPeriod && <div className="sm:col-span-2"><dt className="text-slate-500">Reporting period (separate from publication date)</dt><dd className="mt-0.5 text-slate-800">{rec.reportingPeriod}</dd></div>}
+                </dl>
+                {missing.length > 0 && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Before publication, obtain: {missing.join(', ')}. Reporting period cannot substitute for a missing publication date.</p>}
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                  <button type="button" onClick={() => handleVerifyRecord(rec.id, 'VERIFIED', 'published')} disabled={!ready || !!actionBusy} className="rounded-md bg-[#174C3C] px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Approve verified</button>
+                  <button type="button" onClick={() => handleVerifyRecord(rec.id, 'CORROBORATED', 'published')} disabled={!ready || !!actionBusy} className="rounded-md border border-[#26745A]/40 px-3 py-2 text-xs font-semibold text-[#174C3C] disabled:cursor-not-allowed disabled:opacity-40">Publish corroborated</button>
+                  <button type="button" onClick={() => handleVerifyRecord(rec.id, 'DISPUTED', 'published')} disabled={!!actionBusy} className="rounded-md border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-800 disabled:opacity-40">Flag disputed</button>
+                  <button type="button" onClick={() => handleVerifyRecord(rec.id, 'UNVERIFIED', 'archived')} disabled={!!actionBusy} className="rounded-md border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 disabled:opacity-40">Archive from review</button>
+                </div>
+              </article>
+            );
+          })}
+          <p className="text-[11px] leading-5 text-slate-500">Every decision uses the existing authenticated admin verification endpoint and audit log. An editor must inspect the original source; metadata completeness alone is not proof.</p>
         </div>
       )}
 
