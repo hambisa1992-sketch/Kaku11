@@ -200,6 +200,30 @@ export function ResearchAssistant({
 
   return (
     <div id="ai-research-workspace" className="space-y-6">
+      <section aria-labelledby="kaku-research-resources" className="rounded-xl border border-[#C19A52]/35 bg-[#FBF8F0] p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 id="kaku-research-resources" className="text-sm font-semibold text-[#142B45]">Research Intelligence Network</h3>
+            <p className="mt-1 text-xs text-slate-600">Use specialist research tools alongside KAKU's evidence review. External findings are not automatically verified or published.</p>
+          </div>
+          <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-[#26745A] border border-[#26745A]/20">Free-access tools · limits apply</span>
+        </div>
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <a href="https://www.perplexity.ai/" target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white p-3 hover:border-[#C19A52]">
+            <span className="block text-xs font-semibold text-slate-900">Perplexity</span><span className="mt-1 block text-[11px] text-slate-600">Current web discovery · manual research</span>
+          </a>
+          <a href="https://notebooklm.google.com/" target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white p-3 hover:border-[#C19A52]">
+            <span className="block text-xs font-semibold text-slate-900">NotebookLM</span><span className="mt-1 block text-[11px] text-slate-600">Analyse uploaded reports and source collections</span>
+          </a>
+          <a href="https://elicit.com/" target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white p-3 hover:border-[#C19A52]">
+            <span className="block text-xs font-semibold text-slate-900">Elicit</span><span className="mt-1 block text-[11px] text-slate-600">Academic literature discovery and review</span>
+          </a>
+          <a href="https://openalex.org/" target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white p-3 hover:border-[#C19A52]">
+            <span className="block text-xs font-semibold text-slate-900">OpenAlex</span><span className="mt-1 block text-[11px] text-slate-600">Automatic scholarly discovery in KAKU</span>
+          </a>
+        </div>
+        <p className="mt-3 text-[10px] text-slate-500">Gemini is KAKU's existing synthesis engine. Perplexity API access is not included in its free web plan; NotebookLM and Elicit are researcher workspaces, not connected APIs.</p>
+      </section>
       <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
