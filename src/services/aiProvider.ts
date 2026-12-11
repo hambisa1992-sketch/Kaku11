@@ -359,7 +359,7 @@ Instructions:
         ? 'VERIFIED'
         : hasCorroborated
           ? 'CORROBORATED'
-          : citations.length > 0
+          : eligibleEvidence.some((e) => e.verificationStatus === 'PUBLISHED' && Boolean(e.sourceUrl)) || usedWebGrounding
             ? 'PUBLISHED'
             : 'UNVERIFIED';
 
@@ -384,7 +384,7 @@ Instructions:
 
     const answerClassification: AiResearchResponse['answerClassification'] = hasDisputed
       ? 'disputed'
-      : eligibleEvidence.length === 0 && !usedWebGrounding
+      : !eligibleEvidence.some((e) => ['VERIFIED', 'CORROBORATED', 'PUBLISHED'].includes(e.verificationStatus)) && !usedWebGrounding
         ? 'insufficient_data'
         : hasVerified || hasCorroborated
           ? Object.keys(evidenceTypeBreakdown).length > 1
