@@ -43,6 +43,7 @@ const hasProjectEvidence = (project: typeof nationalProjects.$inferSelect): bool
 
 
 import { AiServiceError, aiProvider } from './src/services/aiProvider.ts';
+import { discoverOpenAlexWorks } from './src/services/openAlexDiscovery.ts';
 import {
   runDueSources,
   runSourceCollection,
@@ -1155,7 +1156,10 @@ app.post(
 
       const queryEmbedding = await aiProvider.generateEmbedding(question);
       const graphRetrieval = await retrieveCrossDomainEvidence(question, queryEmbedding, 8);
-      const evidence = graphRetrieval.evidence;
+      // OpenAlex adds scholarly discovery candidates. They remain UNVERIFIED and
+      // are never inserted into the public knowledge base automatically.
+      const scholarlyCandidates = await discoverOpenAlexWorks(question, 5);
+      const evidence = [...graphRetrieval.evidence, ...scholarlyCandidates];
 
       const result = await aiProvider.researchEthiopia({
         question,
