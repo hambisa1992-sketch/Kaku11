@@ -8,8 +8,20 @@
  *
  * Empty databases therefore remain empty until real evidence is ingested.
  */
+import { ensureNationalSourceRegistry } from './nationalSourceRegistry.ts';
+
+let sourceRegistryInitialization: Promise<number> | null = null;
+
 export async function ensureInitialSeed(): Promise<void> {
-  // Deliberately no-op. Empty/unknown states are valid product states.
+  // Do not seed national facts. Register only the source endpoints and adapters
+  // needed to begin evidence collection; all collected records remain unverified.
+  if (!sourceRegistryInitialization) {
+    sourceRegistryInitialization = ensureNationalSourceRegistry().catch((error) => {
+      sourceRegistryInitialization = null;
+      throw error;
+    });
+  }
+  await sourceRegistryInitialization;
 }
 
 export async function upsertSourceRegistry(): Promise<Map<string, number>> {
