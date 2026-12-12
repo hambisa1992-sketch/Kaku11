@@ -68,3 +68,8 @@ The frontend explicitly labels this mode as an AI-provider fallback. It is a con
 ## Deployment boundary
 
 The Editorial Desk, source registry and AI fallback are implemented on the development branch. Do not merge or deploy to production until the staging API build, source collection, AI-provider response and admin review workflow have been tested.
+
+
+## Migration discipline
+
+Migration generation is a local development step. Generate migrations locally, review the SQL and metadata, and commit the migration artifacts. Routine Render builds must not generate a fresh initial migration from the live schema. Render applies only already-committed migrations when the service's KAKU_APPLY_MIGRATIONS flag is explicitly enabled for an approved release. Do not set KAKU_GENERATE_MIGRATIONS on Render.
