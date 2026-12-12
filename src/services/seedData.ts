@@ -6,7 +6,7 @@
  * are intentionally preserved; this module no longer inserts or overwrites
  * national facts, indicators, projects, destinations, entities, or businesses.
  *
- * Empty databases therefore remain empty until real evidence is ingested.
+ * Empty factual stores remain empty until real evidence is ingested; source endpoints are registered separately.
  */
 import { ensureNationalSourceRegistry } from './nationalSourceRegistry.ts';
 
