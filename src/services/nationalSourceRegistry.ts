@@ -47,6 +47,18 @@ const NATIONAL_SOURCES = [
     accessNotes: 'Scholarly metadata discovery. Records are unverified leads; publication metadata does not establish claim validity or peer-review status.',
   },
   {
+    name: 'Wikipedia Ethiopia Research Leads',
+    domain: 'en.wikipedia.org',
+    feedUrl: 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Ethiopia&format=json&utf8=1&srlimit=15',
+    category: 'community_encyclopedia',
+    country: 'International',
+    language: 'en',
+    publisher: 'Wikipedia contributors',
+    sourceType: 'api',
+    integrationMethod: 'wikipedia_search_api',
+    accessNotes: 'Community-edited secondary discovery leads only. Store short snippets with attribution and links; inspect cited primary sources. Never treat Wikipedia as a primary authority or auto-publish its claims.',
+  },
+  {
     name: 'FAO Newsroom',
     domain: 'www.fao.org',
     feedUrl: 'https://www.fao.org/feeds/fao-newsroom-rss',
