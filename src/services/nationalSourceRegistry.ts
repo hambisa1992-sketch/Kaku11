@@ -97,7 +97,7 @@ const NATIONAL_SOURCES = [
   {
     name: 'UNDP Ethiopia',
     domain: 'www.undp.org',
-    feedUrl: 'https://www.undp.org/ethiopia/news',
+    feedUrl: 'https://www.undp.org/ethiopia',
     category: 'international_organization',
     country: 'Ethiopia',
     language: 'en',
