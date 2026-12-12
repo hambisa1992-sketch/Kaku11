@@ -1155,7 +1155,7 @@ app.post(
       }
 
       const queryEmbedding = await aiProvider.generateEmbedding(question);
-      const graphRetrieval = await retrieveCrossDomainEvidence(question, queryEmbedding, 8);
+      const graphRetrieval = await retrieveCrossDomainEvidence(question, queryEmbedding, 8, true);
       // OpenAlex adds scholarly discovery candidates. They remain UNVERIFIED and
       // are never inserted into the public knowledge base automatically.
       const scholarlyCandidates = await discoverOpenAlexWorks(question, 5);
