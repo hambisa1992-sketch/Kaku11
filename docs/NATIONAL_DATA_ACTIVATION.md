@@ -32,7 +32,7 @@ The initial register contains source endpoints and connector metadata for:
 - Crossref scholarly metadata (discovery only)
 - FAO newsroom RSS
 - WHO newsroom RSS
-- The Reporter Ethiopia RSS
+- UN News Africa RSS
 - Ethiopia Insight RSS
 - Addis Fortune RSS
 - AllAfrica Ethiopia RSS
