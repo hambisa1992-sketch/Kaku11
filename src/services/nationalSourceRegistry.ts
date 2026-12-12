@@ -133,7 +133,6 @@ const NATIONAL_SOURCES = [
 ] as const;
 
 export async function ensureNationalSourceRegistry(): Promise<number> {
-  if (NATIONAL_SOURCES.length === 0) return 0;
   const inserted = await db
     .insert(sources)
     .values(NATIONAL_SOURCES.map((source) => ({
