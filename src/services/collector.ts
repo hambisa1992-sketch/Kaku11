@@ -628,13 +628,19 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
 
   for (const topic of topics) {
     const url = `https://api.crossref.org/works?query=${encodeURIComponent(topic.query)}&rows=15&select=title,abstract,URL,DOI,publisher,container-title,created,published,published-print,published-online,issued`;
-    const { response, retryCount: retries } = await fetchWithRetry(url, {
-      'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0 (mailto:research@kaku-ethiopia.org)',
-      Accept: 'application/json',
-    });
-    retryCount += retries;
-    const json = (await response.json()) as { message?: { items?: CrossrefWork[] } };
-    const items = json.message?.items || [];
+    let items: CrossrefWork[] = [];
+    try {
+      const { response, retryCount: retries } = await fetchWithRetry(url, {
+        'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0 (mailto:research@kaku-ethiopia.org)',
+        Accept: 'application/json',
+      });
+      retryCount += retries;
+      const json = (await response.json()) as { message?: { items?: CrossrefWork[] } };
+      items = json.message?.items || [];
+    } catch (error) {
+      console.warn(`Crossref topic discovery failed for ${topic.domain}:`, error);
+      continue;
+    }
     fetched += items.length;
 
     for (const work of items.slice(0, 4)) {
