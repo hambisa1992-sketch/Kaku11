@@ -590,6 +590,170 @@ async function syncImfDataMapperEthiopia(): Promise<{
   return { fetched, inserted: updated, duplicates: 0 };
 }
 
+async function syncWikipediaResearch(source: typeof sources.$inferSelect, jobId: number) {
+  const topics: Array<{ domain: string; query: string }> = [
+    { domain: 'discovery', query: 'Ethiopia history culture archaeology geography language' },
+    { domain: 'tourism', query: 'Ethiopia tourism heritage sites destinations national parks' },
+    { domain: 'living', query: 'Ethiopia employment labour market livelihoods cost of living' },
+  ];
+  type WikipediaSearchItem = {
+    pageid: number;
+    title?: string;
+    snippet?: string;
+    timestamp?: string;
+  };
+  type WikipediaSearchResponse = {
+    query?: { search?: WikipediaSearchItem[] };
+  };
+
+  let fetched = 0;
+  let inserted = 0;
+  let duplicates = 0;
+  let retryCount = 0;
+  const seen = new Set<string>();
+
+  for (const topic of topics) {
+    const params = new URLSearchParams({
+      action: 'query',
+      list: 'search',
+      srsearch: topic.query,
+      format: 'json',
+      utf8: '1',
+      srlimit: '20',
+      srprop: 'snippet|timestamp',
+    });
+    const url = `https://en.wikipedia.org/w/api.php?${params.toString()}`;
+    let items: WikipediaSearchItem[] = [];
+    try {
+      const { response, retryCount: retries } = await fetchWithRetry(url, {
+        'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0 (https://kaku-ethiopia.pages.dev; source discovery)',
+        Accept: 'application/json',
+      });
+      retryCount += retries;
+      const payload = (await response.json()) as WikipediaSearchResponse;
+      items = payload.query?.search || [];
+    } catch (error) {
+      console.warn(`Wikipedia discovery failed for ${topic.domain}:`, error);
+      continue;
+    }
+    fetched += items.length;
+
+    for (const item of items.slice(0, 6)) {
+      const title = sanitizeUntrustedText(item.title || '', 240);
+      const excerpt = sanitizeUntrustedText(stripHtmlToText(item.snippet || ''), 650);
+      if (!title || !item.pageid) continue;
+      if (!/ethiopia|ethiopian|addis ababa|oromia|amhara|tigray|gondar|sidama|hawassa|lalibela|simien/i.test(`${title} ${excerpt}`)) {
+        continue;
+      }
+
+      const sourceUrl = `https://en.wikipedia.org/?curid=${item.pageid}`;
+      const hash = sha256(`${title}|${sourceUrl}`);
+      if (seen.has(hash)) continue;
+      seen.add(hash);
+
+      const existing = await db
+        .select({ id: knowledgeRecords.id })
+        .from(knowledgeRecords)
+        .where(eq(knowledgeRecords.contentHash, hash))
+        .limit(1);
+      if (existing.length > 0) {
+        duplicates += 1;
+        continue;
+      }
+
+      const classified = await aiProvider.classifyCollectedItem(
+        title,
+        excerpt || `Wikipedia search result for the Ethiopia ${topic.domain} research topic.`,
+        'Wikipedia contributors'
+      );
+      const selectedDomain =
+        classified.domain === 'news' ? topic.domain : classified.domain;
+      const summary = excerpt
+        ? `${excerpt} Community-edited encyclopedia lead; inspect the cited references before relying on any claim.`
+        : `Community-edited encyclopedia lead for ${topic.domain} in Ethiopia. Inspect the cited references before relying on any claim.`;
+      const classification = 'encyclopedic_discovery_candidate';
+      const implStatus = deriveImplementationStatus({
+        recordType: 'analysis',
+        verificationStatus: 'UNVERIFIED',
+        title,
+        summary,
+      });
+
+      const [createdRec] = await db
+        .insert(knowledgeRecords)
+        .values({
+          slug: `${slugify(title) || 'wikipedia-research'}-${hash.slice(0, 8)}`,
+          title,
+          summary,
+          content: `${summary}\\n\\nSource: Wikipedia contributors. This is a secondary research lead, not a primary authority or verified fact.`,
+          domain: selectedDomain,
+          recordType: 'analysis',
+          verificationStatus: 'UNVERIFIED',
+          reviewStatus: 'pending_review',
+          dataOrigin: 'live_collected',
+          isSeedData: false,
+          language: 'en',
+          region: 'Ethiopia',
+          geographicCoverage: 'Ethiopia',
+          issuingInstitution: 'Wikipedia contributors',
+          evidenceClassification: classification,
+          implementationStatus: implStatus,
+          sourceReliabilityScore: null,
+          sourceId: source.id,
+          sourceName: 'Wikipedia contributors',
+          sourceUrl,
+          contentHash: hash,
+          publishedAt: 'unknown',
+          eventDate: null,
+          versionNumber: 1,
+          entities: classified.entities,
+          metadata: {
+            collectedByJobId: jobId,
+            pageId: item.pageid,
+            searchTopic: topic.domain,
+            lastRevisionAt: item.timestamp || null,
+            dateSemantics: 'last_revision_is_not_publication_date',
+            sourceType: 'community_encyclopedia_research_lead',
+          },
+        })
+        .onConflictDoNothing({ target: knowledgeRecords.slug })
+        .returning({
+          id: knowledgeRecords.id,
+          title: knowledgeRecords.title,
+          summary: knowledgeRecords.summary,
+          content: knowledgeRecords.content,
+          verificationStatus: knowledgeRecords.verificationStatus,
+          evidenceClassification: knowledgeRecords.evidenceClassification,
+          implementationStatus: knowledgeRecords.implementationStatus,
+          publishedAt: knowledgeRecords.publishedAt,
+          eventDate: knowledgeRecords.eventDate,
+          sourceUrl: knowledgeRecords.sourceUrl,
+        });
+      if (createdRec) {
+        await db.insert(knowledgeRecordVersions).values({
+          knowledgeRecordId: createdRec.id,
+          versionNumber: 1,
+          title: createdRec.title,
+          summary: createdRec.summary,
+          content: createdRec.content,
+          verificationStatus: createdRec.verificationStatus,
+          evidenceClassification: createdRec.evidenceClassification,
+          implementationStatus: createdRec.implementationStatus,
+          publishedAt: createdRec.publishedAt,
+          eventDate: createdRec.eventDate,
+          changeType: 'initial_capture',
+          changeReason: 'Initial Wikipedia secondary research-lead capture.',
+          changedBy: 'kaku_collector',
+          sourceUrl: createdRec.sourceUrl,
+        }).catch(() => {});
+        inserted += 1;
+      }
+    }
+  }
+
+  return { fetched, inserted, duplicates, retryCount };
+}
+
 async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: number) {
   const topics: Array<{ domain: string; query: string }> = [
     { domain: 'discovery', query: 'Ethiopia history culture heritage archaeology language' },
@@ -969,6 +1133,12 @@ export async function runSourceCollection(
       duplicates = stats.duplicates;
     } else if (source.domain === 'api.crossref.org') {
       const stats = await syncCrossrefResearch(source, job.id);
+      fetched = stats.fetched;
+      inserted = stats.inserted;
+      duplicates = stats.duplicates;
+      retryCount = stats.retryCount;
+    } else if (source.domain === 'en.wikipedia.org') {
+      const stats = await syncWikipediaResearch(source, job.id);
       fetched = stats.fetched;
       inserted = stats.inserted;
       duplicates = stats.duplicates;
