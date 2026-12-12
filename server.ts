@@ -1219,7 +1219,14 @@ app.get(
           db
             .select()
             .from(knowledgeRecords)
-            .where(eq(knowledgeRecords.reviewStatus, 'pending_review'))
+            .where(and(
+              ne(knowledgeRecords.reviewStatus, 'archived'),
+              or(
+                eq(knowledgeRecords.reviewStatus, 'pending_review'),
+                eq(knowledgeRecords.verificationStatus, 'PENDING'),
+                eq(knowledgeRecords.verificationStatus, 'UNVERIFIED')
+              )
+            ))
             .orderBy(desc(knowledgeRecords.collectedAt))
             .limit(30),
           db
