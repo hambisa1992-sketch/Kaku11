@@ -3031,7 +3031,7 @@ async function startServer() {
   app.listen(PORT, '0.0.0.0', async () => {
     console.log(`KAKU Ethiopia server running on http://0.0.0.0:${PORT}`);
     try {
-      const registered = await ensureInitialSeed();
+      await ensureInitialSeed();
       console.log('KAKU national source registry initialized.');
     } catch (error) {
       console.error('KAKU source registry initialization deferred:', error);
