@@ -30,6 +30,7 @@ The initial register contains source endpoints and connector metadata for:
 - World Bank Ethiopia indicators (structured API adapter)
 - IMF DataMapper (structured API adapter; forecast/projection labels retained)
 - Crossref scholarly metadata (discovery only)
+- Wikipedia search API (secondary research leads for Discovery, Tourism and Living & Working only; attribution and cited-source inspection required)
 - FAO newsroom RSS
 - WHO newsroom RSS
 - UN News Africa RSS
