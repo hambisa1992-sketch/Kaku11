@@ -196,7 +196,7 @@ function buildEvidenceOnlyFallback(
     `I received your question: “${question}”. KAKU's generative AI provider is currently unavailable (${reason}). This is an evidence-only response, not a completed AI synthesis.`,
     '',
     '### What KAKU retrieved',
-    leadLines.length ? leadLines.join('\\n') : 'No matching internal KAKU records were retrieved for this question. This means the information has not been retrieved into KAKU; it does not mean the information does not exist.',
+    leadLines.length ? leadLines.join('\n') : 'No matching internal KAKU records were retrieved for this question. This means the information has not been retrieved into KAKU; it does not mean the information does not exist.',
     '',
     '### What can be concluded',
     verified || corroborated
@@ -213,7 +213,7 @@ function buildEvidenceOnlyFallback(
     '- Review the original sources and their publication dates.',
     '- Collect missing official datasets or documents for this domain.',
     '- Submit relevant records to the KAKU Editorial Desk for human review.',
-  ].join('\\n');
+  ].join('\n');
   return {
     answer,
     language: req.language,
