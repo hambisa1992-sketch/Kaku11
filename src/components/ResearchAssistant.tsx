@@ -363,16 +363,25 @@ export function ResearchAssistant({
                 {result.evidenceMatchedCount} KAKU records matched
               </span>
               <span aria-hidden="true">·</span>
-              <span className={result.usedWebGrounding ? 'text-[#084868] font-medium' : 'text-amber-700 font-medium'}>
-                {result.usedWebGrounding
-                  ? 'Live web sources used'
-                  : 'No live web sources used · KAKU records only'}
+              <span className={result.providerModel === 'evidence-only-fallback' ? 'text-amber-700 font-medium' : result.usedWebGrounding ? 'text-[#084868] font-medium' : 'text-slate-600 font-medium'}>
+                {result.providerModel === 'evidence-only-fallback'
+                  ? 'Evidence-only response · AI provider unavailable'
+                  : result.usedWebGrounding
+                    ? 'Live web sources used'
+                    : 'No live web sources used · KAKU records only'}
               </span>
             </div>
             <span className="text-xs font-mono tabular-nums text-slate-400">
               {result.latencyMs} ms
             </span>
           </div>
+
+          {result.providerModel === 'evidence-only-fallback' && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+              <strong className="font-semibold">AI service fallback: </strong>
+              KAKU is showing retrieved evidence and known information gaps without generative synthesis. This is not a completed AI research answer.
+            </div>
+          )}
 
           {result.contradictionsOrGaps && (
             <div className="bg-amber-50/80 border border-amber-200 rounded-lg p-3.5 text-xs sm:text-sm text-amber-900">
