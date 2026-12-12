@@ -63,6 +63,9 @@ test('non-AI source classifier routes infrastructure, government and agriculture
       ['Ethiopia railway infrastructure development', 'infrastructure'],
       ['Ethiopia government policy and regulation', 'government'],
       ['Ethiopia agricultural crop production', 'agriculture'],
+      ['Ethiopian tourism heritage destinations', 'tourism'],
+      ['Ethiopian employment and cost of living', 'living'],
+      ['Ethiopian cultural history and archaeology', 'discovery'],
     ] as const;
     for (const [title, expected] of cases) {
       const result = await aiProvider.classifyCollectedItem(title, title, 'Test source');
