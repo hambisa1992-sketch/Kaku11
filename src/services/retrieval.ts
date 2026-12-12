@@ -104,7 +104,8 @@ async function safeRetrievalQuery<T extends unknown[]>(label: string, query: Pro
 export async function retrieveCrossDomainEvidence(
   query: string,
   queryEmbedding: number[] | null = null,
-  limit = 8
+  limit = 8,
+  includeResearchLeads = false
 ): Promise<GraphRetrievalOutput> {
   const tokens = tokenizeQuery(query);
   if (tokens.length === 0 && !queryEmbedding) {
@@ -186,7 +187,7 @@ export async function retrieveCrossDomainEvidence(
 
   // Include matching live-collected UNVERIFIED records as research leads for the
   // AI workspace only. They remain excluded from public domain pages and factual APIs.
-  const pendingCandidates = tokens.length > 0
+  const pendingCandidates = includeResearchLeads && tokens.length > 0
     ? await safeRetrievalQuery('unverified_research_candidates', db
         .select()
         .from(knowledgeRecords)
