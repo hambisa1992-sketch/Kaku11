@@ -56,7 +56,7 @@ const NATIONAL_SOURCES = [
     publisher: 'Wikipedia contributors',
     sourceType: 'api',
     integrationMethod: 'wikipedia_search_api',
-    accessNotes: 'Community-edited secondary discovery leads only. Store short snippets with attribution and links; inspect cited primary sources. Never treat Wikipedia as a primary authority or auto-publish its claims.',
+    accessNotes: 'Community-edited secondary discovery leads only. Wikipedia text is CC BY-SA; preserve attribution and source links and comply with licence terms. Inspect cited primary sources. Never treat Wikipedia as a primary authority or auto-publish its claims.',
   },
   {
     name: 'FAO Newsroom',
