@@ -51,7 +51,7 @@ Registration is idempotent and never overwrites an editor-managed source row. A 
 - A reporting period is not a publication date.
 - Estimates and forecasts retain their classification.
 - Source reachability is not evidence that content was extracted.
-- Copyright, attribution, licensing and commercial-use restrictions must be reviewed before public reuse. WHO materials in particular may carry non-commercial licence restrictions.
+- Copyright, attribution, licensing and commercial-use restrictions must be reviewed before public reuse. Wikipedia snippets require CC BY-SA attribution and source links. WHO materials in particular may carry non-commercial licence restrictions.
 - No external content or AI output is automatically published.
 
 ## AI availability behaviour
