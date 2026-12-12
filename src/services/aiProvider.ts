@@ -98,7 +98,10 @@ export interface SourceClassificationResult {
     | 'education'
     | 'health'
     | 'living'
-    | 'news';
+    | 'news'
+    | 'infrastructure'
+    | 'government'
+    | 'agriculture';
   recordType: 'news' | 'analysis' | 'official_announcement' | 'briefing' | 'dataset';
   evidenceSummary: string;
   entities: {
@@ -617,7 +620,7 @@ Excerpt: ${safeExcerpt}`,
               domain: {
                 type: Type.STRING,
                 description:
-                  'One of: discovery, economy, business, investment, tourism, education, health, living, news',
+                  'One of: discovery, tourism, economy, business, investment, education, health, living, news, infrastructure, government, agriculture',
               },
               recordType: {
                 type: Type.STRING,
@@ -666,6 +669,9 @@ Excerpt: ${safeExcerpt}`,
         'health',
         'living',
         'news',
+        'infrastructure',
+        'government',
+        'agriculture',
       ]);
       const validTypes = new Set([
         'news',
@@ -718,6 +724,12 @@ function fallbackClassify(title: string, excerpt: string): SourceClassificationR
     domain = 'education';
   } else if (/health|hospital|who|malaria|clinic|vaccine/.test(combined)) {
     domain = 'health';
+  } else if (/road|railway|airport|energy|electric|telecom|infrastructure|dam|water supply/.test(combined)) {
+    domain = 'infrastructure';
+  } else if (/government|parliament|law|regulation|policy|public administration|budget/.test(combined)) {
+    domain = 'government';
+  } else if (/agricultur|crop|livestock|farm|fertilizer|mineral|coffee production|irrigation/.test(combined)) {
+    domain = 'agriculture';
   }
 
   return {
