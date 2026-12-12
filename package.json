@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:unit": "node --import tsx --test tests/security.test.ts tests/businessSecurity.test.ts tests/evidencePolicy.test.ts tests/researchPolicy.test.ts tests/regionMatching.test.ts tests/collectorDates.test.ts tests/migrationSafety.test.ts tests/tourismIntake.test.ts tests/tourismSourceRegistry.test.ts",
+    "test:unit": "node --import tsx --test tests/security.test.ts tests/businessSecurity.test.ts tests/evidencePolicy.test.ts tests/researchPolicy.test.ts tests/regionMatching.test.ts tests/collectorDates.test.ts tests/migrationSafety.test.ts tests/tourismIntake.test.ts tests/tourismSourceRegistry.test.ts tests/aiFallback.test.ts",
     "db:migrate:tourism": "tsx scripts/migrate-tourism-intake.ts",
     "db:generate": "drizzle-kit generate --config=src/db/drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config=src/db/drizzle.config.ts",
