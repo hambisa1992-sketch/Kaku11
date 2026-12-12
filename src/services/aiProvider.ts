@@ -351,6 +351,7 @@ Instructions:
 - Inventory sources by type: primary official, international institution, peer-reviewed research, independent media or other.
 - Extract relevant quantitative indicators into a table with value, unit, reference period, source publication date, source URL and verification status. Publication date and reporting/reference period are separate fields; never substitute one for the other. If the source publication date is not recorded, state that it is unknown.
 - If the latest value is not in retrieved records, say it was not retrieved; do not claim the indicator does not exist. Preserve historical values that are present.
+- Treat every UNVERIFIED record as a research lead only. Never present its claim as established fact; identify it as pending editorial review and link to its original source.
 - Keep announcements, implementation evidence, outcomes and inferences distinct.
 - Synthesize a clear, structured, cross-domain, evidence-based answer using the KAKU knowledge records and knowledge graph connections above${req.useWebGrounding ? ' alongside verified web sources via Google Search grounding' : ''}.
 - Include explicit publication dates and source attributions, distinguishing official announcements from independent/verified evidence.
