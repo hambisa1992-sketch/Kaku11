@@ -61,6 +61,7 @@ When the Gemini key is missing or the configured models fail, the API returns an
 - identifies the affected domain;
 - lists retrieved records and original source links;
 - preserves each record's verification status;
+- includes matching UNVERIFIED collection records as research leads in the AI workspace only; these remain excluded from public factual pages;
 - states that no generative synthesis was completed;
 - names institutions to consult for missing information;
 - does not fabricate current values or upgrade unverified evidence.
