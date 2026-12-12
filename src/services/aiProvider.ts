@@ -708,7 +708,7 @@ Excerpt: ${safeExcerpt}`,
 function fallbackClassify(title: string, excerpt: string): SourceClassificationResult {
   const combined = `${title} ${excerpt}`.toLowerCase();
   const isEthiopiaRelevant =
-    /ethiopia|addis ababa|oromia|amhara|tigray|sidama|somali region|dire dawa|hawassa|birr|gerd|abiy|ethio telecom|ethiopian airlines/.test(
+    /ethiopia|ethiopian|addis ababa|oromia|amhara|tigray|sidama|somali region|dire dawa|hawassa|birr|gerd|abiy|ethio telecom/.test(
       combined
     );
 
@@ -721,8 +721,12 @@ function fallbackClassify(title: string, excerpt: string): SourceClassificationR
     domain = 'investment';
   } else if (/export|import|coffee|trade|logistics|customs|commodity/.test(combined)) {
     domain = 'business';
-  } else if (/tourism|heritage|lalibela|simien|national park|festival/.test(combined)) {
+  } else if (/tourism|heritage|lalibela|simien|national park|festival|destination|hotel/.test(combined)) {
     domain = 'tourism';
+  } else if (/history|culture|language|archaeology|geography|civilization|museum|heritage site/.test(combined)) {
+    domain = 'discovery';
+  } else if (/job|employment|labour|labor|migration|livelihood|cost of living|housing|wage|workforce|salary/.test(combined)) {
+    domain = 'living';
   } else if (/university|education|scholarship|tvet|school/.test(combined)) {
     domain = 'education';
   } else if (/health|hospital|who|malaria|clinic|vaccine/.test(combined)) {
