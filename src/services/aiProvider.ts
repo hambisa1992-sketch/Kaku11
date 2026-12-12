@@ -712,7 +712,9 @@ function fallbackClassify(title: string, excerpt: string): SourceClassificationR
     );
 
   let domain: SourceClassificationResult['domain'] = 'news';
-  if (/gdp|inflation|birr|bank|imf|world bank|debt|fx|exchange rate|economy/.test(combined)) {
+  if (/agricultur|crop|livestock|farm|fertilizer|mineral|coffee production|irrigation/.test(combined)) {
+    domain = 'agriculture';
+  } else if (/gdp|inflation|birr|bank|imf|world bank|debt|fx|exchange rate|economy/.test(combined)) {
     domain = 'economy';
   } else if (/invest|industrial park|fdi|equity|capital market/.test(combined)) {
     domain = 'investment';
@@ -728,8 +730,6 @@ function fallbackClassify(title: string, excerpt: string): SourceClassificationR
     domain = 'infrastructure';
   } else if (/government|parliament|law|regulation|policy|public administration|budget/.test(combined)) {
     domain = 'government';
-  } else if (/agricultur|crop|livestock|farm|fertilizer|mineral|coffee production|irrigation/.test(combined)) {
-    domain = 'agriculture';
   }
 
   return {
