@@ -98,7 +98,10 @@ export interface SourceClassificationResult {
     | 'education'
     | 'health'
     | 'living'
-    | 'news';
+    | 'news'
+    | 'infrastructure'
+    | 'government'
+    | 'agriculture';
   recordType: 'news' | 'analysis' | 'official_announcement' | 'briefing' | 'dataset';
   evidenceSummary: string;
   entities: {
@@ -147,6 +150,107 @@ export class AiServiceError extends Error {
   }
 }
 
+
+function buildEvidenceOnlyFallback(
+  req: AiResearchRequest,
+  evidence: RetrievedEvidence[],
+  reason: string
+): AiResearchResponse {
+  const question = sanitizeUntrustedText(req.question, 1000);
+  const q = question.toLowerCase();
+  const domainRules: Array<[RegExp, string, string[]]> = [
+    [/touris|heritage|destination|travel|hotel|park/, 'tourism', ['Ministry of Tourism', 'UNESCO', 'Ethiopian Wildlife Conservation Authority']],
+    [/econom|gdp|inflation|currency|birr|exchange|export|import|trade/, 'economy', ['Ethiopian Statistical Service', 'National Bank of Ethiopia', 'Ministry of Finance', 'World Bank', 'IMF']],
+    [/business|company|enterprise|supplier|market|customs|logistics/, 'business', ['Ministry of Trade and Regional Integration', 'Ethiopian Customs Commission', 'Ethiopian Investment Commission']],
+    [/invest|investment|investor|industrial park|special economic zone/, 'investment', ['Ethiopian Investment Commission', 'Ministry of Industry', 'Ethiopian Securities Exchange']],
+    [/educat|university|school|tvet|scholarship|student|research/, 'education', ['Ministry of Education', 'Ethiopian Education and Training Authority', 'Ethiopian universities']],
+    [/health|hospital|disease|medicine|clinic|public health/, 'health', ['Ministry of Health', 'Ethiopian Public Health Institute', 'World Health Organization']],
+    [/job|work|employment|living|salary|cost of living|housing/, 'living', ['Ministry of Labour and Skills', 'Ethiopian Statistical Service', 'city administrations']],
+    [/news|latest|today|development|announcement|election|policy/, 'news', ['Relevant issuing ministry or public institution', 'Ethiopian News Agency', 'independent news publishers']],
+    [/road|rail|airport|energy|electric|telecom|infrastructure|water/, 'infrastructure', ['Ministry of Transport and Logistics', 'Ministry of Water and Energy', 'Ethiopian Electric Power']],
+    [/agricult|crop|coffee|livestock|farm|fertilizer|mineral|resource/, 'agriculture', ['Ministry of Agriculture', 'Ethiopian Agricultural Transformation Institute', 'Ministry of Mines']],
+    [/government|law|regulation|policy|parliament|budget/, 'government', ['Federal Negarit Gazette', 'House of Peoples Representatives', 'relevant issuing ministry']],
+    [/history|culture|language|people|geography|discovery|archaeology/, 'discovery', ['Authority for Research and Conservation of Cultural Heritage', 'Ethiopian Heritage Authority', 'Ethiopian universities']],
+  ];
+  const matched = domainRules.find(([pattern]) => pattern.test(q));
+  const domainDetected = matched?.[1] || evidence[0]?.domain || 'discovery';
+  const responsibleInstitutions = matched?.[2] || ['Ethiopian Statistical Service', 'relevant federal ministry', 'World Bank'];
+  const citations: AiCitation[] = evidence
+    .filter((item) => Boolean(item.sourceUrl))
+    .slice(0, 8)
+    .map((item) => ({
+      title: item.title,
+      sourceName: item.sourceName,
+      url: item.sourceUrl as string,
+      publishedAt: item.publishedAt || 'Unknown',
+      verificationStatus: item.verificationStatus,
+    }));
+  const verified = evidence.some((item) => item.verificationStatus === 'VERIFIED');
+  const corroborated = evidence.some((item) => item.verificationStatus === 'CORROBORATED');
+  const published = evidence.some((item) => item.verificationStatus === 'PUBLISHED' && Boolean(item.sourceUrl));
+  const leadLines = evidence.slice(0, 6).map((item, index) =>
+    `- **${item.title}** — ${item.sourceName}; date: ${item.publishedAt || 'unknown'}; status: ${item.verificationStatus}. ${sanitizeUntrustedText(item.summary, 350)} [${index + 1}]`
+  );
+  const answer = [
+    `## Research response: ${domainDetected}`,
+    `I received your question: “${question}”. KAKU's generative AI provider is currently unavailable (${reason}). This is an evidence-only response, not a completed AI synthesis.`,
+    '',
+    '### What KAKU retrieved',
+    leadLines.length ? leadLines.join('\n') : 'No matching internal KAKU records were retrieved for this question. This means the information has not been retrieved into KAKU; it does not mean the information does not exist.',
+    '',
+    '### What can be concluded',
+    verified || corroborated
+      ? 'Some retrieved records carry VERIFIED or CORROBORATED status. Check each original source and its date before relying on the specific claim.'
+      : published
+        ? 'Some retrieved items are published records, but they are not necessarily independently verified. Treat them according to their displayed source and classification.'
+        : 'The retrieved material does not meet KAKU\'s verification threshold for a factual conclusion. Do not treat unverified discovery records as established facts.',
+    '',
+    '### Information to verify next',
+    `Check the latest primary records from: ${responsibleInstitutions.join('; ')}.`,
+    'KAKU has not confirmed current figures, implementation status, prices, availability or outcomes unless they are explicitly supported by the cited records above.',
+    '',
+    '### Next steps',
+    '- Review the original sources and their publication dates.',
+    '- Collect missing official datasets or documents for this domain.',
+    '- Submit relevant records to the KAKU Editorial Desk for human review.',
+  ].join('\n');
+  return {
+    answer,
+    language: req.language,
+    domainDetected,
+    confidenceLabel: verified ? 'VERIFIED' : corroborated ? 'CORROBORATED' : published ? 'PUBLISHED' : 'UNVERIFIED',
+    answerClassification: verified || corroborated || published ? 'reported_information' : 'insufficient_data',
+    missingInformationNote: evidence.length === 0
+      ? 'No matching records are currently stored in KAKU. Absence of stored data does not mean non-existence.'
+      : 'Generative synthesis is unavailable; retrieved records are listed without additional model interpretation.',
+    responsibleInstitutions,
+    evidenceTypeBreakdown: evidence.reduce<Record<string, number>>((acc, item) => {
+      const key = item.evidenceClassification || 'unverified_claim';
+      acc[key] = (acc[key] || 0) + 1;
+      return acc;
+    }, {}),
+    contradictionsOrGaps: 'This response was generated by the evidence-only fallback because the Gemini provider did not complete the request.',
+    nextSteps: [
+      'Inspect the original source URLs and publication dates.',
+      `Check primary records from ${responsibleInstitutions.slice(0, 2).join(' and ')}.`,
+      'Retry full AI synthesis when the provider is available.',
+    ],
+    clarifyingQuestion: null,
+    citations,
+    matchedEntities: req.matchedEntities || [],
+    graphRelationships: req.graphRelationships || [],
+    usedWebGrounding: false,
+    providerModel: 'evidence-only-fallback',
+    epistemicBreakdown: {
+      documentedFacts: evidence.filter((item) => ['VERIFIED', 'CORROBORATED'].includes(item.verificationStatus)).slice(0, 5).map((item) => `${item.title} (${item.sourceName}, ${item.publishedAt})`),
+      evidenceBasedInferences: [],
+      aiHypotheses: [],
+      missingInformation: evidence.length === 0 ? ['No matching KAKU records were retrieved.'] : ['Full generative synthesis was unavailable.'],
+    },
+    governanceNotice: 'Fallback mode does not generate or verify facts. AI outputs and discovery candidates cannot be published without human editorial review.',
+  };
+}
+
 export class GeminiAiProvider implements AiProvider {
   readonly providerName = 'google-genai';
   // Prefer the user's available free-tier model; keep Flash as a secondary fallback.
@@ -171,11 +275,17 @@ export class GeminiAiProvider implements AiProvider {
   }
 
   async researchEthiopia(req: AiResearchRequest): Promise<AiResearchResponse> {
-    const ai = getGeminiClient();
     const safeQuestion = sanitizeUntrustedText(req.question, 1000);
     const researchAsOfDate = new Date().toISOString().slice(0, 10);
     // A future-dated source is not valid evidence for a present-day assessment.
     const eligibleEvidence = req.evidence.filter((item) => !isFuturePublicationDate(item.publishedAt));
+
+    // The research endpoint must remain useful when the model key is absent.
+    // Return a transparent evidence-only response rather than a generic 500.
+    if (!process.env.GEMINI_API_KEY) {
+      return buildEvidenceOnlyFallback(req, eligibleEvidence, 'Gemini API key is not configured on the server.');
+    }
+    const ai = getGeminiClient();
 
     const evidenceContext = eligibleEvidence
       .map(
@@ -241,6 +351,7 @@ Instructions:
 - Inventory sources by type: primary official, international institution, peer-reviewed research, independent media or other.
 - Extract relevant quantitative indicators into a table with value, unit, reference period, source publication date, source URL and verification status. Publication date and reporting/reference period are separate fields; never substitute one for the other. If the source publication date is not recorded, state that it is unknown.
 - If the latest value is not in retrieved records, say it was not retrieved; do not claim the indicator does not exist. Preserve historical values that are present.
+- Treat every UNVERIFIED record as a research lead only. Never present its claim as established fact; identify it as pending editorial review and link to its original source.
 - Keep announcements, implementation evidence, outcomes and inferences distinct.
 - Synthesize a clear, structured, cross-domain, evidence-based answer using the KAKU knowledge records and knowledge graph connections above${req.useWebGrounding ? ' alongside verified web sources via Google Search grounding' : ''}.
 - Include explicit publication dates and source attributions, distinguishing official announcements from independent/verified evidence.
@@ -295,19 +406,16 @@ Instructions:
 
     if (!response) {
       const msg = lastError instanceof Error ? lastError.message : String(lastError);
-      if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) {
-        throw new AiServiceError(
-          429,
-          'AI research model rate/quota limit reached temporarily. Please wait a moment and try again.'
-        );
-      }
-      if (/503|UNAVAILABLE|high demand/i.test(msg)) {
-        throw new AiServiceError(
-          503,
-          'AI research model is experiencing temporary upstream high demand. Please retry shortly.'
-        );
-      }
-      throw new AiServiceError(502, 'AI synthesis provider failed to respond. Please retry.');
+      console.error('Gemini research synthesis exhausted configured models:', msg.slice(0, 500));
+      return buildEvidenceOnlyFallback(
+        req,
+        eligibleEvidence,
+        /429|RESOURCE_EXHAUSTED|quota/i.test(msg)
+          ? 'Gemini rate or daily quota limit was reached.'
+          : /503|UNAVAILABLE|high demand/i.test(msg)
+            ? 'Gemini is temporarily unavailable.'
+            : 'Gemini could not complete this request.'
+      );
     }
 
     const answerText = (response.text || '').trim();
@@ -513,7 +621,7 @@ Excerpt: ${safeExcerpt}`,
               domain: {
                 type: Type.STRING,
                 description:
-                  'One of: discovery, economy, business, investment, tourism, education, health, living, news',
+                  'One of: discovery, tourism, economy, business, investment, education, health, living, news, infrastructure, government, agriculture',
               },
               recordType: {
                 type: Type.STRING,
@@ -562,6 +670,9 @@ Excerpt: ${safeExcerpt}`,
         'health',
         'living',
         'news',
+        'infrastructure',
+        'government',
+        'agriculture',
       ]);
       const validTypes = new Set([
         'news',
@@ -597,23 +708,33 @@ Excerpt: ${safeExcerpt}`,
 function fallbackClassify(title: string, excerpt: string): SourceClassificationResult {
   const combined = `${title} ${excerpt}`.toLowerCase();
   const isEthiopiaRelevant =
-    /ethiopia|addis ababa|oromia|amhara|tigray|sidama|somali region|dire dawa|hawassa|birr|gerd|abiy|ethio telecom|ethiopian airlines/.test(
+    /ethiopia|ethiopian|addis ababa|oromia|amhara|tigray|sidama|somali region|dire dawa|hawassa|birr|gerd|abiy|ethio telecom/.test(
       combined
     );
 
   let domain: SourceClassificationResult['domain'] = 'news';
-  if (/gdp|inflation|birr|bank|imf|world bank|debt|fx|exchange rate|economy/.test(combined)) {
+  if (/agricultur|crop|livestock|farm|fertilizer|mineral|coffee production|irrigation/.test(combined)) {
+    domain = 'agriculture';
+  } else if (/gdp|inflation|birr|bank|imf|world bank|debt|fx|exchange rate|economy/.test(combined)) {
     domain = 'economy';
   } else if (/invest|industrial park|fdi|equity|capital market/.test(combined)) {
     domain = 'investment';
   } else if (/export|import|coffee|trade|logistics|customs|commodity/.test(combined)) {
     domain = 'business';
-  } else if (/tourism|heritage|lalibela|simien|national park|festival/.test(combined)) {
+  } else if (/tourism|heritage|lalibela|simien|national park|festival|destination|hotel/.test(combined)) {
     domain = 'tourism';
+  } else if (/history|culture|language|archaeology|geography|civilization|museum|heritage site/.test(combined)) {
+    domain = 'discovery';
+  } else if (/job|employment|labour|labor|migration|livelihood|cost of living|housing|wage|workforce|salary/.test(combined)) {
+    domain = 'living';
   } else if (/university|education|scholarship|tvet|school/.test(combined)) {
     domain = 'education';
   } else if (/health|hospital|who|malaria|clinic|vaccine/.test(combined)) {
     domain = 'health';
+  } else if (/road|railway|airport|energy|electric|telecom|infrastructure|dam|water supply/.test(combined)) {
+    domain = 'infrastructure';
+  } else if (/government|parliament|law|regulation|policy|public administration|budget/.test(combined)) {
+    domain = 'government';
   }
 
   return {

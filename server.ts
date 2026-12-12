@@ -1155,7 +1155,7 @@ app.post(
       }
 
       const queryEmbedding = await aiProvider.generateEmbedding(question);
-      const graphRetrieval = await retrieveCrossDomainEvidence(question, queryEmbedding, 8);
+      const graphRetrieval = await retrieveCrossDomainEvidence(question, queryEmbedding, 8, true);
       // OpenAlex adds scholarly discovery candidates. They remain UNVERIFIED and
       // are never inserted into the public knowledge base automatically.
       const scholarlyCandidates = await discoverOpenAlexWorks(question, 5);
@@ -3028,8 +3028,14 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, '0.0.0.0', async () => {
     console.log(`KAKU Ethiopia server running on http://0.0.0.0:${PORT}`);
+    try {
+      await ensureInitialSeed();
+      console.log('KAKU national source registry initialized.');
+    } catch (error) {
+      console.error('KAKU source registry initialization deferred:', error);
+    }
     startAutonomousScheduler();
   });
 }

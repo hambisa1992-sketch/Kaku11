@@ -18,8 +18,8 @@ test('missing or malformed publisher dates remain unknown rather than becoming c
 
 test('Crossref publication date uses publication metadata, not metadata deposit date', () => {
   assert.equal(normalizeCrossrefDateParts([[2024, 3, 9]]), '2024-03-09');
-  assert.equal(normalizeCrossrefDateParts([[2024, 3]]), '2024-03-01');
-  assert.equal(normalizeCrossrefDateParts([[2024]]), '2024-01-01');
+  assert.equal(normalizeCrossrefDateParts([[2024, 3]]), null);
+  assert.equal(normalizeCrossrefDateParts([[2024]]), null);
   assert.equal(normalizeCrossrefDateParts([[2024, 2, 30]]), null);
   assert.equal(normalizeCrossrefDateParts(undefined), null);
 });

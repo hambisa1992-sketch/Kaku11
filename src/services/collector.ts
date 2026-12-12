@@ -76,8 +76,10 @@ export function sourceHealthAfterRun(extractionConfigured: boolean): string {
 
 export function normalizeCrossrefDateParts(dateParts: number[][] | undefined): string | null {
   const parts = dateParts?.[0];
-  if (!parts || parts.length < 1) return null;
-  const [year, month = 1, day = 1] = parts;
+  // A year-only or year-month publication date must not be fabricated into
+  // January 1. Preserve unknown precision as unknown for editorial review.
+  if (!parts || parts.length < 3) return null;
+  const [year, month, day] = parts;
   if (
     !Number.isInteger(year) || year < 1000 ||
     !Number.isInteger(month) || month < 1 || month > 12 ||
@@ -588,138 +590,357 @@ async function syncImfDataMapperEthiopia(): Promise<{
   return { fetched, inserted: updated, duplicates: 0 };
 }
 
-async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: number) {
-  const { response, retryCount } = await fetchWithRetry(source.feedUrl, {
-    'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0 (mailto:research@kaku-ethiopia.org)',
-    Accept: 'application/json',
-  });
-  const json = (await response.json()) as {
-    message?: {
-      items?: Array<{
-        title?: string[];
-        URL?: string;
-        DOI?: string;
-        publisher?: string;
-        'container-title'?: string[];
-        created?: { 'date-parts'?: number[][] };
-        published?: { 'date-parts'?: number[][] };
-        'published-print'?: { 'date-parts'?: number[][] };
-        'published-online'?: { 'date-parts'?: number[][] };
-        issued?: { 'date-parts'?: number[][] };
-      }>;
-    };
+async function syncWikipediaResearch(source: typeof sources.$inferSelect, jobId: number) {
+  const topics: Array<{ domain: string; query: string }> = [
+    { domain: 'discovery', query: 'Ethiopia history culture archaeology geography language' },
+    { domain: 'tourism', query: 'Ethiopia tourism heritage sites destinations national parks' },
+    { domain: 'living', query: 'Ethiopia employment labour market livelihoods cost of living' },
+  ];
+  type WikipediaSearchItem = {
+    pageid: number;
+    title?: string;
+    snippet?: string;
+    timestamp?: string;
+  };
+  type WikipediaSearchResponse = {
+    query?: { search?: WikipediaSearchItem[] };
   };
 
-  const items = json.message?.items || [];
+  let fetched = 0;
   let inserted = 0;
   let duplicates = 0;
+  let retryCount = 0;
+  const seen = new Set<string>();
 
-  for (const work of items.slice(0, 6)) {
-    const title = sanitizeUntrustedText(work.title?.[0] || '', 260);
-    const link = work.URL || (work.DOI ? `https://doi.org/${work.DOI}` : '');
-    if (!title || !link || !isSafeHttpUrl(link)) continue;
-
-    const hash = sha256(`${title}|${link}`);
-    const existing = await db
-      .select({ id: knowledgeRecords.id })
-      .from(knowledgeRecords)
-      .where(eq(knowledgeRecords.contentHash, hash))
-      .limit(1);
-
-    if (existing.length > 0) {
-      duplicates += 1;
+  for (const topic of topics) {
+    const params = new URLSearchParams({
+      action: 'query',
+      list: 'search',
+      srsearch: topic.query,
+      format: 'json',
+      utf8: '1',
+      srlimit: '20',
+      srprop: 'snippet|timestamp',
+    });
+    const url = `https://en.wikipedia.org/w/api.php?${params.toString()}`;
+    let items: WikipediaSearchItem[] = [];
+    try {
+      const { response, retryCount: retries } = await fetchWithRetry(url, {
+        'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0 (https://kaku-ethiopia.pages.dev; source discovery)',
+        Accept: 'application/json',
+      });
+      retryCount += retries;
+      const payload = (await response.json()) as WikipediaSearchResponse;
+      items = payload.query?.search || [];
+    } catch (error) {
+      console.warn(`Wikipedia discovery failed for ${topic.domain}:`, error);
       continue;
     }
+    fetched += items.length;
 
-    // Crossref "created" is the metadata deposit date, not necessarily publication.
-    const pubDate = normalizeCrossrefDateParts(
-      work['published-online']?.['date-parts'] ||
-      work['published-print']?.['date-parts'] ||
-      work.published?.['date-parts'] ||
-      work.issued?.['date-parts']
-    );
+    for (const item of items.slice(0, 6)) {
+      const title = sanitizeUntrustedText(item.title || '', 240);
+      const excerpt = sanitizeUntrustedText(stripHtmlToText(item.snippet || ''), 650);
+      if (!title || !item.pageid) continue;
+      if (!/ethiopia|ethiopian|addis ababa|oromia|amhara|tigray|gondar|sidama|hawassa|lalibela|simien/i.test(`${title} ${excerpt}`)) {
+        continue;
+      }
 
-    const journal = sanitizeUntrustedText(work['container-title']?.[0] || work.publisher || 'Crossref', 140);
-    const looksEthiopiaPaper =
-      /ethiopia|addis ababa|oromia|amhara|tigray|gondar|sidama|hawassa|abay|gerd|lalibela/i.test(
-        title
-      );
-    if (!looksEthiopiaPaper) continue;
+      const sourceUrl = `https://en.wikipedia.org/?curid=${item.pageid}`;
+      const hash = sha256(`${title}|${sourceUrl}`);
+      if (seen.has(hash)) continue;
+      seen.add(hash);
 
-    const classified = await aiProvider.classifyCollectedItem(
-      title,
-      `Peer-reviewed research article published in ${journal}.`,
-      journal
-    );
-    if (!classified.isEthiopiaRelevant && !looksEthiopiaPaper) continue;
+      const existing = await db
+        .select({ id: knowledgeRecords.id })
+        .from(knowledgeRecords)
+        .where(eq(knowledgeRecords.contentHash, hash))
+        .limit(1);
+      if (existing.length > 0) {
+        duplicates += 1;
+        continue;
+      }
 
-    const classification = deriveEvidenceClassification({
-      recordType: 'analysis',
-      sourceCategory: source.category,
-      verificationStatus: 'UNVERIFIED',
-    });
-    const implStatus = deriveImplementationStatus({
-      recordType: 'analysis',
-      verificationStatus: 'UNVERIFIED',
-      title,
-      summary: classified.evidenceSummary || journal,
-    });
-
-    const [createdRec] = await db
-      .insert(knowledgeRecords)
-      .values({
-        slug: `${slugify(title) || 'research'}-${hash.slice(0, 8)}`,
+      const classified = await aiProvider.classifyCollectedItem(
         title,
-        summary: classified.evidenceSummary || `Research publication indexed via Crossref metadata (${journal}); peer-review status has not been independently assessed.`,
-        content: `${classified.evidenceSummary}\n\nIndexed via Crossref scholarly metadata (${journal}). Original publication DOI link: ${link}`,
-        domain: classified.domain === 'news' ? 'education' : classified.domain,
+        excerpt || `Wikipedia search result for the Ethiopia ${topic.domain} research topic.`,
+        'Wikipedia contributors'
+      );
+      const selectedDomain =
+        classified.domain === 'news' ? topic.domain : classified.domain;
+      const summary = excerpt
+        ? `${excerpt} Community-edited encyclopedia lead; inspect the cited references before relying on any claim.`
+        : `Community-edited encyclopedia lead for ${topic.domain} in Ethiopia. Inspect the cited references before relying on any claim.`;
+      const classification = 'encyclopedic_discovery_candidate';
+      const implStatus = deriveImplementationStatus({
         recordType: 'analysis',
         verificationStatus: 'UNVERIFIED',
-        reviewStatus: 'pending_review',
-        dataOrigin: 'live_collected',
-        isSeedData: false,
-        language: 'en',
-        region: classified.entities.locations[0] || null,
-        geographicCoverage: normalizeGeographicScope(classified.entities.locations),
-        issuingInstitution: typeof work.publisher === 'string' && work.publisher.trim() ? work.publisher : null,
-        evidenceClassification: classification,
-        implementationStatus: implStatus,
-        sourceReliabilityScore: null,
-        sourceId: source.id,
-        sourceName: typeof work.publisher === 'string' && work.publisher.trim() ? work.publisher : journal,
-        sourceUrl: link,
-        contentHash: hash,
-        publishedAt: pubDate || 'unknown',
-        eventDate: pubDate,
-        versionNumber: 1,
-        entities: classified.entities,
-        metadata: { collectedByJobId: jobId, doi: work.DOI, publicationDateStatus: pubDate ? 'publisher_provided' : 'missing' },
-      })
-      .onConflictDoNothing({ target: knowledgeRecords.slug })
-      .returning({ id: knowledgeRecords.id, title: knowledgeRecords.title, summary: knowledgeRecords.summary, content: knowledgeRecords.content, domain: knowledgeRecords.domain, region: knowledgeRecords.region, sourceId: knowledgeRecords.sourceId, verificationStatus: knowledgeRecords.verificationStatus, evidenceClassification: knowledgeRecords.evidenceClassification, implementationStatus: knowledgeRecords.implementationStatus, publishedAt: knowledgeRecords.publishedAt, eventDate: knowledgeRecords.eventDate, sourceUrl: knowledgeRecords.sourceUrl });
-    if (createdRec) {
-      await db.insert(knowledgeRecordVersions).values({
-        knowledgeRecordId: createdRec.id,
-        versionNumber: 1,
-        title: createdRec.title,
-        summary: createdRec.summary,
-        content: createdRec.content,
-        verificationStatus: createdRec.verificationStatus,
-        evidenceClassification: createdRec.evidenceClassification,
-        implementationStatus: createdRec.implementationStatus,
-        publishedAt: createdRec.publishedAt,
-        eventDate: createdRec.eventDate,
-        changeType: 'initial_capture',
-        changeReason: 'Initial live scholarly capture via Crossref.',
-        changedBy: 'kaku_collector',
-        sourceUrl: createdRec.sourceUrl,
-      }).catch(() => {});
-      await linkRecordToEntities(createdRec).catch(() => 0);
-      inserted += 1;
+        title,
+        summary,
+      });
+
+      const [createdRec] = await db
+        .insert(knowledgeRecords)
+        .values({
+          slug: `${slugify(title) || 'wikipedia-research'}-${hash.slice(0, 8)}`,
+          title,
+          summary,
+          content: `${summary}\\n\\nSource: Wikipedia contributors. This is a secondary research lead, not a primary authority or verified fact.`,
+          domain: selectedDomain,
+          recordType: 'analysis',
+          verificationStatus: 'UNVERIFIED',
+          reviewStatus: 'pending_review',
+          dataOrigin: 'live_collected',
+          isSeedData: false,
+          language: 'en',
+          region: 'Ethiopia',
+          geographicCoverage: 'Ethiopia',
+          issuingInstitution: 'Wikipedia contributors',
+          evidenceClassification: classification,
+          implementationStatus: implStatus,
+          sourceReliabilityScore: null,
+          sourceId: source.id,
+          sourceName: 'Wikipedia contributors',
+          sourceUrl,
+          contentHash: hash,
+          publishedAt: 'unknown',
+          eventDate: null,
+          versionNumber: 1,
+          entities: classified.entities,
+          metadata: {
+            collectedByJobId: jobId,
+            pageId: item.pageid,
+            searchTopic: topic.domain,
+            lastRevisionAt: item.timestamp || null,
+            dateSemantics: 'last_revision_is_not_publication_date',
+            sourceType: 'community_encyclopedia_research_lead',
+          },
+        })
+        .onConflictDoNothing({ target: knowledgeRecords.slug })
+        .returning({
+          id: knowledgeRecords.id,
+          title: knowledgeRecords.title,
+          summary: knowledgeRecords.summary,
+          content: knowledgeRecords.content,
+          verificationStatus: knowledgeRecords.verificationStatus,
+          evidenceClassification: knowledgeRecords.evidenceClassification,
+          implementationStatus: knowledgeRecords.implementationStatus,
+          publishedAt: knowledgeRecords.publishedAt,
+          eventDate: knowledgeRecords.eventDate,
+          sourceUrl: knowledgeRecords.sourceUrl,
+        });
+      if (createdRec) {
+        await db.insert(knowledgeRecordVersions).values({
+          knowledgeRecordId: createdRec.id,
+          versionNumber: 1,
+          title: createdRec.title,
+          summary: createdRec.summary,
+          content: createdRec.content,
+          verificationStatus: createdRec.verificationStatus,
+          evidenceClassification: createdRec.evidenceClassification,
+          implementationStatus: createdRec.implementationStatus,
+          publishedAt: createdRec.publishedAt,
+          eventDate: createdRec.eventDate,
+          changeType: 'initial_capture',
+          changeReason: 'Initial Wikipedia secondary research-lead capture.',
+          changedBy: 'kaku_collector',
+          sourceUrl: createdRec.sourceUrl,
+        }).catch(() => {});
+        inserted += 1;
+      }
     }
   }
 
-  return { fetched: items.length, inserted, duplicates, retryCount };
+  return { fetched, inserted, duplicates, retryCount };
+}
+
+async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: number) {
+  const topics: Array<{ domain: string; query: string }> = [
+    { domain: 'discovery', query: 'Ethiopia history culture heritage archaeology language' },
+    { domain: 'tourism', query: 'Ethiopia tourism heritage destinations conservation' },
+    { domain: 'economy', query: 'Ethiopia macroeconomic growth inflation trade' },
+    { domain: 'business', query: 'Ethiopia small business entrepreneurship trade' },
+    { domain: 'investment', query: 'Ethiopia foreign direct investment industrial development' },
+    { domain: 'education', query: 'Ethiopia education university TVET skills' },
+    { domain: 'health', query: 'Ethiopia public health epidemiology health system' },
+    { domain: 'living', query: 'Ethiopia employment labour migration livelihoods' },
+    { domain: 'news', query: 'Ethiopia policy development social change' },
+    { domain: 'infrastructure', query: 'Ethiopia infrastructure transport energy water' },
+    { domain: 'government', query: 'Ethiopia governance public policy law regulation' },
+    { domain: 'agriculture', query: 'Ethiopia agriculture crop livestock coffee' },
+  ];
+
+  type CrossrefWork = {
+    title?: string[];
+    abstract?: string;
+    URL?: string;
+    DOI?: string;
+    publisher?: string;
+    'container-title'?: string[];
+    created?: { 'date-parts'?: number[][] };
+    published?: { 'date-parts'?: number[][] };
+    'published-print'?: { 'date-parts'?: number[][] };
+    'published-online'?: { 'date-parts'?: number[][] };
+    issued?: { 'date-parts'?: number[][] };
+  };
+
+  let fetched = 0;
+  let inserted = 0;
+  let duplicates = 0;
+  let retryCount = 0;
+  const seen = new Set<string>();
+
+  for (const topic of topics) {
+    const url = `https://api.crossref.org/works?query=${encodeURIComponent(topic.query)}&rows=15&select=title,abstract,URL,DOI,publisher,container-title,created,published,published-print,published-online,issued`;
+    let items: CrossrefWork[] = [];
+    try {
+      const { response, retryCount: retries } = await fetchWithRetry(url, {
+        'User-Agent': 'KAKU-Ethiopia-Intelligence/1.0 (mailto:research@kaku-ethiopia.org)',
+        Accept: 'application/json',
+      });
+      retryCount += retries;
+      const json = (await response.json()) as { message?: { items?: CrossrefWork[] } };
+      items = json.message?.items || [];
+    } catch (error) {
+      console.warn(`Crossref topic discovery failed for ${topic.domain}:`, error);
+      continue;
+    }
+    fetched += items.length;
+
+    for (const work of items.slice(0, 4)) {
+      const title = sanitizeUntrustedText(work.title?.[0] || '', 260);
+      const abstract = stripHtmlToText(work.abstract || '');
+      const link = work.URL || (work.DOI ? `https://doi.org/${work.DOI}` : '');
+      if (!title || !link || !isSafeHttpUrl(link)) continue;
+
+      const hash = sha256(`${title}|${link}`);
+      if (seen.has(hash)) continue;
+      seen.add(hash);
+
+      const existing = await db
+        .select({ id: knowledgeRecords.id })
+        .from(knowledgeRecords)
+        .where(eq(knowledgeRecords.contentHash, hash))
+        .limit(1);
+      if (existing.length > 0) {
+        duplicates += 1;
+        continue;
+      }
+
+      const publicationParts =
+        work['published-online']?.['date-parts'] ||
+        work['published-print']?.['date-parts'] ||
+        work.published?.['date-parts'] ||
+        work.issued?.['date-parts'];
+      const pubDate = normalizeCrossrefDateParts(publicationParts);
+      const publicationYear = publicationParts?.[0]?.[0] || null;
+      const journal = sanitizeUntrustedText(work['container-title']?.[0] || work.publisher || 'Crossref', 140);
+      const searchableText = `${title} ${abstract}`;
+      const looksEthiopiaPaper =
+        /ethiopia|ethiopian|addis ababa|oromia|amhara|tigray|gondar|sidama|hawassa|abay|gerd|lalibela/i.test(searchableText);
+      if (!looksEthiopiaPaper) continue;
+
+      const classified = await aiProvider.classifyCollectedItem(
+        title,
+        abstract || `Research publication indexed for the Ethiopia topic “${topic.query}”.`,
+        journal
+      );
+      if (!classified.isEthiopiaRelevant && !looksEthiopiaPaper) continue;
+
+      const classification = deriveEvidenceClassification({
+        recordType: 'analysis',
+        sourceCategory: source.category,
+        verificationStatus: 'UNVERIFIED',
+      });
+      const implStatus = deriveImplementationStatus({
+        recordType: 'analysis',
+        verificationStatus: 'UNVERIFIED',
+        title,
+        summary: classified.evidenceSummary || journal,
+      });
+      const selectedDomain =
+        classified.domain === 'discovery' || classified.domain === 'news'
+          ? topic.domain
+          : classified.domain;
+      const summary = classified.evidenceSummary ||
+        `Scholarly discovery candidate indexed by Crossref for ${topic.domain}. The original publication requires editorial inspection.`;
+
+      const [createdRec] = await db
+        .insert(knowledgeRecords)
+        .values({
+          slug: `${slugify(title) || 'research'}-${hash.slice(0, 8)}`,
+          title,
+          summary,
+          content: `${abstract ? `${abstract}\\n\\n` : ''}Indexed via Crossref scholarly metadata (${journal}). Original publication link: ${link}`,
+          domain: selectedDomain,
+          recordType: 'analysis',
+          verificationStatus: 'UNVERIFIED',
+          reviewStatus: 'pending_review',
+          dataOrigin: 'live_collected',
+          isSeedData: false,
+          language: 'en',
+          region: classified.entities.locations[0] || null,
+          geographicCoverage: normalizeGeographicScope(classified.entities.locations),
+          issuingInstitution: typeof work.publisher === 'string' && work.publisher.trim() ? work.publisher : null,
+          evidenceClassification: classification,
+          implementationStatus: implStatus,
+          sourceReliabilityScore: null,
+          sourceId: source.id,
+          sourceName: typeof work.publisher === 'string' && work.publisher.trim() ? work.publisher : journal,
+          sourceUrl: link,
+          contentHash: hash,
+          publishedAt: pubDate || 'unknown',
+          eventDate: pubDate,
+          versionNumber: 1,
+          entities: classified.entities,
+          metadata: {
+            collectedByJobId: jobId,
+            doi: work.DOI,
+            searchTopic: topic.domain,
+            publicationYear,
+            publicationDateStatus: pubDate ? 'publisher_provided_full_date' : 'year_or_date_missing',
+          },
+        })
+        .onConflictDoNothing({ target: knowledgeRecords.slug })
+        .returning({
+          id: knowledgeRecords.id,
+          title: knowledgeRecords.title,
+          summary: knowledgeRecords.summary,
+          content: knowledgeRecords.content,
+          domain: knowledgeRecords.domain,
+          region: knowledgeRecords.region,
+          sourceId: knowledgeRecords.sourceId,
+          verificationStatus: knowledgeRecords.verificationStatus,
+          evidenceClassification: knowledgeRecords.evidenceClassification,
+          implementationStatus: knowledgeRecords.implementationStatus,
+          publishedAt: knowledgeRecords.publishedAt,
+          eventDate: knowledgeRecords.eventDate,
+          sourceUrl: knowledgeRecords.sourceUrl,
+        });
+      if (createdRec) {
+        await db.insert(knowledgeRecordVersions).values({
+          knowledgeRecordId: createdRec.id,
+          versionNumber: 1,
+          title: createdRec.title,
+          summary: createdRec.summary,
+          content: createdRec.content,
+          verificationStatus: createdRec.verificationStatus,
+          evidenceClassification: createdRec.evidenceClassification,
+          implementationStatus: createdRec.implementationStatus,
+          publishedAt: createdRec.publishedAt,
+          eventDate: createdRec.eventDate,
+          changeType: 'initial_capture',
+          changeReason: 'Initial live scholarly capture via Crossref.',
+          changedBy: 'kaku_collector',
+          sourceUrl: createdRec.sourceUrl,
+        }).catch(() => {});
+        await linkRecordToEntities(createdRec).catch(() => 0);
+        inserted += 1;
+      }
+    }
+  }
+
+  return { fetched, inserted, duplicates, retryCount };
 }
 
 async function syncPublicHtmlHeadlines(
@@ -912,6 +1133,12 @@ export async function runSourceCollection(
       duplicates = stats.duplicates;
     } else if (source.domain === 'api.crossref.org') {
       const stats = await syncCrossrefResearch(source, job.id);
+      fetched = stats.fetched;
+      inserted = stats.inserted;
+      duplicates = stats.duplicates;
+      retryCount = stats.retryCount;
+    } else if (source.domain === 'en.wikipedia.org') {
+      const stats = await syncWikipediaResearch(source, job.id);
       fetched = stats.fetched;
       inserted = stats.inserted;
       duplicates = stats.duplicates;

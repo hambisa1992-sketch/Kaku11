@@ -17,6 +17,7 @@ import {
   publicServices,
 } from '../db/schema.ts';
 import { hasPublicFactualProvenance, scoreIndicatorQueryMatch, sourcePublicationDateLabel } from '../lib/evidencePolicy.ts';
+import { sanitizeUntrustedText } from '../lib/security.ts';
 import { RetrievedEvidence } from './aiProvider.ts';
 import { findGraphContextForQuery } from './knowledgeGraph.ts';
 
@@ -103,7 +104,8 @@ async function safeRetrievalQuery<T extends unknown[]>(label: string, query: Pro
 export async function retrieveCrossDomainEvidence(
   query: string,
   queryEmbedding: number[] | null = null,
-  limit = 8
+  limit = 8,
+  includeResearchLeads = false
 ): Promise<GraphRetrievalOutput> {
   const tokens = tokenizeQuery(query);
   if (tokens.length === 0 && !queryEmbedding) {
@@ -183,6 +185,22 @@ export async function retrieveCrossDomainEvidence(
     safeRetrievalQuery('market_intelligence_prices', db.select().from(marketIntelligencePrices).where(eq(marketIntelligencePrices.verificationStatus, 'VERIFIED')).limit(40)),
   ]);
 
+  // Include matching live-collected UNVERIFIED records as research leads for the
+  // AI workspace only. They remain excluded from public domain pages and factual APIs.
+  const pendingCandidates = includeResearchLeads && tokens.length > 0
+    ? await safeRetrievalQuery('unverified_research_candidates', db
+        .select()
+        .from(knowledgeRecords)
+        .where(and(
+          eq(knowledgeRecords.reviewStatus, 'pending_review'),
+          eq(knowledgeRecords.verificationStatus, 'UNVERIFIED'),
+          eq(knowledgeRecords.dataOrigin, 'live_collected'),
+          or(...recordSearchConditions),
+        ))
+        .orderBy(desc(knowledgeRecords.collectedAt))
+        .limit(100))
+    : [];
+
   const graphRecordSet = new Set(graphCtx.linkedRecordIds);
   const graphProjectSet = new Set(graphCtx.linkedProjectIds);
   const graphIndicatorSet = new Set(graphCtx.linkedIndicatorIds);
@@ -249,6 +267,39 @@ export async function retrieveCrossDomainEvidence(
         sourceUrl: r.sourceUrl,
         publishedAt: sourcePublicationDateLabel(r.publishedAt),
         region: r.region,
+      },
+    });
+  }
+
+  // Unverified source captures are visible to AI research as leads, never as facts.
+  for (const r of pendingCandidates) {
+    const haystack = `${r.title} ${r.summary} ${r.content} ${r.domain} ${r.region || ''}`.toLowerCase();
+    let lexicalScore = 0;
+    let matchedTokens = 0;
+    for (const token of tokens) {
+      if (r.title.toLowerCase().includes(token)) {
+        lexicalScore += 2.2;
+        matchedTokens += 1;
+      } else if (haystack.includes(token)) {
+        lexicalScore += 0.9;
+        matchedTokens += 1;
+      }
+    }
+    if (lexicalScore < 1.2) continue;
+    candidates.push({
+      score: lexicalScore + matchedTokens * 0.35,
+      domain: r.domain,
+      item: {
+        id: r.id,
+        title: r.title,
+        summary: sanitizeUntrustedText(r.summary || r.content, 650),
+        domain: r.domain,
+        verificationStatus: 'UNVERIFIED',
+        evidenceClassification: r.evidenceClassification || 'unverified_claim',
+        sourceName: r.sourceName || r.issuingInstitution || 'Publisher not recorded',
+        sourceUrl: r.sourceUrl,
+        publishedAt: sourcePublicationDateLabel(r.publishedAt),
+        region: r.geographicCoverage || r.region || undefined,
       },
     });
   }

@@ -1,21 +1,18 @@
 const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ?? '';
 const productionApiBase = 'https://kaku-api.onrender.com';
+const stagingPreviewApiBase = 'https://kaku-api-staging-v2.onrender.com';
 const currentHostname = typeof window !== 'undefined' ? window.location.hostname : '';
 const isCloudflareBranchPreview =
   currentHostname.endsWith('.kaku-ethiopia.pages.dev') &&
   currentHostname !== 'kaku-ethiopia.pages.dev';
 
-// Never let a Cloudflare branch/commit preview silently read or write the production
-// Render API. A preview may use an explicitly configured non-production staging API.
+// Keep all non-production Cloudflare previews isolated from production data.
+// An explicit non-production VITE_API_BASE_URL wins; otherwise use the dedicated
+// staging API. The canonical production hostname continues to use production.
 const isProductionApiConfigured = configuredApiBase === productionApiBase;
 const apiBase = isCloudflareBranchPreview
-  ? (configuredApiBase && !isProductionApiConfigured ? configuredApiBase : '')
+  ? (configuredApiBase && !isProductionApiConfigured ? configuredApiBase : stagingPreviewApiBase)
   : (configuredApiBase || (import.meta.env.PROD ? productionApiBase : ''));
-
-const previewApiUnavailable =
-  isCloudflareBranchPreview && !apiBase
-    ? 'This KAKU branch preview is isolated from the production API. Configure a staging VITE_API_BASE_URL to test live records.'
-    : null;
 
 /**
  * Sends API requests to the configured backend.
@@ -23,7 +20,6 @@ const previewApiUnavailable =
  */
 export function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (typeof input === 'string' && input.startsWith('/api/')) {
-    if (previewApiUnavailable) return Promise.reject(new Error(previewApiUnavailable));
     const target = apiBase ? `${apiBase}${input}` : input;
     return fetch(target, init).then((response) => {
       const contentType = response.headers.get('content-type') || '';

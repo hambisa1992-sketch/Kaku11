@@ -815,9 +815,19 @@ export function DomainExperienceView({
             </div>
 
             {filteredRecords.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-xl p-6 text-xs text-slate-500">
-                No matching `knowledge_records` articles in this domain filter yet. Refer to the
-                structured domain profiles above or run source collectors from the Admin Console.
+              <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+                <div className="text-sm font-semibold text-slate-900">No source-reviewed articles are published in this domain yet.</div>
+                <p className="text-xs leading-5 text-slate-600">
+                  KAKU currently tracks {bundle.sourcesCount} active source endpoints across its national research register. Source registration is not the same as successful collection or verification. Ask the research assistant to investigate this topic; any external findings remain research leads until reviewed.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onAskAssistant(`Research ${bundle.definition.label} in Ethiopia. Find current source-backed information, distinguish official announcements from independently verified outcomes, cite original sources and dates, and list missing data.`)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#174C3C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#26745A]"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Research this domain with KAKU AI
+                </button>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
