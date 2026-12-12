@@ -17,6 +17,7 @@ import {
   publicServices,
 } from '../db/schema.ts';
 import { hasPublicFactualProvenance, scoreIndicatorQueryMatch, sourcePublicationDateLabel } from '../lib/evidencePolicy.ts';
+import { sanitizeUntrustedText } from '../lib/security.ts';
 import { RetrievedEvidence } from './aiProvider.ts';
 import { findGraphContextForQuery } from './knowledgeGraph.ts';
 
