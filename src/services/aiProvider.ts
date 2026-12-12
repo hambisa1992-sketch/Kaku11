@@ -219,7 +219,7 @@ function buildEvidenceOnlyFallback(
     language: req.language,
     domainDetected,
     confidenceLabel: verified ? 'VERIFIED' : corroborated ? 'CORROBORATED' : published ? 'PUBLISHED' : 'UNVERIFIED',
-    answerClassification: verified || corroborated ? 'reported_information' : 'insufficient_data',
+    answerClassification: verified || corroborated || published ? 'reported_information' : 'insufficient_data',
     missingInformationNote: evidence.length === 0
       ? 'No matching records are currently stored in KAKU. Absence of stored data does not mean non-existence.'
       : 'Generative synthesis is unavailable; retrieved records are listed without additional model interpretation.',
