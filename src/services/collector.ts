@@ -673,7 +673,7 @@ async function syncCrossrefResearch(source: typeof sources.$inferSelect, jobId: 
       const journal = sanitizeUntrustedText(work['container-title']?.[0] || work.publisher || 'Crossref', 140);
       const searchableText = `${title} ${abstract}`;
       const looksEthiopiaPaper =
-        /ethiopia|addis ababa|oromia|amhara|tigray|gondar|sidama|hawassa|abay|gerd|lalibela/i.test(searchableText);
+        /ethiopia|ethiopian|addis ababa|oromia|amhara|tigray|gondar|sidama|hawassa|abay|gerd|lalibela/i.test(searchableText);
       if (!looksEthiopiaPaper) continue;
 
       const classified = await aiProvider.classifyCollectedItem(
